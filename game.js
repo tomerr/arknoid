@@ -40,7 +40,7 @@
   const mapLivesEl = document.getElementById("mapLives");
   const mapBanner = document.getElementById("mapBanner");
   const scoresBtn = document.getElementById("scoresBtn");
-  const pauseScoresBtn = document.getElementById("pauseScoresBtn");
+  const pauseMapBtn = document.getElementById("pauseMapBtn");
   const analyticsBtn = document.getElementById("analyticsBtn");
   const missionsBtn = document.getElementById("missionsBtn");
   const settingsBtn = document.getElementById("settingsBtn");
@@ -1752,7 +1752,7 @@
 
   // Back to the main menu from anywhere (v37): pause menu in every mode,
   // both end screens, and the continue offer. The start screen DOM is
-  // replaced by the end screens, so returning is a clean reload to ?v=72
+  // replaced by the end screens, so returning is a clean reload to ?v=73
   // (fresh timers/effects/music, exactly like a fresh load) — but the
   // run's fate is settled first:
   //  - Blitz / Ranked / Challenge mid-run: run discarded, autosave
@@ -1800,7 +1800,7 @@
     adOverlay.classList.add("hidden");
     panel.classList.add("hidden");
     pauseBtn.classList.add("hidden");
-    location.href = location.pathname + "?v=72";
+    location.href = location.pathname + "?v=73";
   }
 
 
@@ -2087,7 +2087,7 @@
       seed: String(seed >>> 0),
       kind: kind === "blitz" ? "blitz" : "level"
     });
-    return `${location.origin}${location.pathname}?v=72#${params.toString()}`;
+    return `${location.origin}${location.pathname}?v=73#${params.toString()}`;
   }
   function parseChallenge(hash) {
     try {
@@ -6036,6 +6036,7 @@ playSfx("power", x);
   ];
   let mapOpen = false;
   let mapMode = "menu";          // menu | transition
+  let mapOrigin = "start";       // start | pause (v73: close returns here)
   let mapW = 390, mapH = 700, mapDpr = 1;
   let mapScroll = 0, mapScrollVel = 0, mapScrollTarget = null;
   let mapUnlocked = 1, mapStars = {};
@@ -6115,10 +6116,14 @@ playSfx("power", x);
     if (mapStarsEl) mapStarsEl.textContent = `⭐ ${totalStars()} / 600`;
     if (mapLivesEl) mapLivesEl.textContent = `❤️ ${lives} · Lv ${mapUnlocked}`;
   }
-  function openMap() {
+  function openMap(origin) {
     mapMode = "menu";
+    mapOrigin = origin === "pause" ? "pause" : "start";
     mapRefreshData();
-    figFloat = mapUnlocked;
+    // v73: from pause, explorer stands at the level being played.
+    figFloat = mapOrigin === "pause" && gameMode === "normal"
+      ? clamp(level, 1, mapUnlocked) : mapUnlocked;
+    if (mapOrigin === "pause") pauseMenu.classList.add("hidden");
     mapWalk = null; mapPickup = null; mapShake = null; mapPopLevel = 0;
     mapOverlay.classList.remove("hidden");
     mapCloseBtn.classList.remove("hidden");
@@ -6138,6 +6143,13 @@ playSfx("power", x);
     if (mapMode === "transition" && (state === "transition" || state === "playing")) {
       pauseBtn.classList.remove("hidden");
     }
+    // v73: map opened from pause closes back to the pause menu,
+    // game still paused. (Starting a level clears mapOrigin first.)
+    if (mapOrigin === "pause" && state === "paused") {
+      refreshInventory();
+      pauseMenu.classList.remove("hidden");
+    }
+    mapOrigin = "start";
     mapMode = "menu";
   }
   // Between levels, AFTER the level-complete scene (v48): the explorer
@@ -6239,6 +6251,7 @@ playSfx("power", x);
     // warn first when a saved/current run would be lost. The explorer
     // only walks after the player confirms.
     warnBeforeFreshClassicRun(n, () => {
+      mapOrigin = "start"; // v73: confirmed — start level, don't return to pause
       if (reducedMotion || Math.abs(n - figFloat) < 0.01) {
         figFloat = n;
         closeMap();
@@ -7223,7 +7236,7 @@ playSfx("power", x);
         { label: "🔗 Share name level", onClick: async () => {
             const name = cleanNameLevel(document.getElementById("nameLevelInput").value);
             if (name.length < 2) { showToast("Type at least 2 letters (A–Z)"); return; }
-            const url = `${location.origin}${location.pathname}?v=72#name=${name}`;
+            const url = `${location.origin}${location.pathname}?v=73#name=${name}`;
             await shareText("Brick Jungle", `🔤 I made you a Brick Jungle level spelling ${name}! Clear your own name:`, url);
           } }
       ]);
@@ -7276,7 +7289,7 @@ playSfx("power", x);
     const name = rerollPlayerName();
     showToast(`🎲 You're ${name} now!`);
   });
-  mapBtn.addEventListener("click", openMap);
+  mapBtn.addEventListener("click", () => openMap("start"));
   scoresBtn.addEventListener("click", () => openScores("classic"));
   if (resumeSavedBtn) resumeSavedBtn.addEventListener("click", () => {
     if (playerNameInput && playerNameInput.value.trim()) setPlayerName(playerNameInput.value);
@@ -7318,8 +7331,8 @@ playSfx("power", x);
     if (event.target === discardConfirm) closeDiscardConfirm(); // backdrop tap cancels
   });
   refreshResumeUI();
-  if (pauseScoresBtn) pauseScoresBtn.addEventListener("click", () => openScores(boardForMode(gameMode)));
-  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=72"; });
+  if (pauseMapBtn) pauseMapBtn.addEventListener("click", () => { if (state === "paused") openMap("pause"); }); // v73
+  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=73"; });
   if (playerNameInput) {
     playerNameInput.value = playerName(); // generated name shown, editable
     playerNameInput.addEventListener("change", () => setPlayerName(playerNameInput.value));

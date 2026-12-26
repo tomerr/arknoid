@@ -1871,7 +1871,7 @@
     adOverlay.classList.add("hidden");
     panel.classList.add("hidden");
     pauseBtn.classList.add("hidden");
-    location.href = location.pathname + "?v=96";
+    location.href = location.pathname + "?v=97";
   }
 
 
@@ -2225,7 +2225,7 @@
       seed: String(seed >>> 0),
       kind: kind === "blitz" ? "blitz" : "level"
     });
-    return `${location.origin}${location.pathname}?v=96#${params.toString()}`;
+    return `${location.origin}${location.pathname}?v=97#${params.toString()}`;
   }
   function parseChallenge(hash) {
     try {
@@ -6798,7 +6798,7 @@
           17+ <b>x5</b> — any paddle touch resets the streak.</p></section>
         <section><h3>🏆 Modes</h3>
           <ul>
-            <li><b>Classic</b> — 200 levels across 8 jungle worlds, boss every 5, continues allowed.</li>
+            <li><b>Classic</b> — 200 levels across 8 jungle worlds, boss every 5, continues allowed: one game-over wheel spin per game, or watch an ad for <b>+1 life</b> (repeatable).</li>
             <li><b>Ranked</b> — same letter drops for everyone this week, no continues. Fair fight!</li>
             <li><b>Blitz 60s</b> — endless brick fields against the clock; losing the ball costs 3s.</li>
             <li><b>Daily</b> — today's seeded level, same for everyone.</li>
@@ -8276,7 +8276,7 @@
         { label: "🔗 Share name level", onClick: async () => {
             const name = cleanNameLevel(document.getElementById("nameLevelInput").value);
             if (name.length < 2) { showToast("Type at least 2 letters (A–Z)"); return; }
-            const url = `${location.origin}${location.pathname}?v=96#name=${name}`;
+            const url = `${location.origin}${location.pathname}?v=97#name=${name}`;
             await shareText("Brick Jungle", `🔤 I made you a Brick Jungle level spelling ${name}! Clear your own name:`, url);
           } }
       ]);
@@ -8372,7 +8372,7 @@
   });
   refreshResumeUI();
   if (pauseMapBtn) pauseMapBtn.addEventListener("click", () => { if (state === "paused") openMap("pause"); }); // v73
-  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=96"; });
+  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=97"; });
   if (playerNameInput) {
     playerNameInput.value = playerName(); // generated name shown, editable
     playerNameInput.addEventListener("change", () => setPlayerName(playerNameInput.value));

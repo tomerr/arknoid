@@ -12,6 +12,10 @@
   const controlBtn = document.getElementById("controlBtn");
   const musicBtn = document.getElementById("musicBtn");
   const restartBtn = document.getElementById("restartBtn");
+  const restartConfirm = document.getElementById("restartConfirm");
+  const restartConfirmText = document.getElementById("restartConfirmText");
+  const restartCancelBtn = document.getElementById("restartCancelBtn");
+  const restartYesBtn = document.getElementById("restartYesBtn");
   const mainMenuBtn = document.getElementById("mainMenuBtn");
   const skinBtn = document.getElementById("skinBtn");
   const dailyBtn = document.getElementById("dailyBtn");
@@ -1672,7 +1676,7 @@
 
   // Back to the main menu from anywhere (v37): pause menu in every mode,
   // both end screens, and the continue offer. The start screen DOM is
-  // replaced by the end screens, so returning is a clean reload to ?v=60
+  // replaced by the end screens, so returning is a clean reload to ?v=61
   // (fresh timers/effects/music, exactly like a fresh load) — but the
   // run's fate is settled first:
   //  - Blitz / Ranked / Challenge mid-run: run discarded, autosave
@@ -1719,7 +1723,7 @@
     adOverlay.classList.add("hidden");
     panel.classList.add("hidden");
     pauseBtn.classList.add("hidden");
-    location.href = location.pathname + "?v=60";
+    location.href = location.pathname + "?v=61";
   }
 
 
@@ -2004,7 +2008,7 @@
       seed: String(seed >>> 0),
       kind: kind === "blitz" ? "blitz" : "level"
     });
-    return `${location.origin}${location.pathname}?v=60#${params.toString()}`;
+    return `${location.origin}${location.pathname}?v=61#${params.toString()}`;
   }
   function parseChallenge(hash) {
     try {
@@ -5430,7 +5434,8 @@ playSfx("power", x);
     else if (event.code === "ArrowRight" || event.code === "KeyD") { keys.right = true; event.preventDefault(); }
     else if (event.code === "Space") { event.preventDefault(); if (celebrating && state === "transition") continueFromCelebration(); else action(); }
     else if (event.code === "KeyP" || event.code === "Escape") {
-      if (state === "playing") pauseGame();
+      if (restartConfirmOpen()) closeRestartConfirm(); // v61: Escape cancels, stays paused
+      else if (state === "playing") pauseGame();
       else if (state === "paused") resumeGame();
     } else if (event.code === "KeyM") {
       switchTrack();
@@ -5449,9 +5454,32 @@ playSfx("power", x);
   pauseBtn.addEventListener("click", pauseGame);
   resumeBtn.addEventListener("click", resumeGame);
   if (mainMenuBtn) mainMenuBtn.addEventListener("click", quitToMainMenu);
-  restartBtn.addEventListener("click", () => {
+  // v61: Restart asks first — an accidental tap shouldn't wipe a run.
+  function restartConfirmOpen() {
+    return restartConfirm && !restartConfirm.classList.contains("hidden");
+  }
+  function openRestartConfirm() {
+    if (!restartConfirm) return;
+    if (restartConfirmText) {
+      restartConfirmText.textContent = gameMode === "challenge" && challenge
+        ? "Restart this challenge? Your current attempt and score will be lost."
+        : `Level ${level} · Score ${score.toLocaleString("en-US")} — this run's progress and score will be lost.`;
+    }
+    restartConfirm.classList.remove("hidden");
+    if (restartCancelBtn && restartCancelBtn.focus) restartCancelBtn.focus();
+  }
+  function closeRestartConfirm() {
+    if (restartConfirm) restartConfirm.classList.add("hidden");
+  }
+  restartBtn.addEventListener("click", openRestartConfirm);
+  if (restartCancelBtn) restartCancelBtn.addEventListener("click", closeRestartConfirm);
+  if (restartYesBtn) restartYesBtn.addEventListener("click", () => {
+    closeRestartConfirm();
     if (gameMode === "challenge" && challenge) startChallenge(challenge);
     else startGame(gameMode, 1, gameMode === "custom" ? customPattern : null);
+  });
+  if (restartConfirm) restartConfirm.addEventListener("click", (event) => {
+    if (event.target === restartConfirm) closeRestartConfirm(); // backdrop tap cancels
   });
   controlBtn.addEventListener("click", () => {
     controlMode = controlMode === "tilt" ? "swipe" : "tilt";
@@ -6739,7 +6767,7 @@ playSfx("power", x);
         { label: "🔗 Share name level", onClick: async () => {
             const name = cleanNameLevel(document.getElementById("nameLevelInput").value);
             if (name.length < 2) { showToast("Type at least 2 letters (A–Z)"); return; }
-            const url = `${location.origin}${location.pathname}?v=60#name=${name}`;
+            const url = `${location.origin}${location.pathname}?v=61#name=${name}`;
             await shareText("Brick Jungle", `🔤 I made you a Brick Jungle level spelling ${name}! Clear your own name:`, url);
           } }
       ]);
@@ -6811,7 +6839,7 @@ playSfx("power", x);
   });
   refreshResumeUI();
   if (pauseScoresBtn) pauseScoresBtn.addEventListener("click", () => openScores(boardForMode(gameMode), "weekly"));
-  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=60"; });
+  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=61"; });
   if (playerNameInput) {
     playerNameInput.value = playerName(); // generated name shown, editable
     playerNameInput.addEventListener("change", () => setPlayerName(playerNameInput.value));

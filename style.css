@@ -719,3 +719,17 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
   animation:giftTextIn .5s 1.05s ease-out both}
 @keyframes giftTextIn{from{transform:translateY(18px) scale(.85);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion: reduce){.gift-rays,.gift-box,.gift-prize,.gift-title,.gift-text{animation:none}}
+
+/* v61: restart confirmation popup over the pause menu */
+.confirm-overlay{z-index:9;background:rgba(3,18,10,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.confirm-card{width:min(92vw,380px);text-align:center;padding:22px 20px 18px;border-radius:28px;
+  background:linear-gradient(165deg,rgba(20,74,44,.92),rgba(7,40,24,.94));
+  box-shadow:inset 0 0 0 1.5px rgba(255,214,64,.45),0 24px 60px rgba(0,0,0,.55)}
+.confirm-card .badge{align-self:center}
+.confirm-text{margin:2px 0 4px!important;text-align:center}
+.confirm-menu{gap:10px;margin-top:14px}
+.confirm-menu .primary{min-height:56px;margin-top:0;padding:14px 24px;font-size:1.12rem}
+.danger-btn{min-height:52px;justify-content:center;text-align:center;color:#ffb4a2!important;
+  background:linear-gradient(160deg,rgba(120,32,24,.55),rgba(80,20,16,.55))!important;
+  box-shadow:inset 0 0 0 1.5px rgba(255,120,90,.55),0 10px 24px rgba(0,0,0,.3)!important}
+.danger-btn:hover{background:linear-gradient(160deg,rgba(150,40,28,.65),rgba(100,24,18,.65))!important}

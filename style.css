@@ -1024,7 +1024,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
    rich stone/wood textures, detailed SVG icons. */
 #overlay{background:
   linear-gradient(180deg,rgba(4,26,16,.18) 0%,transparent 26%,transparent 52%,rgba(3,20,12,.42) 82%,rgba(2,14,8,.72) 100%),
-  url("menu-bg.webp?v=71") center 42%/cover no-repeat,
+  url("menu-bg.webp?v=72") center 42%/cover no-repeat,
   linear-gradient(180deg,#0d4028,#04170f)}
 #overlay::before{display:none}
 .temple-decor{display:none!important}
@@ -1125,7 +1125,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
 /* Other menus: dimmed artwork behind stone panels */
 #pauseMenu,#panel,#continueMenu{
   background:linear-gradient(rgba(3,20,12,.72),rgba(3,20,12,.82)),
-    url("menu-bg.webp?v=71") center 42%/cover no-repeat,#06281a}
+    url("menu-bg.webp?v=72") center 42%/cover no-repeat,#06281a}
 @media(max-height:760px){
   .game-title-img{max-height:16.5dvh;width:min(88%,360px)}
   .inv-chip{min-height:42px}
@@ -1185,7 +1185,192 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
 .start-card .mode-btn{justify-content:center!important}
 .start-card .tile-text small{font-size:clamp(.66rem,3.25vw,.8rem)}
 
-/* v71: card subtexts + wooden labels fit clear of rivets/edges */
+/* v72: card subtexts + wooden labels fit clear of rivets/edges */
 .start-card .tile-text small{font-size:clamp(.55rem,2.45vw,.60rem);letter-spacing:-.03em}
 .start-card .bottom-row .small-btn{font-size:.80rem;padding:8px 3px;gap:4px;letter-spacing:-.01em}
 .start-card .bottom-row .wood-icon{width:18px;height:18px;margin-left:0}
+
+/* v72: tiles truly centered + temple-stone pause/panels/confirms.
+   Root cause of top-aligned tiles: .tile-text{flex:1} stretched the text
+   block to fill the tall card, pinning icon+text to the top. */
+.start-card .mode-btn{display:flex;flex-direction:column;align-items:center;
+  justify-content:center;align-content:center;text-align:center}
+.start-card .tile-icon{flex:0 0 auto}
+.start-card .tile-text{flex:0 1 auto;width:100%;align-items:center;text-align:center}
+.start-card .tile-text b,.start-card .tile-text small{width:100%;text-align:center}
+/* Other tiles/rows: content vertically centered, labels centered where
+   the tile itself is centered (wooden buttons, inventory plaques). */
+.menu-row,.row-btn{align-items:center}
+.start-card .bottom-row .small-btn,.pause-menu .small-grid .small-btn{
+  display:flex;align-items:center;justify-content:center;text-align:center}
+.pause-menu .inventory-row{justify-content:center}
+.pause-menu .inv-chip{flex:1 1 0;justify-content:center;text-align:center}
+
+/* Pause / Play / Settings / panels / confirms: same temple look as the
+   start menu — dimmed artwork, stone tablet card, gold rivets, vines,
+   emerald primary plaque, stone rows, wooden small buttons. */
+#pauseMenu,#panel,#continueMenu,#adOverlay,.confirm-overlay{
+  background:linear-gradient(rgba(3,20,12,.66),rgba(3,20,12,.80)),
+    url("menu-bg.webp?v=72") center 42%/cover no-repeat,#06281a;
+  backdrop-filter:none;-webkit-backdrop-filter:none}
+.discard-confirm-overlay{z-index:67}
+#pauseMenu .card,#panel .card,#continueMenu .card,#adOverlay .card,.confirm-card{
+  background:
+    radial-gradient(circle 9px at 17px 17px,#fff0b3 0 3.5px,#f5c542 4.5px 7px,#8a5f04 8px,transparent 9.5px),
+    radial-gradient(circle 9px at calc(100% - 17px) 17px,#fff0b3 0 3.5px,#f5c542 4.5px 7px,#8a5f04 8px,transparent 9.5px),
+    radial-gradient(circle 9px at 17px calc(100% - 17px),#fff0b3 0 3.5px,#f5c542 4.5px 7px,#8a5f04 8px,transparent 9.5px),
+    radial-gradient(circle 9px at calc(100% - 17px) calc(100% - 17px),#fff0b3 0 3.5px,#f5c542 4.5px 7px,#8a5f04 8px,transparent 9.5px),
+    radial-gradient(circle 2px at 30% 72%,rgba(0,0,0,.35),transparent 70%),
+    radial-gradient(circle 2.5px at 76% 30%,rgba(0,0,0,.3),transparent 70%),
+    repeating-linear-gradient(125deg,transparent 0 54px,rgba(0,0,0,.14) 54px 56px),
+    linear-gradient(180deg,rgba(30,86,54,.97),rgba(13,54,34,.98) 58%,rgba(7,36,21,.99));
+  border-radius:20px;
+  box-shadow:inset 0 0 0 2.5px rgba(60,48,30,.85),inset 0 0 0 5px rgba(245,197,66,.5),
+    inset 0 2px 0 rgba(255,244,200,.35),inset 0 -8px 14px rgba(0,0,0,.4),
+    0 24px 60px rgba(0,0,0,.65);
+  backdrop-filter:none;-webkit-backdrop-filter:none}
+#pauseMenu .card::before,#panel .card::before,#continueMenu .card::before,
+#adOverlay .card::before,.confirm-card::before{
+  content:"";position:absolute;inset:auto;top:-4px;left:-4px;width:64px;height:44px;height:44px;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 44'%3E%3Cpath d='M2 42C8 26 22 12 44 6' stroke='%233f7a2e' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Cpath d='M14 27c-7-6-13-6-16-3 3 6 9 8 16 3Z' fill='%2346b455'/%3E%3Cpath d='M28 16c-5-8-12-10-16-8 1 7 7 11 16 8Z' fill='%2357c75e'/%3E%3Cpath d='M42 9c-3-7-9-10-13-9 0 7 5 11 13 9Z' fill='%233f9e57'/%3E%3C/svg%3E") no-repeat center/contain;
+  filter:drop-shadow(0 3px 4px rgba(0,0,0,.45));pointer-events:none;z-index:2}
+#pauseMenu .card::after,#panel .card::after,#continueMenu .card::after,
+#adOverlay .card::after,.confirm-card::after{
+  content:"";position:absolute;inset:auto;right:-4px;bottom:-4px;width:64px;height:44px;
+  border-radius:0;transform:scale(-1,-1);
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 44'%3E%3Cpath d='M2 42C8 26 22 12 44 6' stroke='%233f7a2e' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Cpath d='M14 27c-7-6-13-6-16-3 3 6 9 8 16 3Z' fill='%2346b455'/%3E%3Cpath d='M28 16c-5-8-12-10-16-8 1 7 7 11 16 8Z' fill='%2357c75e'/%3E%3Cpath d='M42 9c-3-7-9-10-13-9 0 7 5 11 13 9Z' fill='%233f9e57'/%3E%3C/svg%3E") no-repeat center/contain;
+  filter:drop-shadow(0 3px 4px rgba(0,0,0,.45));pointer-events:none;z-index:2}
+/* Plaque badge + carved gold title */
+#pauseMenu .badge,#panel .badge,#continueMenu .badge,#adOverlay .badge,.confirm-card .badge{
+  padding:8px 26px;border-radius:0;color:#ffe9a3;
+  clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,14px 100%,0 50%);
+  background:linear-gradient(180deg,#1a8a55,#0d6b3e 55%,#08402a);
+  box-shadow:inset 0 0 0 2px rgba(245,197,66,.8),inset 0 2px 0 rgba(190,255,210,.45),
+    0 6px 16px rgba(0,0,0,.45)}
+#pauseMenu .compact-title,#panel .card h2,#continueMenu .card h2,
+#adOverlay .card h2,.confirm-card .compact-title{
+  background:linear-gradient(180deg,#fff6c9,#ffd23f 52%,#f59e0b);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 2px 0 rgba(90,45,0,.95)) drop-shadow(0 6px 12px rgba(0,0,0,.55))}
+/* Emerald primary plaque (Resume / Keep playing / Back), gold frame */
+#pauseMenu .primary,#panel .primary,#continueMenu .primary,.confirm-card .primary{
+  position:relative;isolation:isolate;border-radius:0;color:#ffe9a3;
+  clip-path:polygon(15px 0,calc(100% - 15px) 0,100% 15px,100% calc(100% - 15px),calc(100% - 15px) 100%,15px 100%,0 calc(100% - 15px),0 15px);
+  background:var(--gold-frame);text-shadow:0 2px 0 rgba(4,47,30,.85);
+  box-shadow:none;filter:drop-shadow(0 8px 16px rgba(0,0,0,.5))}
+#pauseMenu .primary::before,#panel .primary::before,#continueMenu .primary::before,
+.confirm-card .primary::before{content:"";position:absolute;inset:4px;z-index:-1;
+  clip-path:polygon(13px 0,calc(100% - 13px) 0,100% 13px,100% calc(100% - 13px),calc(100% - 13px) 100%,13px 100%,0 calc(100% - 13px),0 13px);
+  background:
+    radial-gradient(120% 90% at 50% 0%,rgba(210,255,220,.5),transparent 55%),
+    repeating-linear-gradient(118deg,transparent 0 54px,rgba(4,47,30,.24) 54px 56px),
+    linear-gradient(180deg,#35c978,#149a57 46%,#0d7a45 80%,#07522e)}
+#pauseMenu #resumeBtn{text-transform:uppercase;letter-spacing:.06em;font-weight:1000}
+/* Stone tablet rows */
+#pauseMenu .secondary,#panel .secondary,#continueMenu .secondary{
+  border-radius:16px;
+  background:
+    radial-gradient(circle 6px at 13px 13px,#fff0b3 0 2.5px,#f5c542 3.5px 5px,#8a5f04 5.5px,transparent 6.5px),
+    radial-gradient(circle 6px at calc(100% - 13px) calc(100% - 13px),#fff0b3 0 2.5px,#f5c542 3.5px 5px,#8a5f04 5.5px,transparent 6.5px),
+    repeating-linear-gradient(125deg,transparent 0 52px,rgba(60,48,30,.15) 52px 54px),
+    linear-gradient(180deg,#c0af8f,#a8977a 52%,#87765c);
+  box-shadow:inset 0 2px 0 rgba(255,244,200,.55),inset 0 0 0 2px rgba(60,48,30,.7),
+    inset 0 -6px 10px rgba(0,0,0,.28),0 10px 22px rgba(0,0,0,.45);
+  backdrop-filter:none;-webkit-backdrop-filter:none}
+#pauseMenu .secondary:hover,#panel .secondary:hover,#continueMenu .secondary:hover{
+  background:
+    radial-gradient(circle 6px at 13px 13px,#fff0b3 0 2.5px,#f5c542 3.5px 5px,#8a5f04 5.5px,transparent 6.5px),
+    radial-gradient(circle 6px at calc(100% - 13px) calc(100% - 13px),#fff0b3 0 2.5px,#f5c542 3.5px 5px,#8a5f04 5.5px,transparent 6.5px),
+    repeating-linear-gradient(125deg,transparent 0 52px,rgba(60,48,30,.15) 52px 54px),
+    linear-gradient(180deg,#cbbc9e,#b3a284 52%,#96876c)}
+#pauseMenu .row-text,#panel .row-text{text-align:left}
+#pauseMenu .row-icon,#panel .row-icon{
+  width:42px;height:42px;flex-basis:42px;border-radius:12px;
+  background:radial-gradient(circle at 35% 30%,rgba(255,244,200,.5),rgba(60,48,30,.28) 70%);
+  box-shadow:inset 0 0 0 2px rgba(60,48,30,.55),inset 0 -3px 5px rgba(0,0,0,.3)}
+#pauseMenu .row-chip,#panel .row-chip{color:#ffe9a3;
+  background:linear-gradient(180deg,#1a8a55,#0d5c38);
+  box-shadow:inset 0 0 0 2px rgba(245,197,66,.65),0 5px 12px rgba(0,0,0,.4)}
+.menu-row-primary{box-shadow:inset 0 0 0 2.5px rgba(245,197,66,.95),
+  inset 0 2px 0 rgba(255,244,200,.55),0 12px 26px rgba(0,0,0,.45)}
+/* Wooden small buttons in pause grid */
+.pause-menu .small-grid .small-btn{border-radius:12px;color:#fff3d6;
+  text-shadow:0 1px 0 rgba(60,32,8,.8);
+  background:
+    repeating-linear-gradient(0deg,transparent 0 8px,rgba(90,50,16,.32) 8px 10px),
+    repeating-linear-gradient(90deg,transparent 0 64px,rgba(90,50,16,.18) 64px 66px),
+    linear-gradient(180deg,#d69c58,#b57c3a 55%,#8f5c22);
+  box-shadow:inset 0 2px 0 rgba(255,230,180,.55),inset 0 0 0 2px rgba(70,42,12,.75),
+    inset 0 -5px 8px rgba(0,0,0,.3),0 8px 18px rgba(0,0,0,.42)}
+.pause-menu .small-grid .small-btn:hover{
+  background:
+    repeating-linear-gradient(0deg,transparent 0 8px,rgba(90,50,16,.32) 8px 10px),
+    linear-gradient(180deg,#e0aa68,#c08a44 55%,#9c6828)}
+/* Panel body + tabs + settings name in stone language */
+#panelBody{background:rgba(4,26,16,.62);border-radius:16px;
+  box-shadow:inset 0 0 0 2px rgba(60,48,30,.8),inset 0 0 0 4px rgba(245,197,66,.35),
+    inset 0 4px 12px rgba(0,0,0,.45)}
+#panel .tab-btn{color:#f7ead0;border-radius:12px;
+  background:linear-gradient(180deg,#a8977a,#87765c);
+  box-shadow:inset 0 2px 0 rgba(255,244,200,.5),inset 0 0 0 2px rgba(60,48,30,.65),
+    0 7px 16px rgba(0,0,0,.4)}
+#panel .tab-btn.active{color:#ffe9a3;
+  background:linear-gradient(180deg,#2fbf71,#0d7a45);
+  box-shadow:inset 0 0 0 2px rgba(245,197,66,.8),0 8px 20px rgba(0,0,0,.45)}
+#panel .name-row input{border-radius:14px;color:#fff7e0;
+  background:linear-gradient(180deg,rgba(69,59,45,.95),rgba(51,41,29,.95));
+  box-shadow:inset 0 0 0 2px rgba(245,197,66,.5)}
+#panelClose:not(.primary){border-radius:12px;color:#fff3d6;
+  background:
+    repeating-linear-gradient(0deg,transparent 0 8px,rgba(90,50,16,.32) 8px 10px),
+    linear-gradient(180deg,#d69c58,#b57c3a 55%,#8f5c22);
+  box-shadow:inset 0 2px 0 rgba(255,230,180,.55),inset 0 0 0 2px rgba(70,42,12,.75),
+    inset 0 -5px 8px rgba(0,0,0,.3),0 8px 18px rgba(0,0,0,.42)}
+/* Confirm danger button: red stone tablet */
+.confirm-card .danger-btn{border-radius:14px;color:#ffe3d6!important;
+  background:
+    repeating-linear-gradient(125deg,transparent 0 48px,rgba(0,0,0,.18) 48px 50px),
+    linear-gradient(180deg,#c0452f,#9c2f1e 55%,#74200f)!important;
+  box-shadow:inset 0 2px 0 rgba(255,220,190,.5),inset 0 0 0 2px rgba(70,18,8,.8),
+    inset 0 -5px 8px rgba(0,0,0,.35),0 10px 22px rgba(0,0,0,.45)!important;
+  text-shadow:0 1px 0 rgba(70,18,8,.9)}
+.confirm-card .danger-btn:hover{
+  background:linear-gradient(180deg,#d05238,#ab3823 55%,#822612)!important}
+.confirm-text{color:#eaffea!important;font-weight:750;line-height:1.5}
+@media(max-height:760px){
+  #pauseMenu .card::before,#panel .card::before,#continueMenu .card::before,
+  #adOverlay .card::before,.confirm-card::before,
+  #pauseMenu .card::after,#panel .card::after,#continueMenu .card::after,
+  #adOverlay .card::after,.confirm-card::after{width:48px;height:33px}
+  #pauseMenu .row-icon,#panel .row-icon{width:38px;height:38px;flex-basis:38px}
+}
+
+/* v72 iteration: card padding, wooden pause buttons, badge dot removal */
+#pauseMenu .card,#panel .card,#continueMenu .card,#adOverlay .card{padding:20px 18px 18px}
+#pauseMenu .badge::before,#panel .badge::before,#continueMenu .badge::before,
+#adOverlay .badge::before,.confirm-card .badge::before{display:none}
+#pauseMenu .small-grid .small-btn{border-radius:12px;color:#fff3d6;
+  text-shadow:0 1px 0 rgba(60,32,8,.8);
+  background:
+    repeating-linear-gradient(0deg,transparent 0 8px,rgba(90,50,16,.32) 8px 10px),
+    repeating-linear-gradient(90deg,transparent 0 64px,rgba(90,50,16,.18) 64px 66px),
+    linear-gradient(180deg,#d69c58,#b57c3a 55%,#8f5c22);
+  box-shadow:inset 0 2px 0 rgba(255,230,180,.55),inset 0 0 0 2px rgba(70,42,12,.75),
+    inset 0 -5px 8px rgba(0,0,0,.3),0 8px 18px rgba(0,0,0,.42)}
+#pauseMenu .small-grid .small-btn:hover{
+  background:
+    repeating-linear-gradient(0deg,transparent 0 8px,rgba(90,50,16,.32) 8px 10px),
+    linear-gradient(180deg,#e0aa68,#c08a44 55%,#9c6828)}
+
+/* v72 iteration 2: pause inventory side-by-side, short-screen pause fit */
+.pause-menu .inventory-row{flex-wrap:nowrap}
+.pause-menu .inv-chip{min-width:0;padding-left:14px;padding-right:14px;white-space:nowrap}
+@media(max-height:760px){
+  #pauseMenu .card,#panel .card,#continueMenu .card{padding:14px 16px 14px}
+  #pauseMenu .compact-title{font-size:1.8rem!important;margin:5px 0 7px!important}
+  .pause-menu{gap:7px}
+  .pause-menu .primary{min-height:52px}
+  .pause-menu .secondary{min-height:48px}
+  .pause-menu .inv-chip{min-height:40px}
+  .pause-menu .small-grid .small-btn{min-height:44px}
+}

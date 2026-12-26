@@ -1,5 +1,5 @@
-const CACHE = "brick-jungle-v71";
-const ASSETS = ["./", "index.html", "analytics.html", "style.css?v=71", "config.js?v=71", "game.js?v=71", "manifest.json", "menu-bg.webp?v=71", "menu-title.webp?v=71", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png"];
+const CACHE = "brick-jungle-v72";
+const ASSETS = ["./", "index.html", "analytics.html", "style.css?v=72", "config.js?v=72", "game.js?v=72", "manifest.json", "menu-bg.webp?v=72", "menu-title.webp?v=72", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png"];
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
 });

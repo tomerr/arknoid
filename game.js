@@ -23,6 +23,10 @@
   const endGameText = document.getElementById("endGameText");
   const endGameCancelBtn = document.getElementById("endGameCancelBtn");
   const endGameYesBtn = document.getElementById("endGameYesBtn");
+  const discardConfirm = document.getElementById("discardConfirm");
+  const discardConfirmText = document.getElementById("discardConfirmText");
+  const discardCancelBtn = document.getElementById("discardCancelBtn");
+  const discardYesBtn = document.getElementById("discardYesBtn");
   const startInventoryEl = document.getElementById("startInventory");
   const pauseInventoryEl = document.getElementById("pauseInventory");
   const continueResetNote = document.getElementById("continueResetNote");
@@ -1748,7 +1752,7 @@
 
   // Back to the main menu from anywhere (v37): pause menu in every mode,
   // both end screens, and the continue offer. The start screen DOM is
-  // replaced by the end screens, so returning is a clean reload to ?v=71
+  // replaced by the end screens, so returning is a clean reload to ?v=72
   // (fresh timers/effects/music, exactly like a fresh load) — but the
   // run's fate is settled first:
   //  - Blitz / Ranked / Challenge mid-run: run discarded, autosave
@@ -1796,7 +1800,7 @@
     adOverlay.classList.add("hidden");
     panel.classList.add("hidden");
     pauseBtn.classList.add("hidden");
-    location.href = location.pathname + "?v=71";
+    location.href = location.pathname + "?v=72";
   }
 
 
@@ -2083,7 +2087,7 @@
       seed: String(seed >>> 0),
       kind: kind === "blitz" ? "blitz" : "level"
     });
-    return `${location.origin}${location.pathname}?v=71#${params.toString()}`;
+    return `${location.origin}${location.pathname}?v=72#${params.toString()}`;
   }
   function parseChallenge(hash) {
     try {
@@ -5726,7 +5730,8 @@ playSfx("power", x);
     else if (event.code === "ArrowRight" || event.code === "KeyD") { keys.right = true; event.preventDefault(); }
     else if (event.code === "Space") { event.preventDefault(); if (giftWaiting) continueGiftScene(); else if (celebrating && state === "transition") continueFromCelebration(); else action(); }
     else if (event.code === "KeyP" || event.code === "Escape") {
-      if (endConfirmOpen) closeEndGameConfirm(); // v66: Escape cancels, back to offer
+      if (discardConfirmOpen()) closeDiscardConfirm(); // v72: Escape cancels, save intact
+      else if (endConfirmOpen) closeEndGameConfirm(); // v66: Escape cancels, back to offer
       else if (freshRunConfirmOpen()) closeFreshRunConfirm(); // v64: Escape cancels, nothing reset
       else if (restartConfirmOpen()) closeRestartConfirm(); // v61: Escape cancels, stays paused
       else if (state === "playing") pauseGame();
@@ -7218,7 +7223,7 @@ playSfx("power", x);
         { label: "🔗 Share name level", onClick: async () => {
             const name = cleanNameLevel(document.getElementById("nameLevelInput").value);
             if (name.length < 2) { showToast("Type at least 2 letters (A–Z)"); return; }
-            const url = `${location.origin}${location.pathname}?v=71#name=${name}`;
+            const url = `${location.origin}${location.pathname}?v=72#name=${name}`;
             await shareText("Brick Jungle", `🔤 I made you a Brick Jungle level spelling ${name}! Clear your own name:`, url);
           } }
       ]);
@@ -7277,15 +7282,44 @@ playSfx("power", x);
     if (playerNameInput && playerNameInput.value.trim()) setPlayerName(playerNameInput.value);
     resumeSavedGame();
   });
-  if (discardSavedBtn) discardSavedBtn.addEventListener("click", () => {
+  // v72: discarding the saved game asks first — accidental tap shouldn't
+  // delete a run. Cancel/backdrop/Escape keep the save untouched.
+  function discardConfirmOpen() {
+    return discardConfirm && !discardConfirm.classList.contains("hidden");
+  }
+  function openDiscardConfirm() {
     const latest = latestSavedGame();
+    if (!latest) { refreshResumeUI(); return; }
+    if (!discardConfirm) return;
+    const save = latest.save;
+    if (discardConfirmText) {
+      const runText = save.mode === "blitz"
+        ? `Blitz run (${Math.ceil(save.blitzTime || 0)}s left) · Score ${(save.score || 0).toLocaleString("en-US")}`
+        : `Level ${save.level} · Score ${(save.score || 0).toLocaleString("en-US")}`;
+      discardConfirmText.textContent =
+        `Your saved run (${runText}) will be deleted. Stars, unlocked levels and gifts are kept.`;
+    }
+    discardConfirm.classList.remove("hidden");
+    if (discardCancelBtn && discardCancelBtn.focus) discardCancelBtn.focus();
+  }
+  function closeDiscardConfirm() {
+    if (discardConfirm) discardConfirm.classList.add("hidden");
+  }
+  if (discardSavedBtn) discardSavedBtn.addEventListener("click", openDiscardConfirm);
+  if (discardCancelBtn) discardCancelBtn.addEventListener("click", closeDiscardConfirm);
+  if (discardYesBtn) discardYesBtn.addEventListener("click", () => {
+    const latest = latestSavedGame();
+    closeDiscardConfirm();
     if (latest) { try { localStorage.removeItem(latest.key); } catch (e) { /* ignore */ } }
     refreshResumeUI();
     showMessage("🗑 Saved game discarded", 1.4);
   });
+  if (discardConfirm) discardConfirm.addEventListener("click", (event) => {
+    if (event.target === discardConfirm) closeDiscardConfirm(); // backdrop tap cancels
+  });
   refreshResumeUI();
   if (pauseScoresBtn) pauseScoresBtn.addEventListener("click", () => openScores(boardForMode(gameMode)));
-  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=71"; });
+  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=72"; });
   if (playerNameInput) {
     playerNameInput.value = playerName(); // generated name shown, editable
     playerNameInput.addEventListener("change", () => setPlayerName(playerNameInput.value));

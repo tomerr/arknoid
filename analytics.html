@@ -67,6 +67,10 @@
     <div id="countryBars"><p class="muted">Loading…</p></div>
   </section>
   <section>
+    <h2>📱 Players by device</h2>
+    <div id="deviceBars"><p class="muted">Loading…</p></div>
+  </section>
+  <section>
     <h2>🧱 Levels finished by level</h2>
     <div id="levelBars"><p class="muted">Loading…</p></div>
   </section>
@@ -74,7 +78,7 @@
   <!-- Admin view: token required -->
   <section id="adminBox">
     <h2>🔐 Admin analytics</h2>
-    <p class="muted">Country stats and player time series are admin-only.</p>
+    <p class="muted">Country and device stats and player time series are admin-only.</p>
     <div class="controls">
       <input id="token" type="password" placeholder="Admin token" aria-label="Admin token" autocomplete="off">
       <button id="loadAdmin" type="button">Load admin analytics</button>
@@ -102,11 +106,19 @@
           <tbody id="countryRows"></tbody>
         </table>
       </div>
+      <h2 style="margin-top:20px">📱 Stats by device</h2>
+      <div class="scroll-x">
+        <table>
+          <thead><tr><th>Device</th><th>Players</th><th>Visits</th><th>Levels finished</th>
+          <th>Top level</th><th>Scores</th><th>Avg score</th><th>Best score</th></tr></thead>
+          <tbody id="deviceRows"></tbody>
+        </table>
+      </div>
     </div>
   </section>
-  <p><a href="./?v=67">← Back to the game</a></p>
+  <p><a href="./?v=68">← Back to the game</a></p>
 </main>
-<script src="config.js?v=67"></script>
+<script src="config.js?v=68"></script>
 <script>
   const $ = (id) => document.getElementById(id);
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) =>
@@ -121,6 +133,9 @@
     try { return new Intl.DisplayNames(["en"], { type: "region" }).of(code) || code; }
     catch (e) { return code; }
   };
+  const DEVICE_ICONS = { "iPhone":"📱", "Android phone":"📱", "iPad":"📱",
+    "Android tablet":"📱", "Windows":"💻", "Mac":"🍎", "Linux":"🐧", "Unknown":"❓" };
+  const deviceLabel = (d) => `${DEVICE_ICONS[d] || "❓"} ${d || "Unknown"}`;
   const COLORS = ["#06d6a0","#ffd23f","#ff6b9d","#4cc9f0","#f77f00","#b388ff",
     "#80ed99","#ff8fa3","#90e0ef","#e0aaff"];
 
@@ -143,6 +158,8 @@
     $("uCountries").textContent = num(t.countries);
     bars($("countryBars"), (data.topCountries || []).map((c) => ({
       label: `${flag(c.country)} ${countryName(c.country)}`, value: c.players })));
+    bars($("deviceBars"), (data.devices || []).map((d) => ({
+      label: deviceLabel(d.device), value: d.players })));
     bars($("levelBars"), (data.levelBands || []).map((b) => ({
       label: `Levels ${b.band}`, value: b.finishes })));
   }
@@ -164,6 +181,7 @@
         scores: scores.length, countries: 0
       },
       topCountries: [],
+      devices: [],
       levelBands: bands.map(([band, hi]) => {
         const finishes = levels.filter((l) => l.level > prev && l.level <= hi).length;
         prev = hi;
@@ -174,7 +192,7 @@
 
   if (api) {
     fetch(api + "/stats").then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
-      .then((d) => renderUserStats(d, "Aggregated stats from all players. No IPs are stored — only country."))
+      .then((d) => renderUserStats(d, "Aggregated stats from all players. No IPs are stored — only country and device type."))
       .catch(() => renderUserStats(localStats(), "Shared stats unavailable — showing this device's aggregated stats."));
   } else {
     renderUserStats(localStats(), "Showing this device's aggregated stats.");
@@ -185,12 +203,14 @@
   const GROUPS = [
     ["players", "Players"],
     ["country", "Country"],
+    ["device", "Device"],
     ["level", "Level"],
     ["score", "Score level"]
   ];
   const GROUP_NOTES = {
     players: "Unique players (by name) and visits per day.",
     country: "Unique players per day, top countries in range (rest grouped as Other).",
+    device: "Unique players per day by device type (pre-v68 visits count as Unknown).",
     level: "Level finishes per day, grouped by level band.",
     score: "Scores submitted per day, grouped by score band."
   };
@@ -222,7 +242,8 @@
     }
     return (adminData.grouped[adminGroup] || []).map((s) => ({
       label: adminGroup === "country" && /^[A-Z]{2}$/.test(s.label)
-        ? `${flag(s.label)} ${countryName(s.label)}` : s.label,
+        ? `${flag(s.label)} ${countryName(s.label)}`
+        : adminGroup === "device" ? deviceLabel(s.label) : s.label,
       data: s.data
     }));
   }
@@ -317,7 +338,8 @@
       card(d.summary.visits, "Visits", d.allTime.visits) +
       card(d.summary.levelsFinished, "Levels finished", d.allTime.levelsFinished) +
       card(d.summary.scores, "Scores", d.allTime.scores) +
-      card(d.summary.countries, "Countries", d.allTime.countries);
+      card(d.summary.countries, "Countries", d.allTime.countries) +
+      card(d.summary.devices, "Device types", d.allTime.devices);
     chipGroup($("rangeControls"), RANGES.map((r) => [r, r + " days"]), adminDays,
       (r) => { adminDays = r; loadAdmin(); });
     chipGroup($("groupControls"), GROUPS, adminGroup,
@@ -327,6 +349,12 @@
       `<td>${num(c.players)}</td><td>${num(c.visits)}</td><td>${num(c.levelsFinished)}</td>` +
       `<td>${num(c.topLevel)}</td><td>${num(c.scores)}</td><td>${num(c.avgScore)}</td>` +
       `<td>${num(c.maxScore)}</td></tr>`).join("")
+      : '<tr><td colspan="8" class="muted">No data in this range yet.</td></tr>';
+    $("deviceRows").innerHTML = (d.byDevice || []).length ? d.byDevice.map((r) =>
+      `<tr><td>${esc(deviceLabel(r.device))}</td>` +
+      `<td>${num(r.players)}</td><td>${num(r.visits)}</td><td>${num(r.levelsFinished)}</td>` +
+      `<td>${num(r.topLevel)}</td><td>${num(r.scores)}</td><td>${num(r.avgScore)}</td>` +
+      `<td>${num(r.maxScore)}</td></tr>`).join("")
       : '<tr><td colspan="8" class="muted">No data in this range yet.</td></tr>';
     $("adminView").hidden = false;
     drawChart();

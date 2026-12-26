@@ -42,6 +42,7 @@
   const fsBannerDismiss = document.getElementById("fsBannerDismiss");
   const toastEl = document.getElementById("toast");
   const playerNameInput = document.getElementById("playerNameInput");
+  const startNameRow = document.getElementById("startNameRow");
   const playerNameSave = document.getElementById("playerNameSave");
   const resumeSavedBtn = document.getElementById("resumeSavedBtn");
   const infoBtn = document.getElementById("infoBtn");
@@ -147,6 +148,46 @@
   function sanitizeName(raw) {
     return String(raw == null ? "" : raw).replace(/[<>&"'`\\]/g, "").trim().slice(0, 14);
   }
+  // v65: once the player changes their name away from the generated
+  // random one, the rename option moves from the start screen into
+  // Settings (sticky — dice rerolls afterwards don't bring it back).
+  const GENERATED_NAME_RE = new RegExp(
+    "^(" + [...new Set(NAME_WORDS_A)].join("|") + ")(" +
+    [...new Set(NAME_WORDS_B)].join("|") + ")\\d{2,4}$");
+  function isGeneratedName(name) {
+    if (!name) return false;
+    try {
+      if (name === localStorage.getItem("letter-breaker-generated-name")) return true;
+    } catch (e) { /* ignore */ }
+    return GENERATED_NAME_RE.test(name);
+  }
+  let cachedNameChanged = null;
+  function nameChanged() {
+    if (cachedNameChanged !== null) return cachedNameChanged;
+    let changed = false;
+    try {
+      changed = localStorage.getItem("letter-breaker-name-changed") === "1";
+      if (!changed) {
+        // Migration: a stored name that isn't an old default and isn't
+        // a generated random name means the player already renamed.
+        const stored = sanitizeName(localStorage.getItem("letter-breaker-name"));
+        if (stored && stored !== "Player" && stored !== "Tomer" && !isGeneratedName(stored)) {
+          changed = true;
+          localStorage.setItem("letter-breaker-name-changed", "1");
+        }
+      }
+    } catch (e) { /* private mode */ }
+    cachedNameChanged = changed;
+    return changed;
+  }
+  function markNameChanged() {
+    cachedNameChanged = true;
+    try { localStorage.setItem("letter-breaker-name-changed", "1"); } catch (e) { /* ignore */ }
+    refreshStartNameRow();
+  }
+  function refreshStartNameRow() {
+    if (startNameRow) startNameRow.classList.toggle("hidden", nameChanged());
+  }
   let cachedPlayerName = null;
   function playerName() {
     if (cachedPlayerName) return cachedPlayerName;
@@ -171,6 +212,7 @@
   }
   function setPlayerName(raw) {
     const name = sanitizeName(raw);
+    const previous = playerName();
     try {
       if (name) {
         localStorage.setItem("letter-breaker-name", name);
@@ -184,7 +226,12 @@
         localStorage.setItem("letter-breaker-generated-name", cachedPlayerName);
       }
     } catch (e) { cachedPlayerName = name || generateRandomName(); }
+    // Saving the generated name unchanged doesn't count as a change;
+    // clearing/rerolling never un-marks a previous change (sticky).
+    if (name && name !== previous) markNameChanged();
     if (playerNameInput) playerNameInput.value = cachedPlayerName;
+    const settingsInput = document.getElementById("settingsNameInput");
+    if (settingsInput) settingsInput.value = cachedPlayerName;
     return cachedPlayerName;
   }
   function rerollPlayerName() {
@@ -195,6 +242,8 @@
       localStorage.removeItem("letter-breaker-name-user-set");
     } catch (e) { /* ignore */ }
     if (playerNameInput) playerNameInput.value = cachedPlayerName;
+    const settingsInput = document.getElementById("settingsNameInput");
+    if (settingsInput) settingsInput.value = cachedPlayerName;
     return cachedPlayerName;
   }
   // Toasts (achievements, missions, copy confirmations) sit at the TOP,
@@ -1679,7 +1728,7 @@
 
   // Back to the main menu from anywhere (v37): pause menu in every mode,
   // both end screens, and the continue offer. The start screen DOM is
-  // replaced by the end screens, so returning is a clean reload to ?v=64
+  // replaced by the end screens, so returning is a clean reload to ?v=65
   // (fresh timers/effects/music, exactly like a fresh load) — but the
   // run's fate is settled first:
   //  - Blitz / Ranked / Challenge mid-run: run discarded, autosave
@@ -1726,7 +1775,7 @@
     adOverlay.classList.add("hidden");
     panel.classList.add("hidden");
     pauseBtn.classList.add("hidden");
-    location.href = location.pathname + "?v=64";
+    location.href = location.pathname + "?v=65";
   }
 
 
@@ -2011,7 +2060,7 @@
       seed: String(seed >>> 0),
       kind: kind === "blitz" ? "blitz" : "level"
     });
-    return `${location.origin}${location.pathname}?v=64#${params.toString()}`;
+    return `${location.origin}${location.pathname}?v=65#${params.toString()}`;
   }
   function parseChallenge(hash) {
     try {
@@ -5718,14 +5767,19 @@ playSfx("power", x);
     const fsRow = isStandaloneDisplay() ? "" :
       `<button class="secondary row-btn menu-row" type="button" data-setting="fullscreen"><span class="row-icon" aria-hidden="true">⛶</span><span class="row-text"><b>Full Screen</b><small>${(document.fullscreenElement || document.webkitFullscreenElement) ? "tap to exit" : "play without browser bars"}</small></span></button>`;
     openPanel("SETTINGS", "⚙️ Settings",
-      `<div class="menu-list">
+      `<div class="settings-name">
+        <div class="settings-name-label">👤 Player name</div>
+        <div class="name-row"><input id="settingsNameInput" maxlength="14" value="${escapeHTML(playerName())}" placeholder="Your name" aria-label="Your name for the leaderboard"><button id="settingsNameDice" class="secondary dice-btn" type="button" aria-label="Random name" title="Random name">🎲</button><button id="settingsNameSave" class="secondary" type="button">Save</button></div>
+        <p class="lb-sub">Shown on leaderboards and challenges.</p>
+      </div>
+      <div class="menu-list">
         <button class="secondary row-btn menu-row" type="button" data-setting="music"></button>
         <button class="secondary row-btn menu-row" type="button" data-setting="control"></button>
         <button class="secondary row-btn menu-row" type="button" data-setting="skin"></button>
         <button class="secondary row-btn menu-row" type="button" data-setting="trail"></button>
         ${fsRow}
       </div>
-      <p class="lb-sub">Music, control, skin and trail apply immediately and are remembered.</p>`);
+      <p class="lb-sub">Name, music, control, skin and trail apply immediately and are remembered.</p>`);
     if (panelClose) { panelClose.textContent = "← Back"; panelClose.classList.add("primary"); }
     refreshSettingsLabels();
     const on = (key, fn) => {
@@ -5737,6 +5791,19 @@ playSfx("power", x);
     on("skin", cycleSkin);
     on("trail", cycleTrail);
     on("fullscreen", () => { panelReturn = openSettings; toggleFullscreen(); });
+    const settingsNameInput = document.getElementById("settingsNameInput");
+    const settingsNameSave = document.getElementById("settingsNameSave");
+    const settingsNameDice = document.getElementById("settingsNameDice");
+    if (settingsNameSave) settingsNameSave.addEventListener("click", () => {
+      const name = setPlayerName(settingsNameInput ? settingsNameInput.value : "");
+      showToast(`👋 Hi ${name}!`);
+    });
+    if (settingsNameInput) settingsNameInput.addEventListener("change", () =>
+      setPlayerName(settingsNameInput.value));
+    if (settingsNameDice) settingsNameDice.addEventListener("click", () => {
+      const name = rerollPlayerName();
+      showToast(`🎲 You're ${name} now!`);
+    });
   }
   if (settingsBtn) settingsBtn.addEventListener("click", openSettings);
   if (pauseSettingsBtn) pauseSettingsBtn.addEventListener("click", openSettings);
@@ -6944,7 +7011,7 @@ playSfx("power", x);
         { label: "🔗 Share name level", onClick: async () => {
             const name = cleanNameLevel(document.getElementById("nameLevelInput").value);
             if (name.length < 2) { showToast("Type at least 2 letters (A–Z)"); return; }
-            const url = `${location.origin}${location.pathname}?v=64#name=${name}`;
+            const url = `${location.origin}${location.pathname}?v=65#name=${name}`;
             await shareText("Brick Jungle", `🔤 I made you a Brick Jungle level spelling ${name}! Clear your own name:`, url);
           } }
       ]);
@@ -7011,15 +7078,19 @@ playSfx("power", x);
   });
   refreshResumeUI();
   if (pauseScoresBtn) pauseScoresBtn.addEventListener("click", () => openScores(boardForMode(gameMode)));
-  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=64"; });
+  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=65"; });
   if (playerNameInput) {
     playerNameInput.value = playerName(); // generated name shown, editable
     playerNameInput.addEventListener("change", () => setPlayerName(playerNameInput.value));
   }
   if (playerNameSave) playerNameSave.addEventListener("click", () => {
+    const wasChanged = nameChanged();
     const name = setPlayerName(playerNameInput ? playerNameInput.value : "");
-    showMessage(`👋 Hi ${name}!`, 1.4);
+    showMessage(!wasChanged && nameChanged()
+      ? `👋 Hi ${name}! Rename anytime in ⚙️ Settings`
+      : `👋 Hi ${name}!`, 1.8);
   });
+  refreshStartNameRow(); // v65: hidden once the player renamed
   // Challenge link: #challenge=1&by=Name&target=1234&level=9&seed=42&kind=level
   const incomingChallenge = parseChallenge(location.hash);
   const incomingName = (() => {
@@ -7101,7 +7172,7 @@ playSfx("power", x);
   // Pure-function hooks for automated tests (no gameplay effect).
   window.__LB_TEST__ = {
     weekKey, jerusalemDate, generateRandomName, sanitizeName, playerName,
-    setPlayerName, rerollPlayerName, namePattern, cleanNameLevel,
+    setPlayerName, rerollPlayerName, nameChanged, isGeneratedName, namePattern, cleanNameLevel,
     parseChallenge, challengeLink, missionsForDate, comboMultiplier,
     hashSeed, LETTER_PATTERNS, LEVELS, POWERS, POWER_POOL,
     rayRectHitTime, clutchImminentTime,

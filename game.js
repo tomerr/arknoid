@@ -2995,6 +2995,7 @@
         <div class="badge">${modeTitle}</div>
         <h2>${gameMode === "ranked" ? "🏆 Ranked run over" : "💥 Out of lives"}</h2>
         <p>Final score <strong>${score.toLocaleString("en-US")}</strong> · reached level <strong>${Math.min(level, LEVELS.length)}</strong></p>
+        ${endWheelNote ? `<p class="reset-note">${endWheelNote}</p>` : ""}
         ${finishResetNote}
         ${top}
         <button id="againBtn" class="primary" type="button">▶ Play again</button>
@@ -3131,21 +3132,26 @@
   }
   let continueUsed = 0;
   let continueWheelUsed = false; // v87: game-over wheel is once per run
+  let continueExtraSpins = 0; // v89: +2 CONTINUES grants another spin
+  let continuePendingHearts = 0; // v89: hearts banked across chained spins
+  let endWheelNote = ""; // v89: 5,000-points prize shown on end screen
   let endConfirmOpen = false; // v66: "No thanks" warning pauses countdown
   // v81 Jungle Wheel — 8 equal segments like Tomer's reference;
   // weights are the odds (jackpot rare). Same wheel for the gift
-  // spin and the end-of-game continue spin. v87: labels are the
-  // prize ONLY — no segment secretly grants a life. Continuing
-  // serves one last ball at ❤️0; only +3 LIVES grants hearts.
+  // spin and the end-of-game continue spin. v89 continue rules:
+  // every segment grants +1 life (❤️) except +3 LIVES (3 hearts)
+  // and 5,000 POINTS (no life — game ENDS). +2 CONTINUES grants
+  // +1 life AND another spin (chainable). Labels say so. Gift
+  // wheel unchanged: prize only, points never end anything.
   const WHEEL = [
     { id: "lives3", icon: "❤️", lines: ["+3 LIVES"], continueLines: ["+3 LIVES"], color: "#d63a2f", color2: "#a31f16", weight: 18 },
-    { id: "shield", icon: "🛡️", lines: ["SHIELD ×1"], continueLines: ["SHIELD ×1"], color: "#2b6cb0", color2: "#1a4a7a", weight: 18 },
-    { id: "skip", icon: "🧭", lines: ["SKIP LEVEL"], continueLines: ["SKIP LEVEL"], color: "#2f9e44", color2: "#1e6b2e", weight: 10 },
-    { id: "points5k", icon: "⭐", lines: ["5,000", "POINTS"], continueLines: ["5,000", "POINTS"], color: "#e8a812", color2: "#b97a06", weight: 16 },
-    { id: "continues", icon: "🎟️", lines: ["+2", "CONTINUES"], continueLines: ["+2", "CONTINUES"], color: "#7b3fa0", color2: "#552a73", weight: 12 },
-    { id: "balls", icon: "🟡", lines: ["EXTRA", "BALLS ×3"], continueLines: ["EXTRA", "BALLS ×3"], color: "#dd7e1f", color2: "#a85a10", weight: 12 },
-    { id: "superShield", icon: "🪽", lines: ["SUPER", "SHIELD"], continueLines: ["SUPER", "SHIELD"], color: "#14957f", color2: "#0b6656", weight: 10 },
-    { id: "jackpot", icon: "🏆", lines: ["JACKPOT", "10,000 PTS"], continueLines: ["JACKPOT", "10,000 PTS"], color: "#8f1d1d", color2: "#5f1010", weight: 4 }
+    { id: "shield", icon: "🛡️", lines: ["SHIELD ×1"], continueLines: ["SHIELD ×1", "+1 LIFE"], color: "#2b6cb0", color2: "#1a4a7a", weight: 18 },
+    { id: "skip", icon: "🧭", lines: ["SKIP LEVEL"], continueLines: ["SKIP LEVEL", "+1 LIFE"], color: "#2f9e44", color2: "#1e6b2e", weight: 10 },
+    { id: "points5k", icon: "⭐", lines: ["5,000", "POINTS"], continueLines: ["5,000 POINTS", "GAME ENDS"], color: "#e8a812", color2: "#b97a06", weight: 16 },
+    { id: "continues", icon: "🎟️", lines: ["+2", "CONTINUES"], continueLines: ["+2 CONTINUES", "+1 LIFE", "SPIN AGAIN"], color: "#7b3fa0", color2: "#552a73", weight: 12 },
+    { id: "balls", icon: "🟡", lines: ["EXTRA", "BALLS ×3"], continueLines: ["EXTRA BALLS ×3", "+1 LIFE"], color: "#dd7e1f", color2: "#a85a10", weight: 12 },
+    { id: "superShield", icon: "🪽", lines: ["SUPER", "SHIELD"], continueLines: ["SUPER SHIELD", "+1 LIFE"], color: "#14957f", color2: "#0b6656", weight: 10 },
+    { id: "jackpot", icon: "🏆", lines: ["JACKPOT", "10,000 PTS"], continueLines: ["JACKPOT", "10,000 PTS", "+1 LIFE"], color: "#8f1d1d", color2: "#5f1010", weight: 4 }
   ];
   let wheelAngle = 0;
   let wheelSpinning = false;
@@ -3256,7 +3262,8 @@
         }
         const y = (segLines.length > 2 ? -R * 0.035 : segLines.length > 1 ? R * 0.012 : R * 0.04) +
           li * R * (segLines.length > 2 ? 0.082 : 0.088);
-        wctx.fillStyle = line.includes("+1 LIFE") ? "#ffe9a3" : "#ffffff";
+        wctx.fillStyle = line === "GAME ENDS" ? "#ffb3ab"
+          : line.includes("+1 LIFE") || line === "SPIN AGAIN" ? "#ffe9a3" : "#ffffff";
         wctx.strokeText(line, 0, y);
         wctx.fillText(line, 0, y);
       });
@@ -3497,6 +3504,9 @@
       } catch (e) { /* ignore */ }
     }
     state = "continue";
+    continueExtraSpins = 0; // v89: fresh offer, no chained spins pending
+    continuePendingHearts = 0;
+    endWheelNote = "";
     continueTimer = CONTINUE_OFFER_SECONDS; // v88: 40s to decide
     continueTickSecond = -1;
     continueUsed += 1;
@@ -3513,7 +3523,7 @@
     spinBtn.textContent = continueWheelUsed ? "🎡 WHEEL USED" : "SPIN!";
     const wheelSub = document.getElementById("continueWheelSub");
     if (wheelSub) wheelSub.textContent = continueWheelUsed
-      ? "WHEEL USED — WATCH AD FOR +1 LIFE!" : "ONE SPIN TO CONTINUE!";
+      ? "WHEEL USED — WATCH AD FOR +1 LIFE!" : "ONE SPIN — 5,000 POINTS ENDS THE GAME!";
     adBtn.disabled = false;
     refreshWheelBars();
     drawWheel();
@@ -3550,29 +3560,63 @@
     buzz([50, 50, 120]);
   }
   spinBtn.addEventListener("click", () => {
-    if (wheelSpinning || state !== "continue" || continueWheelUsed) return;
-    continueWheelUsed = true; // v87: one game-over spin per run, spent now
+    if (wheelSpinning || state !== "continue") return;
+    if (continueWheelUsed && continueExtraSpins <= 0) return;
+    if (continueExtraSpins > 0) continueExtraSpins -= 1; // v89 chained spin
+    else continueWheelUsed = true; // v87: one base game-over spin per run
     spinBtn.disabled = true;
     adBtn.disabled = true;
-    continueTimer = 999; // stop countdown while spinning
+    continueTimer = 999; // v88/v89: countdown paused while spinning/deciding chain
     updateContinueTimerUI();
     spinJungleWheel(wheelCanvas, (winner) => {
-      // v87: prize only — continuing serves ONE last ball at ❤️0.
-      // Only the +3 LIVES segment grants spare hearts.
-      const heartsWon = winner.id === "lives3" ? 3 : 0;
-      const applied = applyWheelPrize(winner); // bonus only; hearts via heartsWon
-      const label = winner.id === "lives3"
-        ? "❤️ +3 LIVES — you continue!"
-        : winner.id === "continues"
-          ? "🎟️ +2 CONTINUES banked for your next game — last ball, good luck!"
-          : `${applied.replace(/!$/, "")} — last ball, good luck!`;
+      // v89: 5,000 POINTS = points, NO life, game ends finally.
+      if (winner.id === "points5k") {
+        const applied = applyWheelPrize(winner);
+        continuePendingHearts = 0;
+        continueExtraSpins = 0;
+        endWheelNote = "🎡 Wheel prize: ⭐ +5,000 POINTS — no extra life, game ended.";
+        saveGifts();
+        refreshInventory();
+        refreshWheelBars();
+        continueResult.textContent = `🎉 ${applied} No extra life — game over!`;
+        const wheelSub = document.getElementById("continueWheelSub");
+        if (wheelSub) wheelSub.textContent = "⭐ +5,000 POINTS — GAME OVER!";
+        setTimeout(() => { if (state === "continue") endContinueOffer(); }, 1600);
+        return;
+      }
+      // Hearts: +3 segment = 3, every other segment = +1 life.
+      const hearts = winner.id === "lives3" ? 3 : 1;
+      continuePendingHearts += hearts;
+      // Bonus (continues/lives handled here, not via applyWheelPrize
+      // so no tokens bank and hearts are not double-counted).
+      let bonus = "";
+      if (winner.id === "lives3") { spawnHeartPop(); heartPulseTimer = 0.9; bonus = "❤️ +3 LIVES"; }
+      else if (winner.id === "continues") bonus = "🎟️ +2 CONTINUES";
+      else bonus = applyWheelPrize(winner).replace(/!$/, "");
       saveGifts();
       refreshInventory();
       refreshWheelBars();
-      continueResult.textContent = `🎉 ${label}`;
-      setTimeout(() => grantContinue(heartsWon, 0,
-        winner.id === "lives3" ? "❤️ Continue! +3 LIVES"
-          : `🎡 ${winner.continueLines.join(" ")} — last ball!`), 1100);
+      if (winner.id === "continues") {
+        // v89: +1 life AND spin again (chainable). Timer stays
+        // paused until the extra spin is tapped; ad stays disabled
+        // so banked hearts can't be lost by switching to the ad.
+        continueExtraSpins += 1;
+        continueResult.textContent =
+          `🎉 🎟️ +1 LIFE + SPIN AGAIN! ❤️×${continuePendingHearts} banked`;
+        const wheelSub = document.getElementById("continueWheelSub");
+        if (wheelSub) wheelSub.textContent = "🎡 SPIN AGAIN — 5,000 POINTS ENDS THE GAME!";
+        spinBtn.disabled = false;
+        spinBtn.textContent = "🎡 SPIN AGAIN!";
+        if (spinBtn.focus) spinBtn.focus();
+        return;
+      }
+      const totalHearts = continuePendingHearts;
+      continuePendingHearts = 0;
+      continueExtraSpins = 0;
+      continueResult.textContent =
+        `🎉 ${bonus} + ❤️ +${hearts} LIFE — you continue with ❤️×${totalHearts}!`;
+      setTimeout(() => grantContinue(totalHearts, 0,
+        `🎡 Continue! ❤️×${totalHearts} hearts`), 1100);
     }, "continue");
   });
   const ADS = [
@@ -3582,7 +3626,7 @@
     { emoji: "🚀", title: "Moon Missions", text: "Your trip to the moon starts here!" }
   ];
   adBtn.addEventListener("click", () => {
-    if (state !== "continue" || wheelSpinning) return;
+    if (state !== "continue" || wheelSpinning || continueExtraSpins > 0) return;
     continueTimer = 999; // v88: ad cancels the countdown
     updateContinueTimerUI();
     const ad = ADS[Math.floor(Math.random() * ADS.length)];
@@ -8350,7 +8394,8 @@
     setContinueTimer: (s) => { continueTimer = s; continueTickSecond = -1; updateContinueTimerUI(); },
     wheelSegments: () => WHEEL.map((w) => ({ id: w.id, weight: w.weight, lines: w.lines, continueLines: w.continueLines })),
     forceWheelPrize: (id) => { forcedWheelPrize = id; },
-    continueState: () => ({ wheelUsed: continueWheelUsed, lives, score, tokens: gifts.tokens, state }),
+    continueState: () => ({ wheelUsed: continueWheelUsed, lives, score, tokens: gifts.tokens, state,
+      extraSpins: continueExtraSpins, pendingHearts: continuePendingHearts, endWheelNote }),
     wheelState: () => ({ spinning: wheelSpinning, angle: wheelAngle,
       giftWheelVisible: !!(giftWheelMenu && !giftWheelMenu.classList.contains("hidden")),
       giftResult: giftWheelResult ? giftWheelResult.textContent : "",

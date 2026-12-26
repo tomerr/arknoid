@@ -1676,7 +1676,7 @@
 
   // Back to the main menu from anywhere (v37): pause menu in every mode,
   // both end screens, and the continue offer. The start screen DOM is
-  // replaced by the end screens, so returning is a clean reload to ?v=61
+  // replaced by the end screens, so returning is a clean reload to ?v=62
   // (fresh timers/effects/music, exactly like a fresh load) — but the
   // run's fate is settled first:
   //  - Blitz / Ranked / Challenge mid-run: run discarded, autosave
@@ -1723,7 +1723,7 @@
     adOverlay.classList.add("hidden");
     panel.classList.add("hidden");
     pauseBtn.classList.add("hidden");
-    location.href = location.pathname + "?v=61";
+    location.href = location.pathname + "?v=62";
   }
 
 
@@ -2008,7 +2008,7 @@
       seed: String(seed >>> 0),
       kind: kind === "blitz" ? "blitz" : "level"
     });
-    return `${location.origin}${location.pathname}?v=61#${params.toString()}`;
+    return `${location.origin}${location.pathname}?v=62#${params.toString()}`;
   }
   function parseChallenge(hash) {
     try {
@@ -2422,7 +2422,15 @@
   const giftPrizeEl = document.getElementById("giftPrize");
   const giftBoxEl = document.getElementById("giftBox");
   const giftTextEl = document.getElementById("giftText");
-  let giftSceneTimer = null;
+  const giftContinueBtn = document.getElementById("giftContinueBtn");
+  let giftSceneTimer = null; // reveals the Continue button (not auto-dismiss)
+  // v62: the gift scene waits for the player, like level-complete.
+  // giftWaiting pauses transition timers behind it; giftResume runs
+  // exactly once when Continue is clicked; pendingScene clears only
+  // then, so closing the app while it waits re-shows it next open.
+  let giftWaiting = false;
+  let giftResume = null;
+  let giftShownChest = null;
   function playGiftSfx() {
     if (!audioCtx) return;
     initAudioGraph();
@@ -2440,18 +2448,19 @@
       tone(f, t0 + 1.32, 1.1, "triangle", 0.06, null, { reverb: 0.5 }));
   }
   let giftSceneShownAt = 0;
-  function showGiftScene(chest, ms) {
-    if (!chest || !giftSceneEl) return;
+  function showGiftScene(chest, onContinue) {
+    if (!chest || !giftSceneEl) { if (onContinue) onContinue(); return; }
+    // Already waiting on this chest (e.g. launch re-show + map open):
+    // keep the original resume flow instead of resetting the scene.
+    if (giftWaiting && giftShownChest && giftShownChest.level === chest.level) return;
     giftSceneShownAt = performance.now();
-    // Seen at last: clear the persisted pending scene (reward was
-    // already granted at claim time, so re-showing never double-grants).
-    if (gifts.pendingScene && gifts.pendingScene.level === chest.level) {
-      gifts.pendingScene = null;
-      saveGifts();
-    }
+    giftWaiting = true;
+    giftShownChest = chest;
+    giftResume = typeof onContinue === "function" ? onContinue : null;
     giftPrizeEl.textContent = chest.icon;
     giftTextEl.textContent = chest.text;
     giftBoxEl.textContent = "🎁";
+    if (giftContinueBtn) giftContinueBtn.classList.add("hidden");
     // restart CSS animations
     giftSceneEl.classList.add("hidden");
     void giftSceneEl.offsetWidth;
@@ -2460,18 +2469,38 @@
     playGiftSfx();
     buzz([60, 50, 60, 50, 160]);
     confettiSplash(true);
+    // Prize rises and settles, then Continue appears and the scene
+    // waits indefinitely for the player (v62, no auto-dismiss).
     clearTimeout(giftSceneTimer);
-    giftSceneTimer = setTimeout(hideGiftScene, ms || 2900);
+    giftSceneTimer = setTimeout(() => {
+      if (!giftWaiting || !giftContinueBtn) return;
+      giftContinueBtn.classList.remove("hidden");
+      if (giftContinueBtn.focus) giftContinueBtn.focus();
+    }, reducedMotion ? 400 : 1500);
   }
   function hideGiftScene() {
     clearTimeout(giftSceneTimer);
+    giftWaiting = false;
+    giftResume = null;
+    giftShownChest = null;
+    if (giftContinueBtn) giftContinueBtn.classList.add("hidden");
     if (giftSceneEl) giftSceneEl.classList.add("hidden");
   }
-  // Ignore taps in the first 900ms: a double-tap to skip the map walk
-  // must not instantly dismiss the gift before it's even read.
-  if (giftSceneEl) giftSceneEl.addEventListener("click", () => {
-    if (performance.now() - giftSceneShownAt > 900) hideGiftScene();
-  });
+  function continueGiftScene() {
+    if (!giftWaiting) return;
+    // Seen at last: clear the persisted pending scene only now
+    // (reward was granted once at claim; re-showing never re-grants).
+    if (gifts.pendingScene && giftShownChest &&
+        gifts.pendingScene.level === giftShownChest.level) {
+      gifts.pendingScene = null;
+      saveGifts();
+    }
+    const resume = giftResume;
+    hideGiftScene();
+    if (resume) resume();
+  }
+  // Only Continue dismisses — tapping elsewhere can't skip the prize.
+  if (giftContinueBtn) giftContinueBtn.addEventListener("click", continueGiftScene);
 
   function applyPendingPower() {
     if (!gifts.pendingPower || !POWERS[gifts.pendingPower]) return;
@@ -2523,10 +2552,13 @@
       pendingChest = null;
       giftDwellPhase = true;
       transitionDuration = 3.1;
-      transitionTimer = transitionDuration;
+      transitionTimer = transitionDuration; // paused while gift waits
       transitionLabel = `Level ${level}`;
       transitionSubLabel = "🎁 Gift opened!";
-      showGiftScene(chest, 3000);
+      showGiftScene(chest, () => {
+        giftDwellPhase = false;
+        startNextLevelCountdown();
+      });
       return;
     }
     startNextLevelCountdown();
@@ -2561,7 +2593,7 @@
     if (level > maxLevel) {
       if (gameMode === "normal" && !skipped) {
         const finalChest = claimChest(completedLevel);
-        if (finalChest) setTimeout(() => showGiftScene(finalChest, 3400), 600);
+        if (finalChest) setTimeout(() => showGiftScene(finalChest), 600);
       }
       statMax("maxLevel", LEVELS.length + 1);
       checkAchievements();
@@ -3462,7 +3494,9 @@ playSfx("power", x);
       return;
     }
     if (state === "transition") {
-      transitionTimer -= realDt; // chime/countdown: always real time
+      // v62: while the gift scene waits for Continue, nothing behind
+      // it advances (map dwell / safety cap / countdown all hold).
+      if (!giftWaiting) transitionTimer -= realDt; // chime/countdown: real time
       if (celebrating) {
         // Level-complete scene: progress + confetti sync to the chime,
         // then it WAITS for the Continue button (v49, no countdown here).
@@ -5432,14 +5466,15 @@ playSfx("power", x);
   window.addEventListener("keydown", (event) => {
     if (event.code === "ArrowLeft" || event.code === "KeyA") { keys.left = true; event.preventDefault(); }
     else if (event.code === "ArrowRight" || event.code === "KeyD") { keys.right = true; event.preventDefault(); }
-    else if (event.code === "Space") { event.preventDefault(); if (celebrating && state === "transition") continueFromCelebration(); else action(); }
+    else if (event.code === "Space") { event.preventDefault(); if (giftWaiting) continueGiftScene(); else if (celebrating && state === "transition") continueFromCelebration(); else action(); }
     else if (event.code === "KeyP" || event.code === "Escape") {
       if (restartConfirmOpen()) closeRestartConfirm(); // v61: Escape cancels, stays paused
       else if (state === "playing") pauseGame();
       else if (state === "paused") resumeGame();
     } else if (event.code === "KeyM") {
       switchTrack();
-    } else if (event.code === "Enter" && celebrating && state === "transition") continueFromCelebration();
+    } else if (event.code === "Enter" && giftWaiting) continueGiftScene();
+    else if (event.code === "Enter" && celebrating && state === "transition") continueFromCelebration();
     else if (event.code === "Enter" && (state === "ready" || state === "over" || state === "win")) startGame();
   });
   window.addEventListener("keyup", (event) => {
@@ -5679,7 +5714,7 @@ playSfx("power", x);
     mapScroll = mapCenterScroll(figFloat);
     mapScrollVel = 0; mapScrollTarget = null;
     // Unseen gift from an interrupted celebration: show it here (v59).
-    if (gifts.pendingScene) showGiftScene(gifts.pendingScene, 3000);
+    if (gifts.pendingScene) showGiftScene(gifts.pendingScene);
   }
   function closeMap() {
     if (!mapOpen) return;
@@ -5735,10 +5770,9 @@ playSfx("power", x);
     mapWalk = null;
     if (done) done();
     if (mapAdvancePhase && state === "transition" && !done) {
-      // Arrived at next node: dwell 1.5s before the countdown (v52);
-      // a just-opened gift gets a little longer to be read (v60).
-      transitionDuration = giftSceneShownAt &&
-        performance.now() - giftSceneShownAt < 2600 ? 1.9 : 1.5;
+      // Arrived at next node: dwell 1.5s before the countdown (v52).
+      // A gift on the way already waited for Continue (v62).
+      transitionDuration = 1.5;
       transitionTimer = transitionDuration;
       mapBanner.innerHTML = `<b>Level ${arrived}</b><span>Get ready…</span>`;
       buzz(35);
@@ -5759,15 +5793,17 @@ playSfx("power", x);
     const reward = claimChest(mapPickup.boss);
     if (pendingChest && pendingChest.level === mapPickup.boss) pendingChest = null;
     mapRefreshData();
-    if (reward) showGiftScene(reward, 3000);
-    else if (gifts.pendingScene) showGiftScene(gifts.pendingScene, 3000);
+    if (reward) showGiftScene(reward);
+    else if (gifts.pendingScene) showGiftScene(gifts.pendingScene);
   }
   function finishMapPickup() {
     if (!mapPickup) return;
     claimPickupChest(); // tap-skip still opens the gift, never loses it
     const done = mapPickup.onDone;
     mapPickup = null;
-    if (done) done();
+    // v62: walk on only after the player clicks gift Continue.
+    if (giftWaiting) giftResume = done;
+    else if (done) done();
   }
   function mapTapLevel(n) {
     if (mapMode !== "menu") {
@@ -5845,11 +5881,11 @@ playSfx("power", x);
         if (chestClaimed(bossLevel)) {
           const r = chestReward(bossLevel);
           showGiftScene({ level: bossLevel, icon: r.icon,
-            text: `Already opened: ${r.text}` }, 2900);
+            text: `Already opened: ${r.text}` });
         } else if (reducedMotion) {
           const reward = claimChest(bossLevel);
           mapRefreshData();
-          showGiftScene(reward, 2900);
+          showGiftScene(reward);
         } else {
           const target = chestFloat(bossLevel);
           const dist = Math.abs(target - figFloat);
@@ -6767,7 +6803,7 @@ playSfx("power", x);
         { label: "🔗 Share name level", onClick: async () => {
             const name = cleanNameLevel(document.getElementById("nameLevelInput").value);
             if (name.length < 2) { showToast("Type at least 2 letters (A–Z)"); return; }
-            const url = `${location.origin}${location.pathname}?v=61#name=${name}`;
+            const url = `${location.origin}${location.pathname}?v=62#name=${name}`;
             await shareText("Brick Jungle", `🔤 I made you a Brick Jungle level spelling ${name}! Clear your own name:`, url);
           } }
       ]);
@@ -6839,7 +6875,7 @@ playSfx("power", x);
   });
   refreshResumeUI();
   if (pauseScoresBtn) pauseScoresBtn.addEventListener("click", () => openScores(boardForMode(gameMode), "weekly"));
-  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=61"; });
+  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=62"; });
   if (playerNameInput) {
     playerNameInput.value = playerName(); // generated name shown, editable
     playerNameInput.addEventListener("change", () => setPlayerName(playerNameInput.value));
@@ -6943,7 +6979,7 @@ playSfx("power", x);
   // reduced motion, tap-skip) re-shows on launch until seen. Reward
   // was granted once at claim time; this only displays it.
   if (gifts.pendingScene) {
-    setTimeout(() => { if (gifts.pendingScene) showGiftScene(gifts.pendingScene, 3200); }, 700);
+    setTimeout(() => { if (gifts.pendingScene) showGiftScene(gifts.pendingScene); }, 700);
   }
   // Pure-function hooks for automated tests (no gameplay effect).
   window.__LB_TEST__ = {
@@ -7016,7 +7052,10 @@ playSfx("power", x);
     giftState: () => ({ claimed: [...gifts.claimed], shield: gifts.shield,
       tokens: gifts.tokens, pendingPower: gifts.pendingPower,
       pendingScene: gifts.pendingScene,
-      sceneVisible: !!(giftSceneEl && !giftSceneEl.classList.contains("hidden")) }),
+      sceneVisible: !!(giftSceneEl && !giftSceneEl.classList.contains("hidden")),
+      giftWaiting,
+      giftContinueVisible: !!(giftContinueBtn &&
+        !giftContinueBtn.classList.contains("hidden")) }),
     mapState: () => ({ open: mapOpen, mode: mapMode, fig: figFloat, scroll: mapScroll,
       walking: !!mapWalk, unlocked: mapUnlocked,
       nodeScreen: (n) => { const p = mapNode(n); return { x: p.x, y: p.y - mapScroll }; } }),

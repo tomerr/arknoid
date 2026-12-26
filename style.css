@@ -718,7 +718,16 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
   font:900 1.08rem system-ui;color:#fff7e0;text-align:center;max-width:88vw;
   animation:giftTextIn .5s 1.05s ease-out both}
 @keyframes giftTextIn{from{transform:translateY(18px) scale(.85);opacity:0}to{transform:none;opacity:1}}
-@media (prefers-reduced-motion: reduce){.gift-rays,.gift-box,.gift-prize,.gift-title,.gift-text{animation:none}}
+/* v62: gift Continue — small single-line pill like level-complete */
+.gift-continue{position:relative;margin-top:1.5rem;min-height:48px;width:max-content;white-space:nowrap;
+  padding:12px 36px;border:none;border-radius:999px;cursor:pointer;
+  font:1000 1.05rem system-ui;color:#3a1c00;letter-spacing:.02em;
+  background:linear-gradient(180deg,#ffd23f,#fb8500);
+  box-shadow:0 10px 34px rgba(251,133,0,.55),inset 0 2px 0 rgba(255,255,255,.65);
+  animation:giftTextIn .45s ease-out both, giftContinuePulse 1.1s .45s ease-in-out infinite}
+.gift-continue:active{transform:scale(.96)}
+@keyframes giftContinuePulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+@media (prefers-reduced-motion: reduce){.gift-rays,.gift-box,.gift-prize,.gift-title,.gift-text,.gift-continue{animation:none}}
 
 /* v61: restart confirmation popup over the pause menu */
 .confirm-overlay{z-index:9;background:rgba(3,18,10,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}

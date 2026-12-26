@@ -1819,7 +1819,7 @@
 
   // Back to the main menu from anywhere (v37): pause menu in every mode,
   // both end screens, and the continue offer. The start screen DOM is
-  // replaced by the end screens, so returning is a clean reload to ?v=81
+  // replaced by the end screens, so returning is a clean reload to ?v=82
   // (fresh timers/effects/music, exactly like a fresh load) — but the
   // run's fate is settled first:
   //  - Blitz / Ranked / Challenge mid-run: run discarded, autosave
@@ -1867,7 +1867,7 @@
     adOverlay.classList.add("hidden");
     panel.classList.add("hidden");
     pauseBtn.classList.add("hidden");
-    location.href = location.pathname + "?v=81";
+    location.href = location.pathname + "?v=82";
   }
 
 
@@ -2154,7 +2154,7 @@
       seed: String(seed >>> 0),
       kind: kind === "blitz" ? "blitz" : "level"
     });
-    return `${location.origin}${location.pathname}?v=81#${params.toString()}`;
+    return `${location.origin}${location.pathname}?v=82#${params.toString()}`;
   }
   function parseChallenge(hash) {
     try {
@@ -3103,7 +3103,7 @@
     { id: "shield", icon: "🛡️", lines: ["SHIELD ×1"], color: "#2b6cb0", color2: "#1a4a7a", weight: 18 },
     { id: "skip", icon: "🧭", lines: ["SKIP LEVEL"], color: "#2f9e44", color2: "#1e6b2e", weight: 10 },
     { id: "points5k", icon: "⭐", lines: ["5,000", "POINTS"], color: "#e8a812", color2: "#b97a06", weight: 16 },
-    { id: "continues", icon: "🎟️", lines: ["+2 CONTINUES"], color: "#7b3fa0", color2: "#552a73", weight: 12 },
+    { id: "continues", icon: "🎟️", lines: ["+2", "CONTINUES"], color: "#7b3fa0", color2: "#552a73", weight: 12 },
     { id: "balls", icon: "🟡", lines: ["EXTRA", "BALLS ×3"], color: "#dd7e1f", color2: "#a85a10", weight: 12 },
     { id: "superShield", icon: "🪽", lines: ["SUPER", "SHIELD"], color: "#14957f", color2: "#0b6656", weight: 10 },
     { id: "jackpot", icon: "🏆", lines: ["JACKPOT", "10,000 PTS"], color: "#8f1d1d", color2: "#5f1010", weight: 4 }
@@ -3180,18 +3180,37 @@
       const mid = a0 + sweep / 2;
       wctx.save();
       // v81: icons/labels stay upright (reference) — never upside down.
-      wctx.translate(Math.cos(mid) * segR * 0.70, Math.sin(mid) * segR * 0.70);
+      wctx.translate(Math.cos(mid) * segR * 0.715, Math.sin(mid) * segR * 0.715);
       wctx.textAlign = "center"; wctx.textBaseline = "middle";
-      wctx.font = `${Math.round(R * 0.20)}px system-ui`;
       wctx.shadowColor = "rgba(0,0,0,.55)"; wctx.shadowBlur = 6; wctx.shadowOffsetY = 3;
-      wctx.fillText(seg.icon, 0, -R * 0.115);
+      if (seg.id === "balls") {
+        // v82: three golden balls like the reference, not one emoji.
+        [[-0.085, -0.085, 0.052], [0.085, -0.085, 0.052], [0, -0.145, 0.06]].forEach(([bx, by, br]) => {
+          const bg = wctx.createRadialGradient(bx * R - br * R * 0.35, by * R - br * R * 0.4, br * R * 0.15, bx * R, by * R, br * R);
+          bg.addColorStop(0, "#fff3b0"); bg.addColorStop(0.55, "#f5c542"); bg.addColorStop(1, "#b97a06");
+          wctx.beginPath(); wctx.arc(bx * R, by * R, br * R, 0, Math.PI * 2);
+          wctx.fillStyle = bg; wctx.fill();
+          wctx.lineWidth = 2; wctx.strokeStyle = "rgba(122,77,3,.8)"; wctx.stroke();
+        });
+      } else {
+        wctx.font = `${Math.round(R * 0.19)}px system-ui`;
+        wctx.fillText(seg.icon, 0, -R * 0.12);
+      }
       wctx.shadowBlur = 0; wctx.shadowOffsetY = 2;
       wctx.fillStyle = "#ffffff";
       wctx.strokeStyle = "rgba(0,0,0,.45)"; wctx.lineWidth = 3;
       seg.lines.forEach((line, li) => {
-        const fs = line.length > 9 ? R * 0.072 : R * 0.082;
+        // v82: auto-fit each label inside its wedge (chord width at
+        // this radius) so nothing clips behind the hub or neighbours.
+        let fs = line.length > 9 ? R * 0.068 : R * 0.08;
         wctx.font = `1000 ${Math.round(fs)}px system-ui`;
-        const y = R * 0.045 + li * R * 0.095;
+        const maxW = R * 0.40;
+        const w = wctx.measureText(line).width;
+        if (w > maxW) {
+          fs *= maxW / w;
+          wctx.font = `1000 ${Math.round(fs)}px system-ui`;
+        }
+        const y = (seg.lines.length > 1 ? R * 0.012 : R * 0.04) + li * R * 0.088;
         wctx.strokeText(line, 0, y);
         wctx.fillText(line, 0, y);
       });
@@ -7900,7 +7919,7 @@
         { label: "🔗 Share name level", onClick: async () => {
             const name = cleanNameLevel(document.getElementById("nameLevelInput").value);
             if (name.length < 2) { showToast("Type at least 2 letters (A–Z)"); return; }
-            const url = `${location.origin}${location.pathname}?v=81#name=${name}`;
+            const url = `${location.origin}${location.pathname}?v=82#name=${name}`;
             await shareText("Brick Jungle", `🔤 I made you a Brick Jungle level spelling ${name}! Clear your own name:`, url);
           } }
       ]);
@@ -7996,7 +8015,7 @@
   });
   refreshResumeUI();
   if (pauseMapBtn) pauseMapBtn.addEventListener("click", () => { if (state === "paused") openMap("pause"); }); // v73
-  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=81"; });
+  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=82"; });
   if (playerNameInput) {
     playerNameInput.value = playerName(); // generated name shown, editable
     playerNameInput.addEventListener("change", () => setPlayerName(playerNameInput.value));

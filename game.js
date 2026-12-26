@@ -1780,7 +1780,7 @@
 
   // Back to the main menu from anywhere (v37): pause menu in every mode,
   // both end screens, and the continue offer. The start screen DOM is
-  // replaced by the end screens, so returning is a clean reload to ?v=75
+  // replaced by the end screens, so returning is a clean reload to ?v=76
   // (fresh timers/effects/music, exactly like a fresh load) — but the
   // run's fate is settled first:
   //  - Blitz / Ranked / Challenge mid-run: run discarded, autosave
@@ -1828,7 +1828,7 @@
     adOverlay.classList.add("hidden");
     panel.classList.add("hidden");
     pauseBtn.classList.add("hidden");
-    location.href = location.pathname + "?v=75";
+    location.href = location.pathname + "?v=76";
   }
 
 
@@ -2115,7 +2115,7 @@
       seed: String(seed >>> 0),
       kind: kind === "blitz" ? "blitz" : "level"
     });
-    return `${location.origin}${location.pathname}?v=75#${params.toString()}`;
+    return `${location.origin}${location.pathname}?v=76#${params.toString()}`;
   }
   function parseChallenge(hash) {
     try {
@@ -6021,7 +6021,10 @@ playSfx("power", x);
           <p>Clear every brick to finish the level. Every 5th level is a
           <b>boss level</b> — beat the boss too (no skip letters there).
           Finish with lives to spare to earn up to ⭐⭐⭐ per level.
-          Gold and portal bricks are fixtures: they never block finishing.</p></section>
+          Gold and portal bricks are fixtures: they never block finishing.
+          The 🗺️ level map shows your journey — the path only goes
+          <b>forward</b>: finish levels to advance, and tap gift chests
+          on the path to claim them.</p></section>
         <section><h3>🔤 Power letters</h3>
           <p>Catch falling letters with the paddle:</p>
           <div class="info-letters">
@@ -6206,6 +6209,7 @@ playSfx("power", x);
   let mapPickup = null;          // {boss,t,dur,claimed,onDone} v60
   let mapShake = null;           // {level,t}
   let mapPopLevel = 0, mapPopAt = 0;
+  let mapInfoLevel = 0, mapInfoAt = 0, mapInfoTimer = null; // v76 tap info
   let mapDrag = null;
   let mapDusk = 0;
   const mapCtx = mapCanvas.getContext("2d");
@@ -6285,6 +6289,7 @@ playSfx("power", x);
       ? clamp(level, 1, mapUnlocked) : mapUnlocked;
     if (mapOrigin === "pause") pauseMenu.classList.add("hidden");
     mapWalk = null; mapPickup = null; mapShake = null; mapPopLevel = 0;
+    mapInfoLevel = 0; clearTimeout(mapInfoTimer);
     mapOverlay.classList.remove("hidden");
     mapCloseBtn.classList.remove("hidden");
     mapBanner.classList.add("hidden");
@@ -6298,6 +6303,7 @@ playSfx("power", x);
   function closeMap() {
     if (!mapOpen) return;
     mapOpen = false;
+    clearTimeout(mapInfoTimer);
     mapWalk = null; mapPickup = null;
     mapOverlay.classList.add("hidden");
     if (mapMode === "transition" && (state === "transition" || state === "playing")) {
@@ -6402,31 +6408,34 @@ playSfx("power", x);
       }
       return;
     }
+    // v76: the map is forward-only — tapping a level never starts it
+    // and never walks the explorer there. It only shows level info;
+    // the only way forward is completing levels (gift chests on the
+    // path stay claimable, handled in mapPointerUp before this).
+    if (n > mapUnlocked) { mapShake = { level: n, t: 0 }; buzz(60); }
+    mapInfoLevel = n;
+    mapInfoAt = performance.now();
+    const world = worldForLevel(n);
+    const boss = n % 5 === 0 ? " · 🦍 Boss" : "";
+    let sub;
     if (n > mapUnlocked) {
-      mapShake = { level: n, t: 0 };
-      buzz(60);
-      return;
+      sub = `🔒 Locked — finish Level ${mapUnlocked} to keep moving forward 🌿`;
+    } else if (mapStars[n]) {
+      const earned = mapStars[n];
+      sub = `✅ Completed ${"⭐".repeat(earned)}${"☆".repeat(3 - earned)} — the path only goes forward 🌿`;
+    } else if (n === mapCurrentLevel()) {
+      sub = "📍 You're here — keep moving forward! 🌿";
+    } else {
+      sub = "Keep moving forward! 🌿";
     }
-    // v64: starting at a map level is a fresh run (score resets) —
-    // warn first when a saved/current run would be lost. The explorer
-    // only walks after the player confirms.
-    warnBeforeFreshClassicRun(n, () => {
-      mapOrigin = "start"; // v73: confirmed — start level, don't return to pause
-      if (reducedMotion || Math.abs(n - figFloat) < 0.01) {
-        figFloat = n;
-        closeMap();
-        startGame("normal", n);
-        return;
-      }
-      const dist = Math.abs(n - figFloat);
-      const dur = clamp(0.55 + dist * 0.38, 0.8, 2.5);
-      mapWalk = {
-        from: figFloat, to: n, t: 0, dur, delay: 0,
-        onDone: () => { closeMap(); startGame("normal", n); }
-      };
-    });
+    mapBanner.innerHTML = `<b>Level ${n} · ${world.icon} ${world.name}${boss}</b><span>${sub}</span>`;
+    mapBanner.classList.remove("hidden");
+    clearTimeout(mapInfoTimer);
+    mapInfoTimer = setTimeout(() => {
+      if (mapMode === "menu") mapBanner.classList.add("hidden");
+    }, 2800);
   }
-  // --- map input: drag scroll with inertia, tap to walk/start ---
+  // --- map input: drag scroll with inertia, tap node for info / chest to claim ---
   mapCanvas.addEventListener("pointerdown", (e) => {
     mapDrag = { y: e.clientY, x: e.clientX, t: performance.now(), moved: 0, lastY: e.clientY, velY: e.clientY, velT: performance.now() };
     mapScrollVel = 0; mapScrollTarget = null;
@@ -6934,6 +6943,15 @@ playSfx("power", x);
       c.fillStyle = glow;
       c.beginPath(); c.arc(x, y, r * 2.3, 0, 7); c.fill();
     }
+    if (mapInfoLevel === n && !reducedMotion) { // v76 tap info pulse
+      const age = (performance.now() - mapInfoAt) / 1000;
+      if (age < 1.1) {
+        const t = age / 1.1;
+        c.strokeStyle = `rgba(255,230,109,${0.9 * (1 - t)})`;
+        c.lineWidth = 3.5;
+        c.beginPath(); c.arc(x, y, r * (1.15 + t * 0.85), 0, 7); c.stroke();
+      }
+    }
     // coin / stone disc
     const coin = c.createRadialGradient(x - r * 0.35, y - r * 0.45, r * 0.2, x, y, r * 1.05);
     if (locked) { coin.addColorStop(0, "#c9d1d6"); coin.addColorStop(0.7, "#98a2a9"); coin.addColorStop(1, "#77828a"); }
@@ -7396,7 +7414,7 @@ playSfx("power", x);
         { label: "🔗 Share name level", onClick: async () => {
             const name = cleanNameLevel(document.getElementById("nameLevelInput").value);
             if (name.length < 2) { showToast("Type at least 2 letters (A–Z)"); return; }
-            const url = `${location.origin}${location.pathname}?v=75#name=${name}`;
+            const url = `${location.origin}${location.pathname}?v=76#name=${name}`;
             await shareText("Brick Jungle", `🔤 I made you a Brick Jungle level spelling ${name}! Clear your own name:`, url);
           } }
       ]);
@@ -7492,7 +7510,7 @@ playSfx("power", x);
   });
   refreshResumeUI();
   if (pauseMapBtn) pauseMapBtn.addEventListener("click", () => { if (state === "paused") openMap("pause"); }); // v73
-  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=75"; });
+  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=76"; });
   if (playerNameInput) {
     playerNameInput.value = playerName(); // generated name shown, editable
     playerNameInput.addEventListener("change", () => setPlayerName(playerNameInput.value));

@@ -1733,6 +1733,7 @@
     score = 0;
     wordCollected.clear();
     continueUsed = 0;
+    continueWheelUsed = false; // v87: new game = wheel available again
     feverTimer = 0;
     shrinkTimer = 0;
     resetClutchSlowmo();
@@ -1819,7 +1820,7 @@
 
   // Back to the main menu from anywhere (v37): pause menu in every mode,
   // both end screens, and the continue offer. The start screen DOM is
-  // replaced by the end screens, so returning is a clean reload to ?v=86
+  // replaced by the end screens, so returning is a clean reload to ?v=87
   // (fresh timers/effects/music, exactly like a fresh load) — but the
   // run's fate is settled first:
   //  - Blitz / Ranked / Challenge mid-run: run discarded, autosave
@@ -1867,7 +1868,7 @@
     adOverlay.classList.add("hidden");
     panel.classList.add("hidden");
     pauseBtn.classList.add("hidden");
-    location.href = location.pathname + "?v=86";
+    location.href = location.pathname + "?v=87";
   }
 
 
@@ -2154,7 +2155,7 @@
       seed: String(seed >>> 0),
       kind: kind === "blitz" ? "blitz" : "level"
     });
-    return `${location.origin}${location.pathname}?v=86#${params.toString()}`;
+    return `${location.origin}${location.pathname}?v=87#${params.toString()}`;
   }
   function parseChallenge(hash) {
     try {
@@ -2372,6 +2373,7 @@
       shrinkTimer, feverTimer, comboStreak,
       wordCollected: [...wordCollected],
       continueUsed,
+      continueWheelUsed, // v87: persisted so reload can't reset the wheel
       continuePending: false,
       levelElapsed: Math.max(0, (performance.now() - levelStartAt) / 1000),
       bricks: bricks.map((b) => ({ alive: b.alive, hp: b.hp })),
@@ -2431,6 +2433,7 @@
     brickCombo = Math.min(comboStreak, 24);
     wordCollected = new Set(save.wordCollected || []);
     continueUsed = save.continueUsed || 0;
+    continueWheelUsed = !!save.continueWheelUsed; // v87
     paddle.x = paddle.targetX = clamp(save.paddleX || 0.5, 0.1, 0.9);
     buildLevel(level);
     comboStreak = Math.max(0, save.comboStreak || 0);
@@ -3104,22 +3107,22 @@
   // ---------- Continue: countdown + spin wheel / watch ad ----------
   let continueTimer = 0;
   let continueUsed = 0;
+  let continueWheelUsed = false; // v87: game-over wheel is once per run
   let endConfirmOpen = false; // v66: "No thanks" warning pauses countdown
   // v81 Jungle Wheel — 8 equal segments like Tomer's reference;
   // weights are the odds (jackpot rare). Same wheel for the gift
-  // spin and the end-of-game continue spin. v84: continueLines —
-  // EVERY continue segment also grants +1 life (the continue), so
-  // the label must say so (points segments hid it); gift-wheel
-  // lines stay bonus-only because gift points grant no life.
+  // spin and the end-of-game continue spin. v87: labels are the
+  // prize ONLY — no segment secretly grants a life. Continuing
+  // serves one last ball at ❤️0; only +3 LIVES grants hearts.
   const WHEEL = [
     { id: "lives3", icon: "❤️", lines: ["+3 LIVES"], continueLines: ["+3 LIVES"], color: "#d63a2f", color2: "#a31f16", weight: 18 },
-    { id: "shield", icon: "🛡️", lines: ["SHIELD ×1"], continueLines: ["SHIELD ×1", "+1 LIFE"], color: "#2b6cb0", color2: "#1a4a7a", weight: 18 },
-    { id: "skip", icon: "🧭", lines: ["SKIP LEVEL"], continueLines: ["SKIP LEVEL", "+1 LIFE"], color: "#2f9e44", color2: "#1e6b2e", weight: 10 },
-    { id: "points5k", icon: "⭐", lines: ["5,000", "POINTS"], continueLines: ["5,000", "POINTS", "+1 LIFE"], color: "#e8a812", color2: "#b97a06", weight: 16 },
-    { id: "continues", icon: "🎟️", lines: ["+2", "CONTINUES"], continueLines: ["+2 CONTINUES", "+1 LIFE"], color: "#7b3fa0", color2: "#552a73", weight: 12 },
-    { id: "balls", icon: "🟡", lines: ["EXTRA", "BALLS ×3"], continueLines: ["EXTRA", "BALLS ×3", "+1 LIFE"], color: "#dd7e1f", color2: "#a85a10", weight: 12 },
-    { id: "superShield", icon: "🪽", lines: ["SUPER", "SHIELD"], continueLines: ["SUPER", "SHIELD", "+1 LIFE"], color: "#14957f", color2: "#0b6656", weight: 10 },
-    { id: "jackpot", icon: "🏆", lines: ["JACKPOT", "10,000 PTS"], continueLines: ["JACKPOT", "10,000 PTS", "+1 LIFE"], color: "#8f1d1d", color2: "#5f1010", weight: 4 }
+    { id: "shield", icon: "🛡️", lines: ["SHIELD ×1"], continueLines: ["SHIELD ×1"], color: "#2b6cb0", color2: "#1a4a7a", weight: 18 },
+    { id: "skip", icon: "🧭", lines: ["SKIP LEVEL"], continueLines: ["SKIP LEVEL"], color: "#2f9e44", color2: "#1e6b2e", weight: 10 },
+    { id: "points5k", icon: "⭐", lines: ["5,000", "POINTS"], continueLines: ["5,000", "POINTS"], color: "#e8a812", color2: "#b97a06", weight: 16 },
+    { id: "continues", icon: "🎟️", lines: ["+2", "CONTINUES"], continueLines: ["+2", "CONTINUES"], color: "#7b3fa0", color2: "#552a73", weight: 12 },
+    { id: "balls", icon: "🟡", lines: ["EXTRA", "BALLS ×3"], continueLines: ["EXTRA", "BALLS ×3"], color: "#dd7e1f", color2: "#a85a10", weight: 12 },
+    { id: "superShield", icon: "🪽", lines: ["SUPER", "SHIELD"], continueLines: ["SUPER", "SHIELD"], color: "#14957f", color2: "#0b6656", weight: 10 },
+    { id: "jackpot", icon: "🏆", lines: ["JACKPOT", "10,000 PTS"], continueLines: ["JACKPOT", "10,000 PTS"], color: "#8f1d1d", color2: "#5f1010", weight: 4 }
   ];
   let wheelAngle = 0;
   let wheelSpinning = false;
@@ -3447,6 +3450,11 @@
     applyPendingFinishReset();
   });
   function offerContinue() {
+    // v87: the game-over WHEEL is a single option per game. Once it
+    // has been spun, later offers show Watch-ad only (ad = +1 heart,
+    // repeatable — Tomer: "Leave the option for ads to get more
+    // life"). Token auto-use below keeps its existing behavior and
+    // runs first; No thanks still ends + resets.
     if (gifts.tokens > 0) {
       gifts.tokens -= 1;
       saveGifts();
@@ -3477,7 +3485,11 @@
     // v66: warn on the offer itself — countdown expiry also ends the
     // game and (Classic) resets all progress.
     if (continueResetNote) continueResetNote.classList.toggle("hidden", gameMode !== "normal");
-    spinBtn.disabled = false;
+    spinBtn.disabled = continueWheelUsed;
+    spinBtn.textContent = continueWheelUsed ? "🎡 WHEEL USED" : "SPIN!";
+    const wheelSub = document.getElementById("continueWheelSub");
+    if (wheelSub) wheelSub.textContent = continueWheelUsed
+      ? "WHEEL USED — WATCH AD FOR +1 LIFE!" : "ONE SPIN TO CONTINUE!";
     adBtn.disabled = false;
     refreshWheelBars();
     drawWheel();
@@ -3514,24 +3526,28 @@
     buzz([50, 50, 120]);
   }
   spinBtn.addEventListener("click", () => {
-    if (wheelSpinning || state !== "continue") return;
+    if (wheelSpinning || state !== "continue" || continueWheelUsed) return;
+    continueWheelUsed = true; // v87: one game-over spin per run, spent now
     spinBtn.disabled = true;
     adBtn.disabled = true;
     continueTimer = 999; // stop countdown while spinning
     spinJungleWheel(wheelCanvas, (winner) => {
-      // v81/v84/v85: every segment grants the continue ball plus
-      // hearts as labeled: +3 segment = 3 spare hearts, every
-      // other segment = bonus + 1 spare heart.
-      const heartsWon = winner.id === "lives3" ? 3 : 1;
+      // v87: prize only — continuing serves ONE last ball at ❤️0.
+      // Only the +3 LIVES segment grants spare hearts.
+      const heartsWon = winner.id === "lives3" ? 3 : 0;
+      const applied = applyWheelPrize(winner); // bonus only; hearts via heartsWon
       const label = winner.id === "lives3"
-        ? "❤️ +3 LIVES"
-        : `${applyWheelPrize(winner).replace(/!$/, "")} + ❤️ +1 LIFE`;
+        ? "❤️ +3 LIVES — you continue!"
+        : winner.id === "continues"
+          ? "🎟️ +2 CONTINUES banked for your next game — last ball, good luck!"
+          : `${applied.replace(/!$/, "")} — last ball, good luck!`;
       saveGifts();
       refreshInventory();
       refreshWheelBars();
-      continueResult.textContent = `🎉 ${label} — you continue!`;
+      continueResult.textContent = `🎉 ${label}`;
       setTimeout(() => grantContinue(heartsWon, 0,
-        `❤️ Continue! ${winner.continueLines.join(" ")}`), 1100);
+        winner.id === "lives3" ? "❤️ Continue! +3 LIVES"
+          : `🎡 ${winner.continueLines.join(" ")} — last ball!`), 1100);
     }, "continue");
   });
   const ADS = [
@@ -4693,6 +4709,7 @@
           checkAchievements();
           wordCollected.clear();
     continueUsed = 0;
+    continueWheelUsed = false; // v87: new game = wheel available again
           showMessage("✨ EXTRA complete! +1000 ✨", 2.6);
           confettiSplash(true);
           playSfx("trumpet");
@@ -7995,7 +8012,7 @@
         { label: "🔗 Share name level", onClick: async () => {
             const name = cleanNameLevel(document.getElementById("nameLevelInput").value);
             if (name.length < 2) { showToast("Type at least 2 letters (A–Z)"); return; }
-            const url = `${location.origin}${location.pathname}?v=86#name=${name}`;
+            const url = `${location.origin}${location.pathname}?v=87#name=${name}`;
             await shareText("Brick Jungle", `🔤 I made you a Brick Jungle level spelling ${name}! Clear your own name:`, url);
           } }
       ]);
@@ -8091,7 +8108,7 @@
   });
   refreshResumeUI();
   if (pauseMapBtn) pauseMapBtn.addEventListener("click", () => { if (state === "paused") openMap("pause"); }); // v73
-  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=86"; });
+  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=87"; });
   if (playerNameInput) {
     playerNameInput.value = playerName(); // generated name shown, editable
     playerNameInput.addEventListener("change", () => setPlayerName(playerNameInput.value));
@@ -8307,6 +8324,7 @@
     offerContinue: () => offerContinue(),
     wheelSegments: () => WHEEL.map((w) => ({ id: w.id, weight: w.weight, lines: w.lines, continueLines: w.continueLines })),
     forceWheelPrize: (id) => { forcedWheelPrize = id; },
+    continueState: () => ({ wheelUsed: continueWheelUsed, lives, score, tokens: gifts.tokens, state }),
     wheelState: () => ({ spinning: wheelSpinning, angle: wheelAngle,
       giftWheelVisible: !!(giftWheelMenu && !giftWheelMenu.classList.contains("hidden")),
       giftResult: giftWheelResult ? giftWheelResult.textContent : "",

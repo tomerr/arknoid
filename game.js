@@ -19,6 +19,13 @@
   const freshRunText = document.getElementById("freshRunText");
   const freshRunCancelBtn = document.getElementById("freshRunCancelBtn");
   const freshRunYesBtn = document.getElementById("freshRunYesBtn");
+  const endGameConfirm = document.getElementById("endGameConfirm");
+  const endGameText = document.getElementById("endGameText");
+  const endGameCancelBtn = document.getElementById("endGameCancelBtn");
+  const endGameYesBtn = document.getElementById("endGameYesBtn");
+  const startInventoryEl = document.getElementById("startInventory");
+  const pauseInventoryEl = document.getElementById("pauseInventory");
+  const continueResetNote = document.getElementById("continueResetNote");
   const mainMenuBtn = document.getElementById("mainMenuBtn");
   const mapBtn = document.getElementById("mapBtn");
   const mapOverlay = document.getElementById("mapOverlay");
@@ -499,6 +506,7 @@
   let fastBannerText = "";
   let fastBannerSub = "";
   let paddleGhosts = []; // orange afterimages while Fast
+  let shieldFxTimer = 0; // v66: shield-save barrier/banner (1.5s)
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let wordCollected = new Set();
   const WORD = "EXTRA";
@@ -1053,6 +1061,16 @@
       [659, 880, 1108, 1318, 1760].forEach((f, i) =>
         tone(f, now + i * 0.055, 0.22, "triangle", 0.065, null, { pan: x, delay: 0.35, reverb: 0.5 }));
       noiseBurst(now, 0.35, 0.025, 7000, { pan: x, filterType: "bandpass", filterSlide: 12000, reverb: 0.5 });
+    },
+    shieldSave(x) {
+      // v66: unmissable barrier save — low thump, glassy shield ring,
+      // rising rescue arpeggio.
+      const now = audioCtx.currentTime;
+      tone(140, now, 0.35, "sine", 0.30, 55, { pan: x });
+      noiseBurst(now, 0.30, 0.16, 4200, { pan: x, filterType: "bandpass", filterSlide: 900, reverb: 0.4 });
+      [784, 1046.5, 1318.5, 1568].forEach((f, i) =>
+        tone(f, now + 0.05 + i * 0.09, 0.5, "triangle", 0.10, null, { pan: x, reverb: 0.5 }));
+      tone(2093, now + 0.42, 0.7, "sine", 0.06, null, { pan: x, reverb: 0.65 });
     },
     glue(x) {
       const now = audioCtx.currentTime;
@@ -1703,6 +1721,7 @@
     saveGame();
     pausedFrom = state;
     state = "paused";
+    refreshInventory(); // v66: pause shows shields/tokens/pending power
     pauseMusic();
     if (celebrating) stopVictory();
     pauseMenu.classList.remove("hidden");
@@ -1728,7 +1747,7 @@
 
   // Back to the main menu from anywhere (v37): pause menu in every mode,
   // both end screens, and the continue offer. The start screen DOM is
-  // replaced by the end screens, so returning is a clean reload to ?v=65
+  // replaced by the end screens, so returning is a clean reload to ?v=66
   // (fresh timers/effects/music, exactly like a fresh load) — but the
   // run's fate is settled first:
   //  - Blitz / Ranked / Challenge mid-run: run discarded, autosave
@@ -1750,6 +1769,7 @@
       if (state === "continue") {
         recordHighScore();
         clearSavedGame(gameMode);
+        if (gameMode === "normal") resetAllProgress(); // v66 finish reset
       } else if (gameMode === "blitz" || gameMode === "ranked" || gameMode === "challenge") {
         clearSavedGame(gameMode);
       } else {
@@ -1775,7 +1795,7 @@
     adOverlay.classList.add("hidden");
     panel.classList.add("hidden");
     pauseBtn.classList.add("hidden");
-    location.href = location.pathname + "?v=65";
+    location.href = location.pathname + "?v=66";
   }
 
 
@@ -2060,7 +2080,7 @@
       seed: String(seed >>> 0),
       kind: kind === "blitz" ? "blitz" : "level"
     });
-    return `${location.origin}${location.pathname}?v=65#${params.toString()}`;
+    return `${location.origin}${location.pathname}?v=66#${params.toString()}`;
   }
   function parseChallenge(hash) {
     try {
@@ -2435,6 +2455,56 @@
   function saveGifts() {
     try { localStorage.setItem("brick-jungle-gifts", JSON.stringify(gifts)); } catch (e) { /* ignore */ }
   }
+  // v66: inventory (banked shields / continue tokens / pending start
+  // power) shown on the start screen and in the pause menu.
+  function inventoryHTML() {
+    const power = gifts.pendingPower && POWERS[gifts.pendingPower]
+      ? `<span class="inv-chip">🎁 Next level: <b>${POWERS[gifts.pendingPower].name}</b></span>` : "";
+    return `<span class="inv-chip${gifts.shield ? "" : " inv-empty"}">🛡️ Shield <b>×${gifts.shield}</b></span>`
+      + `<span class="inv-chip${gifts.tokens ? "" : " inv-empty"}">🎟️ Continue <b>×${gifts.tokens}</b></span>${power}`;
+  }
+  function refreshInventory() {
+    [startInventoryEl, pauseInventoryEl].forEach((el) => {
+      if (el) el.innerHTML = inventoryHTML();
+    });
+  }
+  // v66 (Tomer chose "reset everything"): when a Classic game finishes
+  // — game over or clearing level 200 — ALL progress resets: map back
+  // to level 1, stars cleared, gift chests closed again, banked
+  // shields/tokens/pending power cleared, every saved game cleared.
+  // Kept: player name, settings, leaderboard scores/PBs, lifetime
+  // stats, achievements + unlocked skins/trails, daily missions
+  // (date-seeded, not tied to Classic progress).
+  const PENDING_RESET_KEY = "brick-jungle-pending-reset";
+  function resetAllProgress() {
+    saveJSON("letter-breaker-unlocked", 1);
+    saveJSON("letter-breaker-stars", {});
+    gifts.claimed = [];
+    gifts.shield = 0;
+    gifts.tokens = 0;
+    gifts.pendingPower = null;
+    gifts.pendingScene = null;
+    pendingChest = null;
+    saveGifts();
+    Object.values(SAVE_KEYS).forEach((key) => {
+      try { localStorage.removeItem(key); } catch (e) { /* ignore */ }
+    });
+    try { localStorage.removeItem(PENDING_RESET_KEY); } catch (e) { /* ignore */ }
+    refreshResumeUI();
+    refreshInventory();
+  }
+  // Winning level 200 defers the reset until the Monkey Trophy gift
+  // scene has been seen (Continue clicked); the flag persists so
+  // closing the app on the trophy/win scene can't dodge the reset.
+  function applyPendingFinishReset() {
+    let pending = false;
+    try { pending = localStorage.getItem(PENDING_RESET_KEY) === "1"; } catch (e) { /* ignore */ }
+    if (!pending) return false;
+    resetAllProgress();
+    const note = document.getElementById("endResetNote");
+    if (note) note.textContent = "🌿 Progress reset — fresh jungle awaits! Map, stars and gifts start over.";
+    return true;
+  }
   function chestClaimed(n) { return gifts.claimed.includes(n); }
   // Deterministic reward for a boss level; apply() grants it (once).
   function chestReward(n) {
@@ -2463,6 +2533,7 @@
     const chest = { level: n, icon: reward.icon, text: reward.text };
     gifts.pendingScene = chest; // until the scene is actually seen
     saveGifts();
+    refreshInventory();
     return chest;
   }
   // Boss beaten = stars recorded OR a later level unlocked (players who
@@ -2550,6 +2621,7 @@
     const resume = giftResume;
     hideGiftScene();
     if (resume) resume();
+    applyPendingFinishReset(); // v66: trophy seen -> finish reset lands
   }
   // Only Continue dismisses — tapping elsewhere can't skip the prize.
   if (giftContinueBtn) giftContinueBtn.addEventListener("click", continueGiftScene);
@@ -2559,6 +2631,7 @@
     const letter = gifts.pendingPower;
     gifts.pendingPower = null;
     saveGifts();
+    refreshInventory();
     timers[letter] = POWERS[letter].seconds;
     showMessage(`🎁 ${POWERS[letter].name} active!`, 2.2);
   }
@@ -2645,7 +2718,12 @@
     if (level > maxLevel) {
       if (gameMode === "normal" && !skipped) {
         const finalChest = claimChest(completedLevel);
-        if (finalChest) setTimeout(() => showGiftScene(finalChest), 600);
+        if (finalChest) {
+          // v66: finish resets ALL progress, but only after the Monkey
+          // Trophy scene is seen — flag persists across app close.
+          try { localStorage.setItem(PENDING_RESET_KEY, "1"); } catch (e) { /* ignore */ }
+          setTimeout(() => showGiftScene(finalChest), 600);
+        }
       }
       statMax("maxLevel", LEVELS.length + 1);
       checkAchievements();
@@ -2693,7 +2771,21 @@
   function showEnd(won) {
     clearFast(); // safety: end screens always run at normal speed/rate
     clearSavedGame(gameMode);
-    recordHighScore();
+    recordHighScore(); // score submitted BEFORE any reset (v66)
+    const starsAtEnd = totalStars();
+    // v66: a finished Classic game resets ALL progress (map, stars,
+    // gifts, inventory, saves). Other modes never touch Classic
+    // progress. Win-200 with the trophy scene still to see defers the
+    // reset until its Continue (pending flag); see nextLevel.
+    let finishResetNote = "";
+    if (gameMode === "normal") {
+      let deferred = false;
+      try { deferred = localStorage.getItem(PENDING_RESET_KEY) === "1"; } catch (e) { /* ignore */ }
+      if (!deferred) resetAllProgress();
+      finishResetNote = `<p class="reset-note" id="endResetNote">${deferred
+        ? "🌿 After the trophy, all progress resets — fresh jungle awaits!"
+        : "🌿 Progress reset — fresh jungle awaits! Map, stars and gifts start over."}</p>`;
+    }
     fetchRivalScores();
     const top = leaderboardHTML(5, boardForMode(gameMode), "all");
     const isChallenge = gameMode === "challenge" && challenge;
@@ -2722,6 +2814,7 @@
         <div class="badge">${modeTitle}</div>
         <h2>${gameMode === "ranked" ? "🏆 Ranked run over" : "💥 Out of lives"}</h2>
         <p>Final score <strong>${score.toLocaleString("en-US")}</strong> · reached level <strong>${Math.min(level, LEVELS.length)}</strong></p>
+        ${finishResetNote}
         ${top}
         <button id="againBtn" class="primary" type="button">▶ Play again</button>
         <div class="menu-grid">
@@ -2737,7 +2830,7 @@
     }
     // Rewarding win / blitz / challenge scene.
     const fullGame = gameMode === "normal" && won;
-    const stars = totalStars();
+    const stars = starsAtEnd; // captured pre-reset (v66)
     const headline = isChallenge ? (challengeWon ? "You win the challenge! 🎉" : "Challenge lost 😤")
       : gameMode === "blitz" ? "Time! ⚡"
       : fullGame ? "Brick Champion!" : "Champion!";
@@ -2750,6 +2843,7 @@
         : gameMode === "blitz" ? `60 seconds of chaos, ${escapeHTML(playerName())}!`
         : fullGame ? `You cleared all ${LEVELS.length} levels, ${escapeHTML(playerName())}!`
         : `Beautifully played, ${escapeHTML(playerName())}!`}</p>
+      ${finishResetNote}
       <div class="reward-score"><span id="rewardScore">0</span><small>points</small></div>
       ${challengeBlock}
       <div class="reward-stats">
@@ -2834,6 +2928,7 @@
   // ---------- Continue: countdown + spin wheel / watch ad ----------
   let continueTimer = 0;
   let continueUsed = 0;
+  let endConfirmOpen = false; // v66: "No thanks" warning pauses countdown
   let wheelAngle = 0;
   let wheelSpinning = false;
   const WHEEL = [
@@ -2895,6 +2990,7 @@
     if (gifts.tokens > 0) {
       gifts.tokens -= 1;
       saveGifts();
+      refreshInventory();
       grantContinue(1, 0, "🎟️ Continue token used — keep going!");
       return;
     }
@@ -2907,6 +3003,9 @@
     continueLevel.textContent = Math.min(level, LEVELS.length);
     continueCount.textContent = "10";
     continueResult.textContent = "";
+    // v66: warn on the offer itself — countdown expiry also ends the
+    // game and (Classic) resets all progress.
+    if (continueResetNote) continueResetNote.classList.toggle("hidden", gameMode !== "normal");
     spinBtn.disabled = false;
     adBtn.disabled = false;
     drawWheel();
@@ -3017,11 +3116,31 @@
     }
     requestAnimationFrame(tick);
   });
-  declineBtn.addEventListener("click", () => {
+  // v66: "No thanks" (and Main Menu on the offer) asks first — ending
+  // submits the score and, in Classic, resets ALL progress. The
+  // countdown pauses while the warning is open and resumes on cancel.
+  function openEndGameConfirm() {
+    if (state !== "continue" || wheelSpinning || !endGameConfirm) return;
+    if (endGameText) endGameText.textContent = gameMode === "normal"
+      ? "Your score will be submitted and ALL progress resets — map back to Level 1, stars and gifts cleared. Your name, settings and achievements are kept."
+      : "Your score will be submitted and this game will end.";
+    endConfirmOpen = true;
+    endGameConfirm.classList.remove("hidden");
+    if (endGameCancelBtn && endGameCancelBtn.focus) endGameCancelBtn.focus();
+  }
+  function closeEndGameConfirm() {
+    endConfirmOpen = false;
+    if (endGameConfirm) endGameConfirm.classList.add("hidden");
+  }
+  declineBtn.addEventListener("click", openEndGameConfirm);
+  if (continueMenuBtn) continueMenuBtn.addEventListener("click", openEndGameConfirm);
+  if (endGameCancelBtn) endGameCancelBtn.addEventListener("click", closeEndGameConfirm);
+  if (endGameYesBtn) endGameYesBtn.addEventListener("click", () => {
+    closeEndGameConfirm();
     if (state === "continue" && !wheelSpinning) endContinueOffer();
   });
-  if (continueMenuBtn) continueMenuBtn.addEventListener("click", () => {
-    if (state === "continue" && !wheelSpinning) quitToMainMenu();
+  if (endGameConfirm) endGameConfirm.addEventListener("click", (event) => {
+    if (event.target === endGameConfirm) closeEndGameConfirm(); // backdrop cancels
   });
 
   function isBlitz() { return gameMode === "blitz" || (gameMode === "challenge" && challenge && challenge.kind === "blitz"); }
@@ -3043,8 +3162,10 @@
     if (gifts.shield > 0) {
       gifts.shield -= 1;
       saveGifts();
+      refreshInventory();
+      shieldFxTimer = 1.5; // barrier flash + banner + chip pulse (v66)
       buzz([50, 50, 120]);
-      playSfx("power", paddle.x);
+      playSfx("shieldSave", paddle.x);
       resetCombo();
       timers = { S: 0, G: 0, P: 0, W: 0, B: 0, R: 0, F: 0 };
       clearReverseFx();
@@ -3503,6 +3624,7 @@ playSfx("power", x);
   function update(dt, realDt) {
     if (realDt == null) realDt = dt;
     if (messageTimer > 0) messageTimer -= dt;
+    if (shieldFxTimer > 0) shieldFxTimer = Math.max(0, shieldFxTimer - realDt);
     shake = Math.max(0, shake - dt * 3);
     shootCooldown = Math.max(0, shootCooldown - dt);
     particles.forEach((pt) => {
@@ -3530,7 +3652,7 @@ playSfx("power", x);
     hitFlash = Math.max(0, hitFlash - dt * 2.6);
     balls.forEach((b) => { b.squash = Math.max(0, (b.squash || 0) - dt * 7); });
     if (state === "continue") {
-      if (continueTimer < 100) {
+      if (continueTimer < 100 && !endConfirmOpen) { // v66: warning pauses countdown
         continueTimer -= realDt;
         continueCount.textContent = String(Math.max(0, Math.ceil(continueTimer)));
         if (continueTimer <= 0) endContinueOffer();
@@ -3538,7 +3660,7 @@ playSfx("power", x);
       return;
     }
     if (state === "continue") {
-      if (continueTimer < 100) {
+      if (continueTimer < 100 && !endConfirmOpen) { // v66: warning pauses countdown
         continueTimer -= realDt;
         continueCount.textContent = String(Math.max(0, Math.ceil(continueTimer)));
         if (continueTimer <= 0) endContinueOffer();
@@ -4986,6 +5108,7 @@ playSfx("power", x);
     ctx.restore();
     drawReverseOverlay();
     drawFastOverlay();
+    drawShieldOverlay();
     renderHUD(); // HUD always stays normal/readable, even in Reverse
   }
 
@@ -5052,6 +5175,75 @@ playSfx("power", x);
       ctx.fillText(reverseBannerSub, 0, fontSize * 0.72);
       ctx.restore();
     }
+  }
+
+  // v66: shield save — glowing barrier across the bottom + big banner
+  // for 1.5s, so using a shield can never be missed. Banner sits at
+  // 40% height (never over the paddle); reduced-motion gets the banner
+  // without the barrier flash.
+  function drawShieldOverlay() {
+    if (shieldFxTimer <= 0) return;
+    const total = 1.5;
+    const age = total - Math.min(total, shieldFxTimer);
+    const inP = clamp(age / 0.18, 0, 1);
+    const outP = clamp(shieldFxTimer / 0.35, 0, 1);
+    const alpha = Math.min(inP * 1.8, 1) * outP;
+    ctx.save();
+    if (!reducedMotion) {
+      const by = (paddleY() + 0.045) * H;
+      const grad = ctx.createLinearGradient(0, by - H * 0.05, 0, by + H * 0.02);
+      grad.addColorStop(0, "rgba(76,201,240,0)");
+      grad.addColorStop(0.75, `rgba(76,201,240,${0.35 * alpha})`);
+      grad.addColorStop(1, `rgba(160,240,255,${0.75 * alpha})`);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, by - H * 0.05, W, H * 0.07);
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = "#a0f0ff";
+      ctx.lineWidth = Math.max(3, H * 0.006);
+      ctx.shadowColor = "#4cc9f0";
+      ctx.shadowBlur = 26;
+      ctx.beginPath();
+      ctx.moveTo(0, by);
+      ctx.lineTo(W, by);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+      // hex-ish sparkles along the barrier
+      ctx.fillStyle = "#dff8ff";
+      for (let i = 0; i < 14; i++) {
+        const x = ((i * 0.618) % 1) * W;
+        const y = by - ((i * 37) % 23) - 4;
+        ctx.beginPath();
+        ctx.arc(x, y, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+    ctx.globalAlpha = alpha;
+    ctx.translate(W / 2, H * 0.40);
+    const pop = reducedMotion ? 1 : 0.7 + 0.3 * inP;
+    ctx.scale(pop, pop);
+    const fontSize = Math.round(W * 0.078);
+    ctx.font = `1000 ${fontSize}px system-ui`;
+    ctx.textAlign = "center";
+    ctx.lineWidth = 8;
+    ctx.strokeStyle = "rgba(2,32,48,.9)";
+    ctx.shadowColor = "#4cc9f0";
+    ctx.shadowBlur = 26;
+    ctx.strokeText("🛡️ Shield saved you!", 0, 0);
+    const bgrad = ctx.createLinearGradient(-W * 0.3, 0, W * 0.3, 0);
+    bgrad.addColorStop(0, "#4cc9f0");
+    bgrad.addColorStop(0.5, "#ffffff");
+    bgrad.addColorStop(1, "#06d6a0");
+    ctx.fillStyle = bgrad;
+    ctx.fillText("🛡️ Shield saved you!", 0, 0);
+    ctx.shadowBlur = 0;
+    ctx.font = `800 ${Math.round(W * 0.038)}px system-ui`;
+    ctx.lineWidth = 5;
+    const sub = gifts.shield > 0 ? `${gifts.shield} shield${gifts.shield === 1 ? "" : "s"} left` : "no shields left";
+    ctx.strokeText(sub, 0, fontSize * 0.75);
+    ctx.fillStyle = "#dff8ff";
+    ctx.fillText(sub, 0, fontSize * 0.75);
+    ctx.restore();
   }
 
   function drawFastOverlay() {
@@ -5386,7 +5578,7 @@ playSfx("power", x);
       timerEntries.push({ letter: "FEVER", secs: feverTimer, color: "#ff5964", total: 8,
         label: `🔥 ${Math.ceil(feverTimer)}s` });
     }
-    if (gifts.shield > 0) timerEntries.push({ letter: "SHIELD", secs: 1, color: "#4cc9f0", total: 1, label: `🛡️×${gifts.shield}` });
+    if (gifts.shield > 0 || shieldFxTimer > 0) timerEntries.push({ letter: "SHIELD", secs: 1, color: "#4cc9f0", total: 1, label: `🛡️×${gifts.shield}` });
     if (gifts.tokens > 0) timerEntries.push({ letter: "TOKEN", secs: 1, color: "#ffd23f", total: 1, label: `🎟️×${gifts.tokens}` });
     ctx.font = `1000 ${17 * s}px system-ui`;
     const extraText = [...WORD].map((ch) => wordCollected.has(ch) ? ch : "·").join("");
@@ -5401,9 +5593,20 @@ playSfx("power", x);
       const chipW = chipWidths[i] * chipScale;
       const warnFlash = entry.letter === "R" && entry.secs <= 2
         && Math.floor(performance.now() / 180) % 2 === 0;
-      ctx.fillStyle = warnFlash ? "rgba(120,72,0,.92)" : "rgba(10,14,38,.78)";
+      const shieldPulse = entry.letter === "SHIELD" && shieldFxTimer > 0;
+      ctx.fillStyle = warnFlash ? "rgba(120,72,0,.92)"
+        : shieldPulse ? "rgba(8,80,110,.95)" : "rgba(10,14,38,.78)";
       roundedRect(tx, timerY, chipW, chipH, 10 * s);
       ctx.fill();
+      if (shieldPulse) {
+        ctx.strokeStyle = "#4cc9f0";
+        ctx.lineWidth = 2.5;
+        ctx.shadowColor = "#4cc9f0";
+        ctx.shadowBlur = 12 * s;
+        roundedRect(tx, timerY, chipW, chipH, 10 * s);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+      }
       if (entry.letter === "R" || entry.letter === "F") {
         ctx.strokeStyle = warnFlash ? "#ffd23f" : entry.color;
         ctx.lineWidth = 1.5;
@@ -5520,7 +5723,8 @@ playSfx("power", x);
     else if (event.code === "ArrowRight" || event.code === "KeyD") { keys.right = true; event.preventDefault(); }
     else if (event.code === "Space") { event.preventDefault(); if (giftWaiting) continueGiftScene(); else if (celebrating && state === "transition") continueFromCelebration(); else action(); }
     else if (event.code === "KeyP" || event.code === "Escape") {
-      if (freshRunConfirmOpen()) closeFreshRunConfirm(); // v64: Escape cancels, nothing reset
+      if (endConfirmOpen) closeEndGameConfirm(); // v66: Escape cancels, back to offer
+      else if (freshRunConfirmOpen()) closeFreshRunConfirm(); // v64: Escape cancels, nothing reset
       else if (restartConfirmOpen()) closeRestartConfirm(); // v61: Escape cancels, stays paused
       else if (state === "playing") pauseGame();
       else if (state === "paused") resumeGame();
@@ -7011,7 +7215,7 @@ playSfx("power", x);
         { label: "🔗 Share name level", onClick: async () => {
             const name = cleanNameLevel(document.getElementById("nameLevelInput").value);
             if (name.length < 2) { showToast("Type at least 2 letters (A–Z)"); return; }
-            const url = `${location.origin}${location.pathname}?v=65#name=${name}`;
+            const url = `${location.origin}${location.pathname}?v=66#name=${name}`;
             await shareText("Brick Jungle", `🔤 I made you a Brick Jungle level spelling ${name}! Clear your own name:`, url);
           } }
       ]);
@@ -7078,7 +7282,7 @@ playSfx("power", x);
   });
   refreshResumeUI();
   if (pauseScoresBtn) pauseScoresBtn.addEventListener("click", () => openScores(boardForMode(gameMode)));
-  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=65"; });
+  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=66"; });
   if (playerNameInput) {
     playerNameInput.value = playerName(); // generated name shown, editable
     playerNameInput.addEventListener("change", () => setPlayerName(playerNameInput.value));
@@ -7163,6 +7367,11 @@ playSfx("power", x);
   checkAchievements(); // baseline: no toast spam for old unlocks
   refreshMissionsSub();
   recordVisit();
+  refreshInventory(); // v66: start-screen inventory chips
+  // v66: trophy scene already seen but reset flag left behind (app
+  // closed on the win scene) — land the reset now. If the trophy
+  // scene is still pending, Continue applies it instead.
+  if (!gifts.pendingScene) applyPendingFinishReset();
   // v59: a gift claimed but never seen (app closed mid-celebration,
   // reduced motion, tap-skip) re-shows on launch until seen. Reward
   // was granted once at claim time; this only displays it.
@@ -7244,6 +7453,17 @@ playSfx("power", x);
       giftWaiting,
       giftContinueVisible: !!(giftContinueBtn &&
         !giftContinueBtn.classList.contains("hidden")) }),
+    progress: () => ({ unlocked: unlockedLevel(), stars: totalStars(),
+      claimed: [...gifts.claimed], shield: gifts.shield, tokens: gifts.tokens,
+      pendingPower: gifts.pendingPower, pendingScene: gifts.pendingScene,
+      endConfirmOpen, shieldFx: shieldFxTimer, continueTimer }),
+    loseLife: () => loseLife(),
+    offerContinue: () => offerContinue(),
+    endContinueOffer: () => endContinueOffer(),
+    setRun: (patch) => { if (patch.lives != null) lives = patch.lives;
+      if (patch.score != null) score = patch.score;
+      if (patch.level != null) level = patch.level;
+      if (patch.mode) gameMode = patch.mode; },
     freshWarning: () => ({ open: freshRunConfirmOpen(),
       title: freshRunTitle ? freshRunTitle.textContent : "",
       text: freshRunText ? freshRunText.textContent : "" }),

@@ -10,11 +10,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Brick Jungle">
-<link rel="manifest" href="manifest.json?v=65">
+<link rel="manifest" href="manifest.json?v=66">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <link rel="icon" sizes="192x192" href="icon-192.png" type="image/png">
-<link rel="stylesheet" href="style.css?v=65">
+<link rel="stylesheet" href="style.css?v=66">
 </head>
 <body>
 <main class="shell">
@@ -31,6 +31,7 @@
         <h2 class="compact-title">Take a breath</h2>
         <div class="menu pause-menu">
           <button id="resumeBtn" class="primary" type="button">▶&nbsp; Resume</button>
+          <div id="pauseInventory" class="inventory-row" aria-label="Your inventory"></div>
           <button id="pauseScoresBtn" class="secondary row-btn" type="button"><span class="row-icon" aria-hidden="true">🏆</span><span class="row-text"><b>Leaderboard</b></span></button>
           <button id="pauseSettingsBtn" class="secondary row-btn" type="button"><span class="row-icon" aria-hidden="true">⚙️</span><span class="row-text"><b>Settings</b><small>name · music · control</small></span></button>
           <div class="small-grid">
@@ -64,6 +65,17 @@
         </div>
       </div>
     </div>
+    <div id="endGameConfirm" class="overlay confirm-overlay end-confirm-overlay hidden">
+      <div class="card confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="endGameTitle" aria-describedby="endGameText">
+        <div class="badge">⚠️ ARE YOU SURE?</div>
+        <h2 id="endGameTitle" class="compact-title">💥 End game?</h2>
+        <p id="endGameText" class="confirm-text">Your score will be submitted and ALL progress resets — map back to Level 1, stars and gifts cleared.</p>
+        <div class="menu confirm-menu">
+          <button id="endGameCancelBtn" class="primary" type="button">Keep playing</button>
+          <button id="endGameYesBtn" class="secondary center-btn danger-btn" type="button">End game</button>
+        </div>
+      </div>
+    </div>
     <div id="overlay" class="overlay">
       <div class="card compact-card start-card">
         <div class="menu-head">
@@ -75,6 +87,7 @@
         <button id="resumeSavedBtn" class="primary resume-primary hidden" type="button">▶ Resume saved game</button>
         <button id="discardSavedBtn" class="discard-link hidden" type="button">🗑 Discard saved game</button>
         <button id="startBtn" class="primary" type="button">🎮 Play</button>
+        <div id="startInventory" class="inventory-row" aria-label="Your inventory"></div>
         <div id="fsBanner" class="fs-banner fs-chip hidden" role="button" tabindex="0" aria-label="How to play full screen">
           <span class="fs-chip-text">⛶ <b>Play full screen</b> — Add to Home Screen</span>
           <button id="fsBannerDismiss" class="fs-banner-dismiss" type="button" aria-label="Dismiss full screen suggestion">✕</button>
@@ -98,6 +111,7 @@
         <div class="badge">GAME OVER?</div>
         <h2>Continue? <span id="continueCount">10</span></h2>
         <p>Score <strong id="continueScore">0</strong> · Level <strong id="continueLevel">1</strong><br>Spin the wheel or watch an ad to keep going!</p>
+        <p id="continueResetNote" class="continue-reset-note hidden">⚠️ Ending the game resets ALL progress — map, stars and gifts start over.</p>
         <canvas id="wheel" width="260" height="260"></canvas>
         <div id="continueResult" class="continue-result"></div>
         <div class="menu">
@@ -151,7 +165,7 @@
   <div id="toast" class="toast hidden" role="status"></div>
   <p class="hint">Desktop: ← → / mouse · Space launch &amp; shoot · P pause · M switch music &nbsp;|&nbsp; Mobile: swipe to move (tilt optional) · tap to launch &amp; shoot · ⏸ button to pause · Add to Home Screen for full-screen app play</p>
 </main>
-<script src="config.js?v=65"></script>
-<script src="game.js?v=65"></script>
+<script src="config.js?v=66"></script>
+<script src="game.js?v=66"></script>
 </body>
 </html>

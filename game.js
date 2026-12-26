@@ -1819,7 +1819,7 @@
 
   // Back to the main menu from anywhere (v37): pause menu in every mode,
   // both end screens, and the continue offer. The start screen DOM is
-  // replaced by the end screens, so returning is a clean reload to ?v=85
+  // replaced by the end screens, so returning is a clean reload to ?v=86
   // (fresh timers/effects/music, exactly like a fresh load) — but the
   // run's fate is settled first:
   //  - Blitz / Ranked / Challenge mid-run: run discarded, autosave
@@ -1867,7 +1867,7 @@
     adOverlay.classList.add("hidden");
     panel.classList.add("hidden");
     pauseBtn.classList.add("hidden");
-    location.href = location.pathname + "?v=85";
+    location.href = location.pathname + "?v=86";
   }
 
 
@@ -2154,7 +2154,7 @@
       seed: String(seed >>> 0),
       kind: kind === "blitz" ? "blitz" : "level"
     });
-    return `${location.origin}${location.pathname}?v=85#${params.toString()}`;
+    return `${location.origin}${location.pathname}?v=86#${params.toString()}`;
   }
   function parseChallenge(hash) {
     try {
@@ -6394,11 +6394,14 @@
       else if (endConfirmOpen) closeEndGameConfirm(); // v66: Escape cancels, back to offer
       else if (freshRunConfirmOpen()) closeFreshRunConfirm(); // v64: Escape cancels, nothing reset
       else if (restartConfirmOpen()) closeRestartConfirm(); // v61: Escape cancels, stays paused
+      else if (playMenuOpen) closePanel(); // v86: Escape = Back, cancels auto-start
       else if (state === "playing") pauseGame();
       else if (state === "paused") resumeGame();
     } else if (event.code === "KeyM") {
       switchTrack();
-    } else if (event.code === "Enter" && giftWaiting) continueGiftScene();
+    } else if (event.code === "Enter" && playMenuOpen) choosePlay("classic"); // v86
+    else if (playMenuOpen) cancelPlayAuto(); // v86: any key cancels auto-start
+    else if (event.code === "Enter" && giftWaiting) continueGiftScene();
     else if (event.code === "Enter" && celebrating && state === "transition") continueFromCelebration();
     else if (event.code === "Enter" && (state === "ready" || state === "over" || state === "win"))
       warnBeforeFreshClassicRun(0, () => startGame()); // v64: same warning as Play > Classic
@@ -6408,7 +6411,7 @@
     if (event.code === "ArrowRight" || event.code === "KeyD") keys.right = false;
   });
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) { saveGame(); pauseGame(); }
+    if (document.hidden) { cancelPlayAuto(); saveGame(); pauseGame(); } // v86: never auto-start backgrounded
   });
   window.addEventListener("pagehide", saveGame);
   window.addEventListener("beforeunload", saveGame);
@@ -6499,6 +6502,7 @@
   });
 
   function openPanel(badge, title, bodyHTML, actions) {
+    cancelPlayAuto(); // v86: leaving/replacing Play menu stops auto-start
     if (mapOpen && mapMode === "menu") closeMap();
     panelBadge.textContent = badge;
     panelTitle.textContent = title;
@@ -6518,10 +6522,11 @@
   }
   let panelReturn = null; // e.g. Name/Editor opened from Play menu
   function closePanel() {
+    cancelPlayAuto(); // v86: Back cancels the Classic auto-start
     if (panelReturn) { const back = panelReturn; panelReturn = null; back(); return; }
     panel.classList.add("hidden");
   }
-  function forceClosePanel() { panelReturn = null; panel.classList.add("hidden"); }
+  function forceClosePanel() { cancelPlayAuto(); panelReturn = null; panel.classList.add("hidden"); }
   panelClose.addEventListener("click", closePanel);
 
   function openHowToPlay() {
@@ -6589,6 +6594,66 @@
   });
 
   // ---------- v63: Play menu (all game types) + Settings menu ----------
+  // v86: Classic is the highlighted default in the Play menu and is
+  // auto-chosen after 15s of no interaction (Tomer). Any interaction
+  // (tap anywhere in the panel, scroll, key), Back, leaving the menu,
+  // or hiding the tab cancels the countdown — it never auto-starts in
+  // the background, and the v64 fresh-run warning is never bypassed.
+  const PLAY_AUTO_MS = 15000;
+  let playMenuOpen = false;
+  let playAutoTimer = null;
+  let playAutoDeadline = 0;
+  function cancelPlayAuto() {
+    playMenuOpen = false;
+    if (playAutoTimer) { clearInterval(playAutoTimer); playAutoTimer = null; }
+    const label = panelBody.querySelector(".play-auto-text");
+    const bar = panelBody.querySelector(".play-auto-bar");
+    if (label) label.textContent = "Default game";
+    if (bar) bar.style.width = "0%";
+  }
+  function choosePlay(key) {
+    cancelPlayAuto();
+    if (playerNameInput && playerNameInput.value.trim() && sanitizeName(playerNameInput.value) !== playerName()) {
+      setPlayerName(playerNameInput.value);
+    }
+    if (key === "name") { panelReturn = openPlayMenu; openNameLevel(); return; }
+    if (key === "editor") { panelReturn = openPlayMenu; openEditor(); return; }
+    // v64: Classic from the Play menu is a fresh run and wipes the
+    // Classic save — warn when one exists (Resume preserves it).
+    // Other modes have their own save slots, so no warning there.
+    // v86 auto-choose goes through this same path: warning shows,
+    // countdown already cancelled, nothing is bypassed.
+    if (key === "classic") {
+      warnBeforeFreshClassicRun(0, () => { forceClosePanel(); startGame(); });
+      return;
+    }
+    forceClosePanel();
+    startGame(key, 1);
+  }
+  function startPlayAuto() {
+    cancelPlayAuto();
+    playMenuOpen = true;
+    playAutoDeadline = Date.now() + PLAY_AUTO_MS;
+    const label = panelBody.querySelector(".play-auto-text");
+    const bar = panelBody.querySelector(".play-auto-bar");
+    const tick = () => {
+      const left = playAutoDeadline - Date.now();
+      if (left <= 0) { choosePlay("classic"); return; }
+      if (label) label.textContent = `Auto-start in ${Math.ceil(left / 1000)}s — tap to cancel`;
+      if (bar) bar.style.width = `${Math.max(0, Math.min(100, left / PLAY_AUTO_MS * 100))}%`;
+    };
+    tick();
+    playAutoTimer = setInterval(tick, 100);
+  }
+  // Any interaction with the panel cancels the countdown (tapping a
+  // mode still chooses it via its click handler; tapping Classic
+  // chooses it immediately).
+  ["pointerdown", "touchstart", "wheel", "keydown"].forEach((ev) =>
+    panel.addEventListener(ev, (event) => {
+      if (ev === "keydown" && event.key === "Enter") return; // Enter chooses Classic
+      if (playMenuOpen) cancelPlayAuto();
+    }, { passive: true }));
+  panelBody.addEventListener("scroll", () => { if (playMenuOpen) cancelPlayAuto(); }, { passive: true });
   function openPlayMenu() {
     panelReturn = null;
     const types = [
@@ -6600,27 +6665,13 @@
       ["editor", "✏️", "Level editor", "paint + share your level"]
     ];
     openPanel("PLAY", "🎮 Choose game",
-      `<div class="menu-list">${types.map(([key, icon, name, sub]) =>
-        `<button class="secondary row-btn menu-row${key === "classic" ? " menu-row-primary" : ""}" type="button" data-play="${key}"><span class="row-icon" aria-hidden="true">${icon}</span><span class="row-text"><b>${name}</b><small>${sub}</small></span><span class="row-chip">▶</span></button>`).join("")}</div>`);
+      `<div class="menu-list">${types.map(([key, icon, name, sub]) => key === "classic"
+        ? `<button class="secondary row-btn menu-row menu-row-primary menu-row-default" type="button" data-play="classic" aria-label="Classic, default game, auto-starts in 15 seconds"><span class="row-icon" aria-hidden="true">${icon}</span><span class="row-text"><b>${name} <span class="default-badge">DEFAULT</span></b><small>${sub}</small><small class="play-auto-text">Auto-start in 15s — tap to cancel</small></span><span class="row-chip">▶</span><span class="play-auto-track" aria-hidden="true"><span class="play-auto-bar"></span></span></button>`
+        : `<button class="secondary row-btn menu-row" type="button" data-play="${key}"><span class="row-icon" aria-hidden="true">${icon}</span><span class="row-text"><b>${name}</b><small>${sub}</small></span><span class="row-chip">▶</span></button>`).join("")}</div>`);
     if (panelClose) { panelClose.textContent = "← Back"; panelClose.classList.add("primary"); }
     panelBody.querySelectorAll("[data-play]").forEach((btn) =>
-      btn.addEventListener("click", () => {
-        const key = btn.dataset.play;
-        if (playerNameInput && playerNameInput.value.trim() && sanitizeName(playerNameInput.value) !== playerName()) {
-          setPlayerName(playerNameInput.value);
-        }
-        if (key === "name") { panelReturn = openPlayMenu; openNameLevel(); return; }
-        if (key === "editor") { panelReturn = openPlayMenu; openEditor(); return; }
-        // v64: Classic from the Play menu is a fresh run and wipes the
-        // Classic save — warn when one exists (Resume preserves it).
-        // Other modes have their own save slots, so no warning there.
-        if (key === "classic") {
-          warnBeforeFreshClassicRun(0, () => { forceClosePanel(); startGame(); });
-          return;
-        }
-        forceClosePanel();
-        startGame(key, 1);
-      }));
+      btn.addEventListener("click", () => choosePlay(btn.dataset.play)));
+    startPlayAuto(); // v86: 15s to Classic unless the player interacts
   }
   function toggleControl() {
     controlMode = controlMode === "tilt" ? "swipe" : "tilt";
@@ -7944,7 +7995,7 @@
         { label: "🔗 Share name level", onClick: async () => {
             const name = cleanNameLevel(document.getElementById("nameLevelInput").value);
             if (name.length < 2) { showToast("Type at least 2 letters (A–Z)"); return; }
-            const url = `${location.origin}${location.pathname}?v=85#name=${name}`;
+            const url = `${location.origin}${location.pathname}?v=86#name=${name}`;
             await shareText("Brick Jungle", `🔤 I made you a Brick Jungle level spelling ${name}! Clear your own name:`, url);
           } }
       ]);
@@ -8040,7 +8091,7 @@
   });
   refreshResumeUI();
   if (pauseMapBtn) pauseMapBtn.addEventListener("click", () => { if (state === "paused") openMap("pause"); }); // v73
-  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=85"; });
+  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=86"; });
   if (playerNameInput) {
     playerNameInput.value = playerName(); // generated name shown, editable
     playerNameInput.addEventListener("change", () => setPlayerName(playerNameInput.value));
@@ -8209,6 +8260,8 @@
     openMap: () => openMap(),
     mapTap: (n) => mapTapLevel(n),
     vibrationState: () => ({ on: vibrationOn, supported: !!navigator.vibrate }),
+    playAutoState: () => ({ open: playMenuOpen, msLeft: playAutoTimer ? Math.max(0, playAutoDeadline - Date.now()) : 0 }),
+    openPlayMenu: () => openPlayMenu(),
     explosionState: () => ({ shards: particles.filter((p) => p.shard).length,
       particles: particles.length, booms: finalBoomCount,
       slowmo: slowmoActive, slowmoScale, state }),

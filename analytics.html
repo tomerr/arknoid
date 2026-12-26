@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Brick Jungle — Analytics</title>
+<meta name="theme-color" content="#070b1e">
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, sans-serif; background:#070b1e; color:#f4f6ff; padding:20px; }
+  main { max-width: 980px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; }
+  .sub { color:#aab3d6; margin:0 0 18px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:18px; }
+  .card { background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12); border-radius:16px; padding:16px; }
+  .card b { display:block; font-size:2rem; line-height:1.1; }
+  .card span { color:#aab3d6; font-weight:700; }
+  section { background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.1); border-radius:16px; padding:16px; margin-bottom:16px; overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:.92rem; }
+  th, td { text-align:left; padding:8px; border-bottom:1px solid rgba(255,255,255,.08); vertical-align:top; }
+  th { color:#ffd23f; }
+  .bar-row { display:grid; grid-template-columns:70px 1fr 40px; gap:10px; align-items:center; margin:7px 0; }
+  .bar { height:14px; background:rgba(255,255,255,.1); border-radius:999px; overflow:hidden; }
+  .bar i { display:block; height:100%; background:linear-gradient(90deg,#06d6a0,#ffd23f); }
+  button, input { font:inherit; border-radius:999px; padding:11px 16px; }
+  button { border:0; background:#ffd23f; color:#10142e; font-weight:900; cursor:pointer; }
+  input { border:1.5px solid rgba(255,255,255,.3); background:rgba(255,255,255,.08); color:#fff; min-width:min(320px,80vw); }
+  a { color:#8ecbff; font-weight:800; }
+  .muted { color:#aab3d6; }
+</style>
+</head>
+<body>
+<main>
+  <h1>📊 Brick Jungle Analytics</h1>
+  <p class="sub" id="source">Loading…</p>
+  <div id="remoteBox" hidden>
+    <p>
+      <input id="token" type="password" placeholder="Admin token for shared analytics" aria-label="Admin token">
+      <button id="loadRemote" type="button">Load shared analytics</button>
+    </p>
+  </div>
+  <div class="cards">
+    <div class="card"><b id="visitsTotal">–</b><span>Total visits</span></div>
+    <div class="card"><b id="uniqueIps">–</b><span>Unique IPs</span></div>
+    <div class="card"><b id="levelsTotal">–</b><span>Levels finished</span></div>
+    <div class="card"><b id="scoresTotal">–</b><span>Leaderboard scores</span></div>
+  </div>
+  <section>
+    <h2>Levels finished</h2>
+    <div id="levelBars"><p class="muted">No finished levels recorded yet.</p></div>
+  </section>
+  <section>
+    <h2>Recent visits</h2>
+    <table><thead><tr><th>Time</th><th>IP</th><th>Name</th><th>Device</th></tr></thead><tbody id="visitRows"></tbody></table>
+  </section>
+  <section>
+    <h2>Recent level finishes</h2>
+    <table><thead><tr><th>Time</th><th>Level</th><th>Mode</th><th>Name</th><th>Score</th></tr></thead><tbody id="levelRows"></tbody></table>
+  </section>
+  <p><a href="./?v=58">← Back to the game</a></p>
+</main>
+<script src="config.js?v=58"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const fmt = (iso) => { try { return new Date(iso).toLocaleString(); } catch (e) { return iso || ""; } };
+  function render(data, sourceText) {
+    const visits = data.visits || [];
+    const levels = data.levels || [];
+    $("source").textContent = sourceText;
+    $("visitsTotal").textContent = visits.length;
+    $("uniqueIps").textContent = new Set(visits.map((v) => v.ip).filter(Boolean)).size;
+    $("levelsTotal").textContent = levels.length;
+    $("scoresTotal").textContent = data.scores == null ? "–" : data.scores;
+    const byLevel = {};
+    levels.forEach((l) => { byLevel[l.level] = (byLevel[l.level] || 0) + 1; });
+    const max = Math.max(1, ...Object.values(byLevel));
+    $("levelBars").innerHTML = Object.keys(byLevel).length
+      ? Object.keys(byLevel).sort((a,b)=>a-b).map((level) =>
+          `<div class="bar-row"><span>Level ${esc(level)}</span><div class="bar"><i style="width:${Math.round(byLevel[level]/max*100)}%"></i></div><b>${byLevel[level]}</b></div>`).join("")
+      : '<p class="muted">No finished levels recorded yet.</p>';
+    $("visitRows").innerHTML = visits.slice(-50).reverse().map((v) =>
+      `<tr><td>${esc(fmt(v.at))}</td><td>${esc(v.ip || "unknown")}</td><td>${esc(v.name || "")}</td><td>${esc((v.userAgent || "").slice(0, 90))}</td></tr>`).join("")
+      || '<tr><td colspan="4" class="muted">No visits recorded yet.</td></tr>';
+    $("levelRows").innerHTML = levels.slice(-50).reverse().map((l) =>
+      `<tr><td>${esc(fmt(l.at))}</td><td>${esc(l.level)}</td><td>${esc(l.mode || "")}</td><td>${esc(l.name || "")}</td><td>${esc(l.score == null ? "" : l.score)}</td></tr>`).join("")
+      || '<tr><td colspan="5" class="muted">No finished levels recorded yet.</td></tr>';
+  }
+  function localData() {
+    let analytics = { visits: [], levels: [] };
+    let scores = [];
+    try { analytics = JSON.parse(localStorage.getItem("letter-breaker-analytics")) || analytics; } catch (e) {}
+    try { scores = JSON.parse(localStorage.getItem("letter-breaker-scores")) || []; } catch (e) {}
+    return { visits: analytics.visits || [], levels: analytics.levels || [], scores: scores.length };
+  }
+  const api = (window.LETTER_BREAKER_API || "").replace(/\/$/, "");
+  render(localData(), api
+    ? "Showing this device's local data. Enter the admin token to load shared analytics from all players."
+    : "Showing this device's local data. Shared backend is connected.");
+  if (api) {
+    $("remoteBox").hidden = false;
+    $("token").value = sessionStorage.getItem("letter-breaker-admin-token") || "";
+    $("loadRemote").addEventListener("click", async () => {
+      const token = $("token").value.trim();
+      sessionStorage.setItem("letter-breaker-admin-token", token);
+      $("source").textContent = "Loading shared analytics…";
+      try {
+        const res = await fetch(api + "/analytics", { headers: { Authorization: "Bearer " + token } });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        render(await res.json(), "Shared analytics from all players.");
+      } catch (e) {
+        $("source").textContent = "Could not load shared analytics (" + e.message + "). Showing local data.";
+      }
+    });
+  }
+</script>
+</body>
+</html>

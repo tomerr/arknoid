@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d3d24"/><stop offset="1" stop-color="#04170f"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="url(#bg)"/>
+  <rect x="56" y="70" width="120" height="44" rx="14" fill="#ff4d6d"/>
+  <rect x="196" y="70" width="120" height="44" rx="14" fill="#ffd23f"/>
+  <rect x="336" y="70" width="120" height="44" rx="14" fill="#12d66b"/>
+  <rect x="116" y="134" width="120" height="44" rx="14" fill="#00c2a8"/>
+  <rect x="256" y="134" width="120" height="44" rx="14" fill="#a855f7"/>
+  <rect x="196" y="216" width="120" height="120" rx="34" fill="#9be815"/>
+  <text x="256" y="306" font-family="Arial, sans-serif" font-size="92" font-weight="900" text-anchor="middle" fill="#12300f">P</text>
+  <circle cx="256" cy="392" r="26" fill="#ffe27a"/>
+  <rect x="146" y="438" width="220" height="30" rx="15" fill="#a06a2c"/>
+  <path d="M60 452 Q30 360 96 300 Q110 392 60 452Z" fill="#22c55e" opacity="0.9"/>
+  <path d="M452 452 Q482 360 416 300 Q402 392 452 452Z" fill="#16a34a" opacity="0.9"/>
+</svg>

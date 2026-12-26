@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Brick Jungle — Arkanoid</title>
+<meta name="description" content="Brick Jungle: break gem bricks under the canopy, catch falling letters, and unlock shooting, glue, extra lives, level skips, piercing balls, reverse mode and x2 fast mode.">
+<meta name="theme-color" content="#06281a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Brick Jungle">
+<link rel="manifest" href="manifest.json?v=58">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="icon" sizes="192x192" href="icon-192.png" type="image/png">
+<link rel="stylesheet" href="style.css?v=58">
+</head>
+<body>
+<main class="shell">
+  <header>
+    <h1>🌿 Brick Jungle</h1>
+    <p>Catch the falling letters: <b class="s">S</b> shooting · <b class="g">G</b> glue · <b class="l">L</b> extra life · <b class="n">N</b> skip level · <b class="p">P</b> piercing ball · <b class="w">W</b> wide paddle · <b class="m">M</b> multi-ball · <b class="b">B</b> big ball (smashes 4 bricks) · <b class="r">R</b> reverse (controls flip!) · <b class="f">F</b> fast — game x2 speed for 10s!</p>
+  </header>
+  <section class="game-wrap" id="gameWrap">
+    <canvas id="game" width="720" height="900" tabindex="0"></canvas>
+    <button id="pauseBtn" class="pause-btn hidden" type="button" aria-label="Pause">⏸</button>
+    <div id="pauseMenu" class="overlay hidden">
+      <div class="card compact-card">
+        <div class="badge">🌿 PAUSED</div>
+        <h2 class="compact-title">Take a breath</h2>
+        <div class="menu pause-menu">
+          <button id="resumeBtn" class="primary" type="button">▶&nbsp; Resume</button>
+          <button id="controlBtn" class="secondary row-btn" type="button"><span class="row-icon" aria-hidden="true">👆</span><span class="row-text"><b>Control: Swipe</b></span><span class="row-chip">Tap for Tilt</span></button>
+          <button id="pauseScoresBtn" class="secondary row-btn" type="button"><span class="row-icon" aria-hidden="true">🏆</span><span class="row-text"><b>Leaderboard</b></span></button>
+          <button id="musicBtn" class="secondary row-btn" type="button"><span class="row-icon" aria-hidden="true">🎵</span><span class="row-text"><b>Music: Springy Two-Step</b><small>(Tap to switch)</small></span></button>
+          <button id="skinBtn" class="secondary row-btn" type="button"><span class="row-icon paddle-glyph" aria-hidden="true"></span><span class="row-text"><b>Paddle Skin: Classic <span class="stars-gold">⭐ 0</span></b><small>(Tap to switch)</small></span></button>
+          <button id="trailBtn" class="secondary row-btn" type="button"><span class="row-icon" aria-hidden="true">☄️</span><span class="row-text"><b>Ball Trail: Classic</b><small>(Tap to switch)</small></span></button>
+          <div class="small-grid">
+            <button id="restartBtn" class="secondary center-btn small-btn" type="button">↻ Restart</button>
+            <button id="pauseFullscreenBtn" class="secondary center-btn small-btn" type="button">⛶ Full Screen</button>
+            <button id="mainMenuBtn" class="secondary center-btn small-btn" type="button">🏠 Main Menu</button>
+            <button id="pauseInfoBtn" class="secondary center-btn small-btn" type="button">ℹ️ How to play</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="overlay" class="overlay">
+      <div class="card compact-card start-card">
+        <div class="menu-head">
+          <div class="badge">🌿 BRICK JUNGLE</div>
+          <button id="infoBtn" class="info-btn" type="button" aria-label="How to play">ℹ️</button>
+        </div>
+        <h2 class="compact-title">Into the jungle!</h2>
+        <p id="startIntro" class="start-intro hidden">Swipe to move the paddle. Tap to launch and shoot.</p>
+        <button id="resumeSavedBtn" class="primary resume-primary hidden" type="button">▶ Resume saved game</button>
+        <button id="discardSavedBtn" class="discard-link hidden" type="button">🗑 Discard saved game</button>
+        <button id="startBtn" class="primary" type="button">▶ Classic — 200 levels</button>
+        <div id="fsBanner" class="fs-banner fs-chip hidden" role="button" tabindex="0" aria-label="How to play full screen">
+          <span class="fs-chip-text">⛶ <b>Play full screen</b> — Add to Home Screen</span>
+          <button id="fsBannerDismiss" class="fs-banner-dismiss" type="button" aria-label="Dismiss full screen suggestion">✕</button>
+        </div>
+        <div class="name-row"><input id="playerNameInput" maxlength="14" placeholder="Your name" aria-label="Your name for the leaderboard"><button id="nameDiceBtn" class="secondary dice-btn" type="button" aria-label="Random name" title="Random name">🎲</button><button id="playerNameSave" class="secondary" type="button">Save</button></div>
+        <div class="menu-grid mode-grid">
+          <button id="rankedBtn" class="secondary mode-btn" type="button"><span class="tile-icon" aria-hidden="true">🏆</span><span class="tile-text"><b>Ranked</b><small>fair · no continues</small></span></button>
+          <button id="blitzBtn" class="secondary mode-btn" type="button"><span class="tile-icon" aria-hidden="true">⚡</span><span class="tile-text"><b>Blitz 60s</b><small>beat the clock</small></span></button>
+          <button id="dailyBtn" class="secondary mode-btn" type="button"><span class="tile-icon" aria-hidden="true">📅</span><span class="tile-text"><b>Daily</b><small>today's level</small></span></button>
+          <button id="nameLevelBtn" class="secondary mode-btn" type="button"><span class="tile-icon" aria-hidden="true">🔤</span><span class="tile-text"><b>Name level</b><small>spell a name</small></span></button>
+          <button id="missionsBtn" class="secondary mode-btn" type="button"><span class="tile-icon" aria-hidden="true">🎯</span><span class="tile-text"><b>Missions</b><small id="missionsSub">daily goals + trophies</small></span></button>
+          <button id="scoresBtn" class="secondary mode-btn" type="button"><span class="tile-icon" aria-hidden="true">👑</span><span class="tile-text"><b>Leaderboards</b><small>weekly boards</small></span></button>
+          <button id="mapBtn" class="secondary mode-btn" type="button"><span class="tile-icon" aria-hidden="true">🗺️</span><span class="tile-text"><b>Level map</b><small>200 levels · 8 worlds</small></span></button>
+          <button id="editorBtn" class="secondary mode-btn" type="button"><span class="tile-icon" aria-hidden="true">✏️</span><span class="tile-text"><b>Level editor</b><small>paint + share</small></span></button>
+        </div>
+        <div class="bottom-row">
+          <button id="howToBtn" class="secondary center-btn small-btn" type="button">ℹ️ How to play</button>
+          <button id="fullscreenBtn" class="secondary center-btn small-btn" type="button">⛶ Full Screen</button>
+          <button id="analyticsBtn" class="secondary center-btn small-btn" type="button">📊 Analytics</button>
+        </div>
+      </div>
+    </div>
+    <div id="continueMenu" class="overlay hidden">
+      <div class="card">
+        <div class="badge">GAME OVER?</div>
+        <h2>Continue? <span id="continueCount">10</span></h2>
+        <p>Score <strong id="continueScore">0</strong> · Level <strong id="continueLevel">1</strong><br>Spin the wheel or watch an ad to keep going!</p>
+        <canvas id="wheel" width="260" height="260"></canvas>
+        <div id="continueResult" class="continue-result"></div>
+        <div class="menu">
+          <button id="spinBtn" class="primary" type="button">🎡 Spin the wheel</button>
+          <button id="adBtn" class="secondary center-btn" type="button">📺 Watch ad — continue with +1 life</button>
+          <button id="declineBtn" class="secondary center-btn" type="button">No thanks</button>
+          <button id="continueMenuBtn" class="secondary center-btn" type="button">🏠 Main Menu</button>
+        </div>
+      </div>
+    </div>
+    <div id="adOverlay" class="overlay hidden">
+      <div class="card ad-card">
+        <div class="badge">AD</div>
+        <div id="adEmoji">🚀</div>
+        <h2 id="adTitle">Turbo Kart Racer</h2>
+        <p id="adText">Race, drift and dodge the poop!</p>
+        <div class="ad-progress"><div id="adBar"></div></div>
+        <p id="adCount">Reward in 5s…</p>
+      </div>
+    </div>
+    <div id="panel" class="overlay hidden">
+      <div class="card">
+        <div class="badge" id="panelBadge">PANEL</div>
+        <h2 id="panelTitle">Panel</h2>
+        <div id="panelBody"></div>
+        <div class="menu" id="panelActions"></div>
+        <button id="panelClose" class="secondary center-btn" type="button" style="margin-top:10px">Close</button>
+      </div>
+    </div>
+  </section>
+  <div id="mapOverlay" class="map-overlay hidden" role="dialog" aria-label="Level map">
+    <canvas id="mapCanvas" aria-label="Jungle level map. Drag to scroll, tap a level to walk there."></canvas>
+    <div class="map-topbar">
+      <span class="map-pill" id="mapStars">⭐ 0 / 600</span>
+      <span class="map-pill map-title">🗺️ Brick Jungle</span>
+      <span class="map-pill" id="mapLives">❤️ 3 · Lv 1</span>
+      <button id="mapCloseBtn" class="map-close" type="button" aria-label="Close map">✕</button>
+    </div>
+    <div id="mapBanner" class="map-banner hidden"></div>
+    <button id="mapJumpBtn" class="map-jump hidden" type="button">🧭 Jump to current level</button>
+  </div>
+  <div id="giftScene" class="gift-scene hidden" role="dialog" aria-label="Gift opened">
+    <div class="gift-rays"></div>
+    <div class="gift-prize" id="giftPrize">❤️</div>
+    <div class="gift-box" id="giftBox">🎁</div>
+    <div class="gift-title">🎉 Gift opened!</div>
+    <div class="gift-text" id="giftText"></div>
+  </div>
+  <button id="celebrationContinueBtn" class="celebration-continue hidden" type="button">▶ Continue</button>
+  <div id="toast" class="toast hidden" role="status"></div>
+  <p class="hint">Desktop: ← → / mouse · Space launch &amp; shoot · P pause · M switch music &nbsp;|&nbsp; Mobile: swipe to move (tilt optional) · tap to launch &amp; shoot · ⏸ button to pause · Add to Home Screen for full-screen app play</p>
+</main>
+<script src="config.js?v=58"></script>
+<script src="game.js?v=58"></script>
+</body>
+</html>

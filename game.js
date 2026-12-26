@@ -491,6 +491,9 @@
   let confetti = [];
   let shockwaves = [];
   let floaters = [];
+  let heartPops = []; // v80: big heart popup when L letter grants a life
+  let heartPulseTimer = 0; // v80: HUD hearts pulse after extra life
+  let extraLifeSfxCount = 0; // v80 test hook
   let hitFlash = 0;
   let boss = null;
   let enemyShots = [];
@@ -1075,6 +1078,21 @@
       [659, 880, 1108, 1318, 1760].forEach((f, i) =>
         tone(f, now + i * 0.055, 0.22, "triangle", 0.065, null, { pan: x, delay: 0.35, reverb: 0.5 }));
       noiseBurst(now, 0.35, 0.025, 7000, { pan: x, filterType: "bandpass", filterSlide: 12000, reverb: 0.5 });
+    },
+    extraLife(x) {
+      // v80: warm major arpeggio (E-G#-B-E) + soft heartbeat thump,
+      // distinct from the generic power pickup sparkle.
+      const now = audioCtx.currentTime;
+      extraLifeSfxCount += 1;
+      duckMusic(0.8);
+      tone(196, now, 0.32, "sine", 0.20, 98, { pan: x });
+      tone(98, now + 0.16, 0.28, "sine", 0.14, 65, { pan: x });
+      [659.25, 830.61, 987.77, 1318.51].forEach((f, i) => {
+        tone(f, now + i * 0.09, 0.55, "triangle", 0.10, null, { pan: x, reverb: 0.55 });
+        tone(f * 2, now + i * 0.09, 0.38, "sine", 0.04, null, { pan: x, reverb: 0.6 });
+      });
+      tone(2637, now + 0.36, 0.7, "sine", 0.05, null, { pan: x, reverb: 0.7 });
+      noiseBurst(now + 0.05, 0.5, 0.02, 8000, { pan: x, filterType: "bandpass", filterSlide: 13000, reverb: 0.6 });
     },
     finalExplosion(x) {
       // v74: last-brick boom — deeper and longer than a normal brick,
@@ -1780,7 +1798,7 @@
 
   // Back to the main menu from anywhere (v37): pause menu in every mode,
   // both end screens, and the continue offer. The start screen DOM is
-  // replaced by the end screens, so returning is a clean reload to ?v=79
+  // replaced by the end screens, so returning is a clean reload to ?v=80
   // (fresh timers/effects/music, exactly like a fresh load) — but the
   // run's fate is settled first:
   //  - Blitz / Ranked / Challenge mid-run: run discarded, autosave
@@ -1828,7 +1846,7 @@
     adOverlay.classList.add("hidden");
     panel.classList.add("hidden");
     pauseBtn.classList.add("hidden");
-    location.href = location.pathname + "?v=79";
+    location.href = location.pathname + "?v=80";
   }
 
 
@@ -2115,7 +2133,7 @@
       seed: String(seed >>> 0),
       kind: kind === "blitz" ? "blitz" : "level"
     });
-    return `${location.origin}${location.pathname}?v=79#${params.toString()}`;
+    return `${location.origin}${location.pathname}?v=80#${params.toString()}`;
   }
   function parseChallenge(hash) {
     try {
@@ -3357,6 +3375,31 @@
     playSfx(turningOn ? "reverseOn" : "reverseOff", x == null ? paddle.x : x);
   }
 
+  // v80: heart pops out of the paddle when L grants a life — big
+  // bounce-in heart, mini hearts/sparkles, rises and fades so it
+  // never hides the paddle or ball for long.
+  function spawnHeartPop() {
+    heartPops.push({ x: paddle.x, y: paddleY() - 0.035, age: 0, life: 1.25 });
+    heartPulseTimer = 0.9;
+    const n = reducedMotion ? 4 : 14;
+    for (let i = 0; i < n; i++) {
+      const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.9;
+      const speed = 0.10 + Math.random() * 0.20;
+      particles.push({
+        x: paddle.x * W + (Math.random() - 0.5) * W * 0.05,
+        y: (paddleY() - 0.03) * H,
+        vx: Math.cos(angle) * W * speed,
+        vy: Math.sin(angle) * H * speed - H * 0.10,
+        life: 0.7 + Math.random() * 0.6, age: 0,
+        size: 13 + Math.random() * 13,
+        color: ["#ff4d6d", "#ff8fab", "#ffd23f"][i % 3],
+        heart: i % 3 !== 2, spark: i % 3 === 2,
+        rot: (Math.random() - 0.5) * 0.7, vr: (Math.random() - 0.5) * 3
+      });
+    }
+    shockwaves.push({ x: paddle.x, y: paddleY() - 0.02, age: 0, life: 0.55, color: "#ff4d6d", maxR: 0.11 });
+  }
+
   function applyPower(letter, x) {
     const power = POWERS[letter];
     score += 50;
@@ -3364,7 +3407,8 @@
     missionEvent("letters");
     if (letter === "R") { toggleReverse(x); return; }
     if (letter === "F") { activateFast(x); return; }
-playSfx("power", x);
+    if (letter === "L" && !isBlitz()) playSfx("extraLife", x);
+    else playSfx("power", x);
     if (letter === "L") {
       if (isBlitz()) {
         blitzTime += 3;
@@ -3372,6 +3416,8 @@ playSfx("power", x);
         floaters.push({ x: paddle.x, y: 0.8, age: 0, life: 1, text: "+3s", color: "#06d6a0", big: true });
       } else {
         lives += 1;
+        spawnHeartPop();
+        buzz(40);
         showMessage("❤️ Extra life!", 2);
       }
     } else if (letter === "N") {
@@ -3809,7 +3855,7 @@ playSfx("power", x);
       pt.age += dt;
       pt.x += pt.vx * dt;
       pt.y += pt.vy * dt;
-      pt.vy += H * (pt.leaf ? 0.16 : pt.shard ? 1.05 : 0.55) * dt; // leaves flutter, shards plummet
+      pt.vy += H * (pt.heart ? -0.06 : pt.leaf ? 0.16 : pt.shard ? 1.05 : 0.55) * dt; // leaves flutter, shards plummet
       if (pt.leaf) { pt.rot += pt.vr * dt; pt.x += Math.sin(pt.age * 9 + pt.rot) * W * 0.05 * dt; }
       if (pt.shard) {
         pt.rot += pt.vr * dt;
@@ -3841,6 +3887,9 @@ playSfx("power", x);
     shockwaves = shockwaves.filter((s) => s.age < s.life);
     floaters.forEach((f) => { f.age += dt; f.y -= dt * 0.075; });
     floaters = floaters.filter((f) => f.age < f.life);
+    heartPops.forEach((hp) => { hp.age += dt; });
+    heartPops = heartPops.filter((hp) => hp.age < hp.life);
+    if (heartPulseTimer > 0) heartPulseTimer = Math.max(0, heartPulseTimer - realDt);
     hitFlash = Math.max(0, hitFlash - dt * 2.6);
     balls.forEach((b) => { b.squash = Math.max(0, (b.squash || 0) - dt * 7); });
     if (state === "continue") {
@@ -4409,6 +4458,36 @@ playSfx("power", x);
       ctx.strokeText(f.text, 0, 0);
       ctx.fillStyle = f.color;
       ctx.fillText(f.text, 0, 0);
+      ctx.restore();
+    });
+    // v80: extra-life heart popup from the paddle
+    heartPops.forEach((hp) => {
+      const t = clamp(hp.age / hp.life, 0, 1);
+      const rise = reducedMotion ? t * H * 0.05 : (1 - Math.pow(1 - t, 2)) * H * 0.16;
+      let scale = 1;
+      if (!reducedMotion) {
+        const popT = clamp(hp.age / 0.32, 0, 1);
+        const back = 1 + 2.2 * Math.pow(popT - 1, 3) + 1.2 * Math.pow(popT - 1, 2); // easeOutBack-ish overshoot
+        scale = 0.3 + 0.85 * back + Math.sin(clamp((hp.age - 0.32) / 0.5, 0, 1) * Math.PI) * 0.08;
+      }
+      const alpha = t < 0.12 ? t / 0.12 : 1 - clamp((t - 0.55) / 0.45, 0, 1);
+      ctx.save();
+      ctx.globalAlpha = clamp(alpha, 0, 1);
+      ctx.translate(hp.x * W, hp.y * H - rise);
+      ctx.scale(scale, scale);
+      ctx.shadowColor = "rgba(255,45,85,.85)";
+      ctx.shadowBlur = 26;
+      ctx.font = `${Math.round(W * 0.17)}px system-ui`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText("❤️", 0, 0);
+      ctx.shadowBlur = 10;
+      ctx.font = `1000 ${Math.round(W * 0.045)}px system-ui`;
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = "rgba(90,8,32,.9)";
+      ctx.strokeText("+1 LIFE", 0, W * 0.115);
+      ctx.fillStyle = "#ffe3ec";
+      ctx.fillText("+1 LIFE", 0, W * 0.115);
       ctx.restore();
     });
     ctx.globalAlpha = 1;
@@ -5123,6 +5202,15 @@ playSfx("power", x);
         ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(-pt.size * 1.5, 0); ctx.lineTo(pt.size * 1.5, 0); ctx.stroke();
         ctx.restore();
+      } else if (pt.heart) {
+        ctx.save();
+        ctx.translate(pt.x, pt.y);
+        ctx.rotate(pt.rot || 0);
+        ctx.font = `${Math.round(pt.size)}px system-ui`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("❤️", 0, 0);
+        ctx.restore();
       } else if (pt.spark) {
         ctx.save();
         ctx.translate(pt.x, pt.y);
@@ -5734,9 +5822,11 @@ playSfx("power", x);
     const heartCount = Math.max(0, lives + 1);
     ctx.textAlign = "right";
     ctx.save();
+    const heartPulse = heartPulseTimer > 0 && !isBlitz()
+      ? 1 + 0.38 * Math.sin((1 - heartPulseTimer / 0.9) * Math.PI) : 1;
     ctx.shadowColor = "rgba(255,60,80,.65)";
-    ctx.shadowBlur = 10 * s;
-    ctx.font = `${31 * s}px system-ui`;
+    ctx.shadowBlur = (heartPulseTimer > 0 ? 22 : 10) * s;
+    ctx.font = `${31 * s * heartPulse}px system-ui`;
     ctx.fillStyle = "#ff4757";
     // Collapse to ❤️×N whenever the full row would reach the center badge
     // (badge right edge is w/2 + 114*s) — 5-6 hearts used to overlap it.
@@ -7491,7 +7581,7 @@ playSfx("power", x);
         { label: "🔗 Share name level", onClick: async () => {
             const name = cleanNameLevel(document.getElementById("nameLevelInput").value);
             if (name.length < 2) { showToast("Type at least 2 letters (A–Z)"); return; }
-            const url = `${location.origin}${location.pathname}?v=79#name=${name}`;
+            const url = `${location.origin}${location.pathname}?v=80#name=${name}`;
             await shareText("Brick Jungle", `🔤 I made you a Brick Jungle level spelling ${name}! Clear your own name:`, url);
           } }
       ]);
@@ -7587,7 +7677,7 @@ playSfx("power", x);
   });
   refreshResumeUI();
   if (pauseMapBtn) pauseMapBtn.addEventListener("click", () => { if (state === "paused") openMap("pause"); }); // v73
-  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=79"; });
+  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=80"; });
   if (playerNameInput) {
     playerNameInput.value = playerName(); // generated name shown, editable
     playerNameInput.addEventListener("change", () => setPlayerName(playerNameInput.value));
@@ -7789,6 +7879,13 @@ playSfx("power", x);
       pendingPower: gifts.pendingPower, pendingScene: gifts.pendingScene,
       endConfirmOpen, shieldFx: shieldFxTimer, continueTimer }),
     loseLife: () => loseLife(),
+    catchLetter: (letter) => { applyPower(letter, paddle.x);
+      return { lives, blitzTime, heartPops: heartPops.length,
+        heartParticles: particles.filter((p) => p.heart).length,
+        extraLifeSfx: extraLifeSfxCount, heartPulse: heartPulseTimer }; },
+    heartState: () => ({ pops: heartPops.length,
+      heartParticles: particles.filter((p) => p.heart).length,
+      extraLifeSfx: extraLifeSfxCount, heartPulse: heartPulseTimer, lives }),
     offerContinue: () => offerContinue(),
     endContinueOffer: () => endContinueOffer(),
     setRun: (patch) => { if (patch.lives != null) lives = patch.lives;

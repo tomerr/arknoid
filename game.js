@@ -610,7 +610,14 @@
     o.start();
     o.stop(audioCtx.currentTime + dur);
   }
-  function buzz(p) { if (isTouch && navigator.vibrate) navigator.vibrate(p); }
+  // v75: vibration toggle (Settings, default ON, persisted).
+  // iOS Safari has no navigator.vibrate — feature-detected, silent.
+  let vibrationOn = true;
+  try { vibrationOn = localStorage.getItem("letter-breaker-vibration") !== "0"; } catch (e) { /* ignore */ }
+  function buzz(p) {
+    if (!vibrationOn || reducedMotion) return;
+    if (isTouch && navigator.vibrate) { try { navigator.vibrate(p); } catch (e) { /* ignore */ } }
+  }
   function showMessage(text, secs = 2) { message = text; messageTimer = secs; }
 
   // ---------- Pro audio engine: mix chain, reverb/delay, layered synths ----------
@@ -1732,7 +1739,8 @@
         : `<span class="row-icon" aria-hidden="true">👆</span><span class="row-text"><b>Control: Swipe</b></span><span class="row-chip">Tap for Tilt</span>`,
       music: `<span class="row-icon" aria-hidden="true">🎵</span><span class="row-text"><b>Music: ${escapeHTML(currentTrack().label.replace(/^[^\p{L}\p{N}]+/u, ""))}</b><small>(Tap to switch)</small></span>`,
       skin: `<span class="row-icon paddle-glyph" aria-hidden="true"></span><span class="row-text"><b>Paddle Skin: ${escapeHTML(SKINS[skinIndex].name)} <span class="stars-gold">⭐ ${totalStars()}</span></b><small>(Tap to switch)</small></span>`,
-      trail: `<span class="row-icon" aria-hidden="true">☄️</span><span class="row-text"><b>Ball Trail: ${escapeHTML(TRAILS[trailIndex].name)}</b><small>(Tap to switch)</small></span>`
+      trail: `<span class="row-icon" aria-hidden="true">☄️</span><span class="row-text"><b>Ball Trail: ${escapeHTML(TRAILS[trailIndex].name)}</b><small>(Tap to switch)</small></span>`,
+      vibration: `<span class="row-icon" aria-hidden="true">📳</span><span class="row-text"><b>Vibration: ${vibrationOn ? "On" : "Off"}</b><small>${navigator.vibrate ? "(Tap to switch)" : "not supported on this device"}</small></span><span class="row-chip">${vibrationOn ? "ON" : "OFF"}</span>`
     };
     Object.entries(rows).forEach(([key, html]) => {
       const btn = panelBody.querySelector(`[data-setting="${key}"]`);
@@ -1772,7 +1780,7 @@
 
   // Back to the main menu from anywhere (v37): pause menu in every mode,
   // both end screens, and the continue offer. The start screen DOM is
-  // replaced by the end screens, so returning is a clean reload to ?v=74
+  // replaced by the end screens, so returning is a clean reload to ?v=75
   // (fresh timers/effects/music, exactly like a fresh load) — but the
   // run's fate is settled first:
   //  - Blitz / Ranked / Challenge mid-run: run discarded, autosave
@@ -1820,7 +1828,7 @@
     adOverlay.classList.add("hidden");
     panel.classList.add("hidden");
     pauseBtn.classList.add("hidden");
-    location.href = location.pathname + "?v=74";
+    location.href = location.pathname + "?v=75";
   }
 
 
@@ -2107,7 +2115,7 @@
       seed: String(seed >>> 0),
       kind: kind === "blitz" ? "blitz" : "level"
     });
-    return `${location.origin}${location.pathname}?v=74#${params.toString()}`;
+    return `${location.origin}${location.pathname}?v=75#${params.toString()}`;
   }
   function parseChallenge(hash) {
     try {
@@ -3495,6 +3503,7 @@ playSfx("power", x);
       megaExplosion(cx, cy, brick.color);
       brickShards(brick, brick.color); // v74: explode to pieces
       lastFinalExplosionAt = performance.now();
+      buzz([70, 40, 130]); // v75: synced with the boom
       if (reducedMotion) shake = 0;
       floaters.push({ x: 0.5, y: 0.34, age: 0, life: 1.5, text: "💥 FINAL BRICK! 💥", color: "#ffd23f", big: true });
     }
@@ -6132,9 +6141,10 @@ playSfx("power", x);
         <button class="secondary row-btn menu-row" type="button" data-setting="control"></button>
         <button class="secondary row-btn menu-row" type="button" data-setting="skin"></button>
         <button class="secondary row-btn menu-row" type="button" data-setting="trail"></button>
+        <button class="secondary row-btn menu-row" type="button" data-setting="vibration"></button>
         ${fsRow}
       </div>
-      <p class="lb-sub">Name, music, control, skin and trail apply immediately and are remembered.</p>`);
+      <p class="lb-sub">Name, music, control, skin, trail and vibration apply immediately and are remembered.</p>`);
     if (panelClose) { panelClose.textContent = "← Back"; panelClose.classList.add("primary"); }
     refreshSettingsLabels();
     const on = (key, fn) => {
@@ -6145,6 +6155,13 @@ playSfx("power", x);
     on("control", toggleControl);
     on("skin", cycleSkin);
     on("trail", cycleTrail);
+    on("vibration", () => {
+      vibrationOn = !vibrationOn;
+      try { localStorage.setItem("letter-breaker-vibration", vibrationOn ? "1" : "0"); } catch (e) { /* ignore */ }
+      refreshSettingsLabels();
+      if (vibrationOn) buzz([40, 40, 80]); // feel it working
+      showToast(vibrationOn ? "📳 Vibration on" : "📴 Vibration off");
+    });
     on("fullscreen", () => { panelReturn = openSettings; toggleFullscreen(); });
     const settingsNameInput = document.getElementById("settingsNameInput");
     const settingsNameSave = document.getElementById("settingsNameSave");
@@ -7379,7 +7396,7 @@ playSfx("power", x);
         { label: "🔗 Share name level", onClick: async () => {
             const name = cleanNameLevel(document.getElementById("nameLevelInput").value);
             if (name.length < 2) { showToast("Type at least 2 letters (A–Z)"); return; }
-            const url = `${location.origin}${location.pathname}?v=74#name=${name}`;
+            const url = `${location.origin}${location.pathname}?v=75#name=${name}`;
             await shareText("Brick Jungle", `🔤 I made you a Brick Jungle level spelling ${name}! Clear your own name:`, url);
           } }
       ]);
@@ -7475,7 +7492,7 @@ playSfx("power", x);
   });
   refreshResumeUI();
   if (pauseMapBtn) pauseMapBtn.addEventListener("click", () => { if (state === "paused") openMap("pause"); }); // v73
-  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=74"; });
+  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=75"; });
   if (playerNameInput) {
     playerNameInput.value = playerName(); // generated name shown, editable
     playerNameInput.addEventListener("change", () => setPlayerName(playerNameInput.value));
@@ -7642,6 +7659,7 @@ playSfx("power", x);
     start: (n) => startGame("normal", n),
     openMap: () => openMap(),
     mapTap: (n) => mapTapLevel(n),
+    vibrationState: () => ({ on: vibrationOn, supported: !!navigator.vibrate }),
     explosionState: () => ({ shards: particles.filter((p) => p.shard).length,
       particles: particles.length, booms: finalBoomCount,
       slowmo: slowmoActive, slowmoScale, state }),

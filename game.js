@@ -1672,7 +1672,7 @@
 
   // Back to the main menu from anywhere (v37): pause menu in every mode,
   // both end screens, and the continue offer. The start screen DOM is
-  // replaced by the end screens, so returning is a clean reload to ?v=59
+  // replaced by the end screens, so returning is a clean reload to ?v=60
   // (fresh timers/effects/music, exactly like a fresh load) — but the
   // run's fate is settled first:
   //  - Blitz / Ranked / Challenge mid-run: run discarded, autosave
@@ -1719,7 +1719,7 @@
     adOverlay.classList.add("hidden");
     panel.classList.add("hidden");
     pauseBtn.classList.add("hidden");
-    location.href = location.pathname + "?v=59";
+    location.href = location.pathname + "?v=60";
   }
 
 
@@ -2004,7 +2004,7 @@
       seed: String(seed >>> 0),
       kind: kind === "blitz" ? "blitz" : "level"
     });
-    return `${location.origin}${location.pathname}?v=59#${params.toString()}`;
+    return `${location.origin}${location.pathname}?v=60#${params.toString()}`;
   }
   function parseChallenge(hash) {
     try {
@@ -2359,7 +2359,7 @@
   }
 
   // ---------- Gift chests every 5 levels (v53) ----------
-  // A chest sits beside every boss node on the map. Beating the boss
+  // A chest sits on the path after every boss node (v60). Beating the boss
   // opens it (reward announced in the celebration + map dwell);
   // chests for already-beaten bosses can be tapped open on the map.
   // Banked rewards persist: shield saves, continue tokens, and a
@@ -2505,7 +2505,7 @@
       pendingMapAdvance = null;
       if (startMapTransition(adv.completed, adv.next, adv.skipped)) {
         mapAdvancePhase = true;
-        transitionDuration = 2.1; // 0.35 pop + 1.25 walk + settle
+        transitionDuration = 14; // safety cap; arrival sets the dwell
         transitionTimer = transitionDuration;
         return;
       }
@@ -2513,7 +2513,8 @@
     // No map walk (reduced motion / map already open): the gift scene
     // still gets its moment before the countdown (v59) — previously it
     // was claimed silently and never shown.
-    const chest = pendingChest || gifts.pendingScene;
+    const chest = (pendingChest && claimChest(pendingChest.level)) ||
+      gifts.pendingScene;
     if (chest) {
       pendingChest = null;
       giftDwellPhase = true;
@@ -2568,8 +2569,12 @@
       return;
     }
     buildLevel(level);
-    pendingChest = gameMode === "normal" && !skipped
-      ? claimChest(completedLevel) : null;
+    // v60: chest is claimed when the explorer picks it up on the map,
+    // not here — closing the app mid-celebration leaves it claimable
+    // as a backlog chest instead of silently eating the gift.
+    pendingChest = gameMode === "normal" && !skipped &&
+      completedLevel % 5 === 0 && !chestClaimed(completedLevel)
+      ? { level: completedLevel } : null;
     state = "transition";
     // Celebration is locked to the Victory Chime: music off, chime plays,
     // and the next level cannot start until the sound has ended.
@@ -5560,6 +5565,7 @@ playSfx("power", x);
   let figFloat = 1;              // explorer position in level units
   let figPhase = 0, figDir = 1, figOffsetX = 0;
   let mapWalk = null;            // {from,to,t,dur,delay,onDone}
+  let mapPickup = null;          // {boss,t,dur,claimed,onDone} v60
   let mapShake = null;           // {level,t}
   let mapPopLevel = 0, mapPopAt = 0;
   let mapDrag = null;
@@ -5598,6 +5604,15 @@ playSfx("power", x);
       y: h00 * p0.y + h10 * m0.y + h01 * p1.y + h11 * m1.y
     };
   }
+  // v60: gift chest sits ON the path between boss and next node.
+  function chestFloat(boss) { return boss >= LEVELS.length ? LEVELS.length : boss + 0.5; }
+  function chestPos(boss) {
+    if (boss >= LEVELS.length) {
+      const p = mapNode(LEVELS.length);
+      return { x: p.x + (p.x < mapW / 2 ? 62 : -62), y: p.y - 34 };
+    }
+    return mapPosAt(boss + 0.5);
+  }
   function mapHash(a, b) {
     let h = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263);
     h = Math.imul(h ^ (h >> 13), 1274126177);
@@ -5627,7 +5642,7 @@ playSfx("power", x);
     mapMode = "menu";
     mapRefreshData();
     figFloat = mapUnlocked;
-    mapWalk = null; mapShake = null; mapPopLevel = 0;
+    mapWalk = null; mapPickup = null; mapShake = null; mapPopLevel = 0;
     mapOverlay.classList.remove("hidden");
     mapCloseBtn.classList.remove("hidden");
     mapBanner.classList.add("hidden");
@@ -5641,7 +5656,7 @@ playSfx("power", x);
   function closeMap() {
     if (!mapOpen) return;
     mapOpen = false;
-    mapWalk = null;
+    mapWalk = null; mapPickup = null;
     mapOverlay.classList.add("hidden");
     if (mapMode === "transition" && (state === "transition" || state === "playing")) {
       pauseBtn.classList.remove("hidden");
@@ -5669,9 +5684,19 @@ playSfx("power", x);
     mapResize();
     mapScroll = mapCenterScroll(completed, 0.7);
     mapScrollVel = 0; mapScrollTarget = null;
-    // onDone null: arrival starts a 1.5s dwell on the map (v52) —
-    // finishMapWalk sets the timer, expiry closes into the countdown.
-    mapWalk = { from: completed, to: next, t: 0, dur: 1.25, delay: 0.35, onDone: null };
+    if (pendingChest && pendingChest.level === completed) {
+      // v60: walk to the chest midway, pick it up, then walk on.
+      mapWalk = { from: completed, to: chestFloat(completed), t: 0,
+        dur: 0.75, delay: 0.35,
+        onDone: () => startMapPickup(completed, () => {
+          mapWalk = { from: chestFloat(completed), to: next, t: 0,
+            dur: 0.75, delay: 0, onDone: null };
+        }) };
+    } else {
+      // onDone null: arrival starts a 1.5s dwell on the map (v52) —
+      // finishMapWalk sets the timer, expiry closes into the countdown.
+      mapWalk = { from: completed, to: next, t: 0, dur: 1.25, delay: 0.35, onDone: null };
+    }
     return true;
   }
   function finishMapWalk() {
@@ -5681,20 +5706,50 @@ playSfx("power", x);
     figFloat = arrived;
     mapWalk = null;
     if (done) done();
-    if (mapAdvancePhase && state === "transition") {
-      // Arrived: dwell 1.5s on the map at the next level before the
-      // countdown (v52). Tap skips the dwell.
-      transitionDuration = pendingChest ? 3.1 : 1.5;
+    if (mapAdvancePhase && state === "transition" && !done) {
+      // Arrived at next node: dwell 1.5s before the countdown (v52);
+      // a just-opened gift gets a little longer to be read (v60).
+      transitionDuration = giftSceneShownAt &&
+        performance.now() - giftSceneShownAt < 2600 ? 1.9 : 1.5;
       transitionTimer = transitionDuration;
       mapBanner.innerHTML = `<b>Level ${arrived}</b><span>Get ready…</span>`;
-      if (pendingChest) { showGiftScene(pendingChest, 3000); pendingChest = null; }
       buzz(35);
     }
   }
+  // v60 pickup: crouch, lift the chest overhead with sparkles, gift
+  // scene opens at the lift. Claim happens at the lift — closing the
+  // app before that leaves a claimable backlog chest; after it, the
+  // pendingScene persistence covers re-showing. Reward exactly once.
+  function startMapPickup(boss, onDone) {
+    mapPickup = { boss, t: 0, dur: 1.25, claimed: false, onDone };
+    figFloat = chestFloat(boss);
+    buzz(30);
+  }
+  function claimPickupChest() {
+    if (!mapPickup || mapPickup.claimed) return;
+    mapPickup.claimed = true;
+    const reward = claimChest(mapPickup.boss);
+    if (pendingChest && pendingChest.level === mapPickup.boss) pendingChest = null;
+    mapRefreshData();
+    if (reward) showGiftScene(reward, 3000);
+    else if (gifts.pendingScene) showGiftScene(gifts.pendingScene, 3000);
+  }
+  function finishMapPickup() {
+    if (!mapPickup) return;
+    claimPickupChest(); // tap-skip still opens the gift, never loses it
+    const done = mapPickup.onDone;
+    mapPickup = null;
+    if (done) done();
+  }
   function mapTapLevel(n) {
     if (mapMode !== "menu") {
-      if (mapWalk) finishMapWalk();
-      else if (mapAdvancePhase && state === "transition") transitionTimer = Math.min(transitionTimer, 0.01);
+      if (mapPickup) finishMapPickup();
+      else if (mapWalk) finishMapWalk();
+      else if (mapAdvancePhase && state === "transition") {
+        // Dwell tap skips — unless the gift scene just opened (v60).
+        if (performance.now() - giftSceneShownAt > 1800)
+          transitionTimer = Math.min(transitionTimer, 0.01);
+      }
       return;
     }
     if (n > mapUnlocked) {
@@ -5725,7 +5780,7 @@ playSfx("power", x);
     if (!mapDrag) return;
     const dy = e.clientY - mapDrag.lastY;
     mapDrag.moved += Math.abs(e.clientY - mapDrag.y) + Math.abs(e.clientX - mapDrag.x);
-    if (!mapWalk && mapMode === "menu") {
+    if (!mapWalk && !mapPickup && mapMode === "menu") {
       mapScroll = clamp(mapScroll - dy, 0, Math.max(0, mapTotalH() - mapH));
       // velocity sampled over >=40ms windows so synthetic/instant
       // move bursts can't fling the map
@@ -5744,29 +5799,41 @@ playSfx("power", x);
     const wasTap = mapDrag.moved < 14 && performance.now() - mapDrag.t < 500;
     mapDrag = null;
     if (!wasTap) return;
+    if (mapPickup) { finishMapPickup(); return; }
     if (mapWalk) { finishMapWalk(); return; }
     if (mapMode !== "menu") return;
     const rect = mapCanvas.getBoundingClientRect();
     const px = e.clientX - rect.left, py = e.clientY - rect.top + mapScroll;
-    // Gift chest tap: claim chests for bosses already beaten (v53).
-    // Beaten = stars OR later level unlocked (v59 backlog fix).
-    // Tapping an already-opened 📦 re-shows its prize (no re-grant),
-    // so a player who missed the scene can see what they got.
-    for (let node = 6; node <= LEVELS.length; node += 5) {
-      const bossLevel = node - 1;
-      if (!bossBeaten(bossLevel)) continue;
-      const p = mapNode(node);
-      const cxp = p.x + (p.x < mapW / 2 ? 60 : -60);
-      if (Math.hypot(cxp - px, p.y - py) < 38) {
+    // Gift chest tap (v60): chest sits on the path between boss and
+    // next node. Tapping a claimable one walks the explorer to it,
+    // picks it up, opens the gift, then walks on to the next node.
+    // Tapping an opened 📦 re-shows its prize (no re-grant).
+    if (mapPickup) { finishMapPickup(); return; }
+    for (let bossLevel = 5; bossLevel <= LEVELS.length; bossLevel += 5) {
+      if (!bossBeaten(bossLevel) && !chestClaimed(bossLevel)) continue;
+      const cp = chestPos(bossLevel);
+      if (Math.hypot(cp.x - px, cp.y - py) < 44) {
         mapBanner.classList.add("hidden");
         if (chestClaimed(bossLevel)) {
           const r = chestReward(bossLevel);
           showGiftScene({ level: bossLevel, icon: r.icon,
             text: `Already opened: ${r.text}` }, 2900);
-        } else {
+        } else if (reducedMotion) {
           const reward = claimChest(bossLevel);
           mapRefreshData();
           showGiftScene(reward, 2900);
+        } else {
+          const target = chestFloat(bossLevel);
+          const dist = Math.abs(target - figFloat);
+          const walkOn = () => {
+            const next = Math.min(LEVELS.length, bossLevel + 1);
+            if (Math.abs(next - figFloat) > 0.01)
+              mapWalk = { from: figFloat, to: next, t: 0, dur: 0.6, delay: 0, onDone: null };
+          };
+          if (dist < 0.03) startMapPickup(bossLevel, walkOn);
+          else mapWalk = { from: figFloat, to: target, t: 0,
+            dur: clamp(0.5 + dist * 0.38, 0.7, 2.5), delay: 0,
+            onDone: () => startMapPickup(bossLevel, walkOn) };
         }
         return;
       }
@@ -5783,7 +5850,7 @@ playSfx("power", x);
   mapCanvas.addEventListener("pointerup", mapPointerUp);
   mapCanvas.addEventListener("pointercancel", () => { mapDrag = null; });
   mapCanvas.addEventListener("wheel", (e) => {
-    if (mapMode !== "menu" || mapWalk) return;
+    if (mapMode !== "menu" || mapWalk || mapPickup) return;
     mapScroll = clamp(mapScroll + e.deltaY, 0, Math.max(0, mapTotalH() - mapH));
     mapScrollTarget = null;
   }, { passive: true });
@@ -5802,6 +5869,15 @@ playSfx("power", x);
 
   function updateMap(dt, now) {
     if (mapShake) { mapShake.t += dt; if (mapShake.t > 0.55) mapShake = null; }
+    if (mapPickup) {
+      mapPickup.t += dt / mapPickup.dur;
+      if (mapPickup.t >= 0.42) claimPickupChest(); // lift moment
+      if (mapOpen) {
+        const target = mapCenterScroll(figFloat, 0.55);
+        mapScroll += (target - mapScroll) * Math.min(1, dt * 5);
+      }
+      if (mapPickup && mapPickup.t >= 1) finishMapPickup();
+    }
     if (mapWalk) {
       if (mapWalk.delay > 0) {
         mapWalk.delay -= dt;
@@ -5832,9 +5908,9 @@ playSfx("power", x);
     }
     // idle: stand beside the node, facing it; walking: on the path
     const nodeP = mapNode(clamp(Math.round(figFloat), 1, LEVELS.length));
-    const idleOffset = mapWalk ? 0 : (nodeP.x < mapW / 2 ? 46 : -46);
+    const idleOffset = (mapWalk || mapPickup) ? 0 : (nodeP.x < mapW / 2 ? 46 : -46);
     figOffsetX += (idleOffset - figOffsetX) * Math.min(1, dt * 7);
-    if (!mapWalk) figDir = figOffsetX > 4 ? -1 : figOffsetX < -4 ? 1 : figDir;
+    if (!mapWalk && !mapPickup) figDir = figOffsetX > 4 ? -1 : figOffsetX < -4 ? 1 : figDir;
     const centerLevel = clamp(Math.round(LEVELS.length - (mapScroll + mapH / 2 - MAP_TOP) / MAP_DY), 1, LEVELS.length);
     const duskTarget = Math.floor((centerLevel - 1) / 25) === 4 ? 1 : 0;
     mapDusk += (duskTarget - mapDusk) * Math.min(1, dt * 2.5);
@@ -6079,6 +6155,9 @@ playSfx("power", x);
   // arms/legs, body bob and lean; idle bounce + blink.
   function drawExplorer(c, x, y, time) {
     const walking = !!mapWalk && mapWalk.delay <= 0;
+    const pickT = mapPickup ? clamp(mapPickup.t, 0, 1) : 0;
+    const crouch = mapPickup ? Math.sin(Math.min(1, pickT / 0.42) * Math.PI) : 0;
+    const lift = mapPickup ? clamp((pickT - 0.42) / 0.3, 0, 1) : 0;
     const bob = reducedMotion ? 0 : walking ? Math.abs(Math.sin(figPhase)) * 3.2 : Math.sin(time * 2.4) * 1.6;
     const swing = walking && !reducedMotion ? Math.sin(figPhase) : 0;
     const blink = (time % 3.4) > 3.26;
@@ -6087,8 +6166,8 @@ playSfx("power", x);
     c.fillStyle = "rgba(30,60,30,.30)";
     c.beginPath(); c.ellipse(0, 3, 17, 5, 0, 0, 7); c.fill();
     c.scale(figDir * 1.12, 1.12);
-    c.translate(0, -bob);
-    c.rotate(walking ? 0.07 : Math.sin(time * 2.4) * 0.02);
+    c.translate(0, -bob + crouch * 8);
+    c.rotate(walking ? 0.07 : crouch * 0.16 + Math.sin(time * 2.4) * 0.02);
     // backpack (behind)
     c.fillStyle = "#c96f3b";
     c.beginPath(); c.roundRect(-19, -44, 13, 24, 5); c.fill();
@@ -6113,9 +6192,14 @@ playSfx("power", x);
     c.fillStyle = "#f7e3b0"; c.fillRect(-3, -52, 7, 24);       // shirt V
     c.fillStyle = "#8a5a33"; c.fillRect(-12, -31, 24, 4.5);    // belt
     c.fillStyle = "#ffd23f"; c.fillRect(-3, -31, 6, 4.5);
-    // arms (swing opposite to legs)
+    // arms (swing opposite to legs; reach down then overhead in pickup)
     [[-1, -swing], [1, swing]].forEach(([side, sw]) => {
-      const shX = side * 11, handX = side * 13 + sw * 9, handY = -27 - Math.abs(sw) * 3;
+      const shX = side * 11;
+      let handX = side * 13 + sw * 9, handY = -27 - Math.abs(sw) * 3;
+      if (mapPickup) {
+        handX = side * (13 - lift * 4);
+        handY = -27 + crouch * 14 - lift * 62;
+      }
       c.strokeStyle = "#4c8a3e"; c.lineWidth = 7.5; c.lineCap = "round";
       c.beginPath(); c.moveTo(shX, -48); c.lineTo((shX + handX) / 2 + side * 2, -38); c.stroke();
       c.strokeStyle = "#f2c184"; c.lineWidth = 6;
@@ -6150,6 +6234,20 @@ playSfx("power", x);
     c.fillStyle = "#8a5a33"; c.fillRect(-11.5, -74, 23, 4.5);
     c.fillStyle = "#37b85c";
     c.beginPath(); c.ellipse(-13, -76, 6, 2.6, -0.7, 0, 7); c.fill(); // leaf in hat
+    if (mapPickup && lift > 0) {
+      // chest held overhead, sparkles bursting (v60)
+      const cy = -58 - lift * 40 + Math.sin(time * 6) * 1.5;
+      c.font = "34px system-ui"; c.textAlign = "center"; c.textBaseline = "middle";
+      c.fillText("🎁", 0, cy);
+      c.font = "15px system-ui";
+      for (let i = 0; i < 6; i++) {
+        const a = i / 6 * Math.PI * 2 + time * 2.4;
+        const rr = 24 + Math.sin(time * 5 + i * 1.7) * 6;
+        c.globalAlpha = 0.55 + 0.45 * Math.sin(time * 7 + i * 2.3);
+        c.fillText("✨", Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.7);
+      }
+      c.globalAlpha = 1;
+    }
     c.restore();
   }
 
@@ -6233,30 +6331,6 @@ playSfx("power", x);
       c.lineTo(x + r * 0.78 + 6 * pop, y + r * 0.55 - 5 * pop);
       c.stroke();
     }
-    if ((n > 1 && (n - 1) % 5 === 0) || n === LEVELS.length) {
-      // Gift chest sits AFTER the boss level — beside levels
-      // 6, 11, 16… (v55) — since it opens only once the boss
-      // (5, 10, 15…) is beaten. Pulsing 🎁 until claimed.
-      const bossLevel = n === LEVELS.length ? n : n - 1;
-      const cxp = x + (x < mapW / 2 ? 60 : -60);
-      const claimed = chestClaimed(bossLevel);
-      const claimable = !claimed && (!!mapStars[bossLevel] || mapUnlocked > bossLevel);
-      c.save();
-      if (claimable && !reducedMotion) {
-        const pulse = 0.5 + 0.5 * Math.sin(time * 4.5);
-        const glow = c.createRadialGradient(cxp, y, 4, cxp, y, 34 + pulse * 10);
-        glow.addColorStop(0, `rgba(255,214,64,${0.55 + pulse * 0.3})`);
-        glow.addColorStop(1, "rgba(255,214,64,0)");
-        c.fillStyle = glow;
-        c.beginPath(); c.arc(cxp, y, 46, 0, 7); c.fill();
-      }
-      c.globalAlpha = claimed ? 0.35 : claimable ? 1 : 0.55;
-      c.font = `${bossLevel % 25 === 0 ? 40 : 33}px system-ui`;
-      c.textAlign = "center"; c.textBaseline = "middle";
-      const bob = claimable && !reducedMotion ? Math.sin(time * 4.5) * 3 : 0;
-      c.fillText(claimed ? "📦" : "🎁", cxp, y + bob);
-      c.restore();
-    }
     if (locked) mapPadlock(c, x + r * 0.72, y + r * 0.5, 1.05);
     if (current) {
       const bounce = reducedMotion ? 0 : Math.sin(time * 3.6) * 3;
@@ -6272,6 +6346,38 @@ playSfx("power", x);
       c.fillStyle = "#b87700";
       c.fillText("NEXT", x, by + 0.5);
     }
+  }
+
+  // v60: gift chest ON the path between boss node and next node.
+  function drawMapChest(c, bossLevel, time) {
+    if (mapPickup && mapPickup.boss === bossLevel && mapPickup.t >= 0.42) return; // held overhead
+    const cp = chestPos(bossLevel);
+    const y = cp.y - mapScroll;
+    if (y < -70 || y > mapH + 70) return;
+    const claimed = chestClaimed(bossLevel);
+    const claimable = !claimed && (!!mapStars[bossLevel] || mapUnlocked > bossLevel);
+    c.save();
+    // stone plinth so it sits on the path
+    c.fillStyle = "rgba(40,80,40,.35)";
+    c.beginPath(); c.ellipse(cp.x, y + 17, 25, 8, 0, 0, 7); c.fill();
+    c.fillStyle = "#cbb083";
+    c.beginPath(); c.ellipse(cp.x, y + 14, 23, 7.5, 0, 0, 7); c.fill();
+    if (claimable && !reducedMotion) {
+      const pulse = 0.5 + 0.5 * Math.sin(time * 4.5);
+      const glow = c.createRadialGradient(cp.x, y, 4, cp.x, y, 36 + pulse * 11);
+      glow.addColorStop(0, `rgba(255,214,64,${0.55 + pulse * 0.3})`);
+      glow.addColorStop(1, "rgba(255,214,64,0)");
+      c.fillStyle = glow;
+      c.beginPath(); c.arc(cp.x, y, 48, 0, 7); c.fill();
+    }
+    c.globalAlpha = claimed ? 0.4 : claimable ? 1 : 0.6;
+    c.font = `${bossLevel % 25 === 0 ? 42 : 35}px system-ui`;
+    c.textAlign = "center"; c.textBaseline = "middle";
+    const bob = claimable && !reducedMotion ? Math.sin(time * 4.5) * 3 : 0;
+    const crouchDip = (mapPickup && mapPickup.boss === bossLevel)
+      ? Math.sin(Math.min(1, mapPickup.t / 0.42) * Math.PI) * 3 : 0;
+    c.fillText(claimed ? "📦" : "🎁", cp.x, y + bob + crouchDip);
+    c.restore();
   }
 
   function drawMap(time) {
@@ -6450,11 +6556,21 @@ playSfx("power", x);
       const flip = p.x > mapW / 2;
       mapSignpost(c, clamp(p.x + (flip ? -52 : 52), 58, mapW - 58), p.y - mapScroll + 26, WORLDS[wi], flip);
     }
-    // nodes
+    // nodes, then chests on the path between boss and next node (v60)
     for (let n = botLevel; n <= topLevel; n++) drawMapNode(c, n, time);
+    for (let b = 5; b <= LEVELS.length; b += 5) {
+      if (b >= botLevel - 1 && b <= topLevel + 1) drawMapChest(c, b, time);
+    }
     // explorer
     const figP = mapPosAt(figFloat);
     drawExplorer(c, figP.x + figOffsetX, figP.y - mapScroll + 16, time);
+    if (mapPickup && mapPickup.t < 0.42) {
+      // chest in front of his feet while he crouches to grab it (v60)
+      c.save();
+      c.font = "35px system-ui"; c.textAlign = "center"; c.textBaseline = "middle";
+      c.fillText("🎁", figP.x + figOffsetX, figP.y - mapScroll + 8);
+      c.restore();
+    }
     // dusk tint + fireflies (Firefly Hollow; faint elsewhere)
     if (mapDusk > 0.02) {
       c.fillStyle = `rgba(18,28,74,${mapDusk * 0.34})`;
@@ -6623,7 +6739,7 @@ playSfx("power", x);
         { label: "🔗 Share name level", onClick: async () => {
             const name = cleanNameLevel(document.getElementById("nameLevelInput").value);
             if (name.length < 2) { showToast("Type at least 2 letters (A–Z)"); return; }
-            const url = `${location.origin}${location.pathname}?v=59#name=${name}`;
+            const url = `${location.origin}${location.pathname}?v=60#name=${name}`;
             await shareText("Brick Jungle", `🔤 I made you a Brick Jungle level spelling ${name}! Clear your own name:`, url);
           } }
       ]);
@@ -6695,7 +6811,7 @@ playSfx("power", x);
   });
   refreshResumeUI();
   if (pauseScoresBtn) pauseScoresBtn.addEventListener("click", () => openScores(boardForMode(gameMode), "weekly"));
-  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=59"; });
+  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=60"; });
   if (playerNameInput) {
     playerNameInput.value = playerName(); // generated name shown, editable
     playerNameInput.addEventListener("change", () => setPlayerName(playerNameInput.value));

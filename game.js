@@ -484,6 +484,7 @@
   // during the celebration; mapAdvancePhase marks the walk phase.
   let pendingMapAdvance = null;
   let mapAdvancePhase = false;
+  let giftDwellPhase = false; // gift scene dwell when no map walk (v59)
   // v49: celebration waits for the Continue button (no countdown there);
   // the 3-2-1 countdown moved to when the next level appears.
   let countdownPhase = false;
@@ -1585,6 +1586,7 @@
     countdownPhase = false;
     pendingMapAdvance = null;
     mapAdvancePhase = false;
+    giftDwellPhase = false;
     if (celebrationContinueBtn) celebrationContinueBtn.classList.add("hidden");
     ensureVictoryEl(); // preload so its duration is known at level end
     level = startLevel || 1;
@@ -1670,7 +1672,7 @@
 
   // Back to the main menu from anywhere (v37): pause menu in every mode,
   // both end screens, and the continue offer. The start screen DOM is
-  // replaced by the end screens, so returning is a clean reload to ?v=58
+  // replaced by the end screens, so returning is a clean reload to ?v=59
   // (fresh timers/effects/music, exactly like a fresh load) — but the
   // run's fate is settled first:
   //  - Blitz / Ranked / Challenge mid-run: run discarded, autosave
@@ -1717,7 +1719,7 @@
     adOverlay.classList.add("hidden");
     panel.classList.add("hidden");
     pauseBtn.classList.add("hidden");
-    location.href = location.pathname + "?v=58";
+    location.href = location.pathname + "?v=59";
   }
 
 
@@ -2002,7 +2004,7 @@
       seed: String(seed >>> 0),
       kind: kind === "blitz" ? "blitz" : "level"
     });
-    return `${location.origin}${location.pathname}?v=58#${params.toString()}`;
+    return `${location.origin}${location.pathname}?v=59#${params.toString()}`;
   }
   function parseChallenge(hash) {
     try {
@@ -2366,37 +2368,51 @@
     try {
       const g = JSON.parse(localStorage.getItem("brick-jungle-gifts")) || {};
       return { claimed: g.claimed || [], shield: g.shield || 0,
-        tokens: g.tokens || 0, pendingPower: g.pendingPower || null };
-    } catch (e) { return { claimed: [], shield: 0, tokens: 0, pendingPower: null }; }
+        tokens: g.tokens || 0, pendingPower: g.pendingPower || null,
+        // v59: a claimed chest whose gift scene hasn't been seen yet.
+        // Persisted so reduced-motion / tap-skip / closing the app can
+        // never silently eat the gift — it re-shows until seen.
+        pendingScene: g.pendingScene || null };
+    } catch (e) { return { claimed: [], shield: 0, tokens: 0, pendingPower: null, pendingScene: null }; }
   })();
   let pendingChest = null;
   function saveGifts() {
     try { localStorage.setItem("brick-jungle-gifts", JSON.stringify(gifts)); } catch (e) { /* ignore */ }
   }
   function chestClaimed(n) { return gifts.claimed.includes(n); }
+  // Deterministic reward for a boss level; apply() grants it (once).
+  function chestReward(n) {
+    if (n === 200) return { icon: "🐵🏆",
+      text: "Monkey Trophy — Champion of the Jungle! ❤️ +1 · 🛡️ Shield · ⭐ +5,000",
+      apply() { lives += 1; gifts.shield += 1; score += 5000; } };
+    if (n % 25 === 0) return { icon: "👑", text: "❤️ +1 Life · 🛡️ Shield · ⭐ +1,500",
+      apply() { lives += 1; gifts.shield += 1; score += 1500; } };
+    const roll = ((Math.imul(n, 2654435761) >>> 8) % 100) / 100;
+    if (roll < 0.24) return { icon: "❤️", text: "+1 Extra Life", apply() { lives += 1; } };
+    if (roll < 0.46) return { icon: "🛡️", text: "Shield — saves one fall", apply() { gifts.shield += 1; } };
+    if (roll < 0.66) {
+      const letter = ["S", "W", "G"][n / 5 % 3];
+      return { icon: letter === "S" ? "🔫" : letter === "W" ? "↔️" : "🧲",
+        text: `Start next level with ${POWERS[letter].name}`,
+        apply() { gifts.pendingPower = letter; } };
+    }
+    if (roll < 0.84) return { icon: "🎟️", text: "Free Continue token", apply() { gifts.tokens += 1; } };
+    return { icon: "⭐", text: "+1,000 points", apply() { score += 1000; } };
+  }
   function claimChest(n) {
     if (n % 5 !== 0 || chestClaimed(n)) return null;
     gifts.claimed.push(n);
-    let icon, text;
-    if (n === 200) { // the final prize: monkey trophy (v57)
-      lives += 1; gifts.shield += 1; score += 5000;
-      icon = "🐵🏆"; text = "Monkey Trophy — Champion of the Jungle! ❤️ +1 · 🛡️ Shield · ⭐ +5,000";
-    } else if (n % 25 === 0) { // world-gate big chest
-      lives += 1; gifts.shield += 1; score += 1500;
-      icon = "👑"; text = "❤️ +1 Life · 🛡️ Shield · ⭐ +1,500";
-    } else {
-      const roll = ((Math.imul(n, 2654435761) >>> 8) % 100) / 100;
-      if (roll < 0.24) { lives += 1; icon = "❤️"; text = "+1 Extra Life"; }
-      else if (roll < 0.46) { gifts.shield += 1; icon = "🛡️"; text = "Shield — saves one fall"; }
-      else if (roll < 0.66) {
-        gifts.pendingPower = ["S", "W", "G"][n / 5 % 3];
-        icon = gifts.pendingPower === "S" ? "🔫" : gifts.pendingPower === "W" ? "↔️" : "🧲";
-        text = `Start next level with ${POWERS[gifts.pendingPower].name}`;
-      } else if (roll < 0.84) { gifts.tokens += 1; icon = "🎟️"; text = "Free Continue token"; }
-      else { score += 1000; icon = "⭐"; text = "+1,000 points"; }
-    }
+    const reward = chestReward(n);
+    reward.apply(); // granted exactly once, here
+    const chest = { level: n, icon: reward.icon, text: reward.text };
+    gifts.pendingScene = chest; // until the scene is actually seen
     saveGifts();
-    return { icon, text };
+    return chest;
+  }
+  // Boss beaten = stars recorded OR a later level unlocked (players who
+  // beat the boss before gifts/stars existed still get their chest).
+  function bossBeaten(n) {
+    return !!starsMap()[n] || unlockedLevel() > n;
   }
   const giftSceneEl = document.getElementById("giftScene");
   const giftPrizeEl = document.getElementById("giftPrize");
@@ -2419,8 +2435,16 @@
     [523.25, 659.25, 783.99].forEach((f) =>
       tone(f, t0 + 1.32, 1.1, "triangle", 0.06, null, { reverb: 0.5 }));
   }
+  let giftSceneShownAt = 0;
   function showGiftScene(chest, ms) {
     if (!chest || !giftSceneEl) return;
+    giftSceneShownAt = performance.now();
+    // Seen at last: clear the persisted pending scene (reward was
+    // already granted at claim time, so re-showing never double-grants).
+    if (gifts.pendingScene && gifts.pendingScene.level === chest.level) {
+      gifts.pendingScene = null;
+      saveGifts();
+    }
     giftPrizeEl.textContent = chest.icon;
     giftTextEl.textContent = chest.text;
     giftBoxEl.textContent = "🎁";
@@ -2439,7 +2463,11 @@
     clearTimeout(giftSceneTimer);
     if (giftSceneEl) giftSceneEl.classList.add("hidden");
   }
-  if (giftSceneEl) giftSceneEl.addEventListener("click", hideGiftScene);
+  // Ignore taps in the first 900ms: a double-tap to skip the map walk
+  // must not instantly dismiss the gift before it's even read.
+  if (giftSceneEl) giftSceneEl.addEventListener("click", () => {
+    if (performance.now() - giftSceneShownAt > 900) hideGiftScene();
+  });
 
   function applyPendingPower() {
     if (!gifts.pendingPower || !POWERS[gifts.pendingPower]) return;
@@ -2481,6 +2509,20 @@
         transitionTimer = transitionDuration;
         return;
       }
+    }
+    // No map walk (reduced motion / map already open): the gift scene
+    // still gets its moment before the countdown (v59) — previously it
+    // was claimed silently and never shown.
+    const chest = pendingChest || gifts.pendingScene;
+    if (chest) {
+      pendingChest = null;
+      giftDwellPhase = true;
+      transitionDuration = 3.1;
+      transitionTimer = transitionDuration;
+      transitionLabel = `Level ${level}`;
+      transitionSubLabel = "🎁 Gift opened!";
+      showGiftScene(chest, 3000);
+      return;
     }
     startNextLevelCountdown();
   }
@@ -3431,6 +3473,11 @@ playSfx("power", x);
         return;
       }
       if (transitionTimer <= 0) {
+        if (giftDwellPhase) {
+          giftDwellPhase = false;
+          startNextLevelCountdown();
+          return;
+        }
         if (mapAdvancePhase) {
           // Map walk done: next level appears with the 3-2-1 countdown.
           if (mapOpen && mapMode === "transition") closeMap();
@@ -5588,6 +5635,8 @@ playSfx("power", x);
     mapResize();
     mapScroll = mapCenterScroll(figFloat);
     mapScrollVel = 0; mapScrollTarget = null;
+    // Unseen gift from an interrupted celebration: show it here (v59).
+    if (gifts.pendingScene) showGiftScene(gifts.pendingScene, 3000);
   }
   function closeMap() {
     if (!mapOpen) return;
@@ -5700,16 +5749,25 @@ playSfx("power", x);
     const rect = mapCanvas.getBoundingClientRect();
     const px = e.clientX - rect.left, py = e.clientY - rect.top + mapScroll;
     // Gift chest tap: claim chests for bosses already beaten (v53).
+    // Beaten = stars OR later level unlocked (v59 backlog fix).
+    // Tapping an already-opened 📦 re-shows its prize (no re-grant),
+    // so a player who missed the scene can see what they got.
     for (let node = 6; node <= LEVELS.length; node += 5) {
       const bossLevel = node - 1;
-      if (chestClaimed(bossLevel) || !mapStars[bossLevel]) continue;
+      if (!bossBeaten(bossLevel)) continue;
       const p = mapNode(node);
       const cxp = p.x + (p.x < mapW / 2 ? 60 : -60);
       if (Math.hypot(cxp - px, p.y - py) < 38) {
-        const reward = claimChest(bossLevel);
         mapBanner.classList.add("hidden");
-        mapRefreshData();
-        showGiftScene(reward, 2900);
+        if (chestClaimed(bossLevel)) {
+          const r = chestReward(bossLevel);
+          showGiftScene({ level: bossLevel, icon: r.icon,
+            text: `Already opened: ${r.text}` }, 2900);
+        } else {
+          const reward = claimChest(bossLevel);
+          mapRefreshData();
+          showGiftScene(reward, 2900);
+        }
         return;
       }
     }
@@ -6182,7 +6240,7 @@ playSfx("power", x);
       const bossLevel = n === LEVELS.length ? n : n - 1;
       const cxp = x + (x < mapW / 2 ? 60 : -60);
       const claimed = chestClaimed(bossLevel);
-      const claimable = !claimed && !!mapStars[bossLevel];
+      const claimable = !claimed && (!!mapStars[bossLevel] || mapUnlocked > bossLevel);
       c.save();
       if (claimable && !reducedMotion) {
         const pulse = 0.5 + 0.5 * Math.sin(time * 4.5);
@@ -6565,7 +6623,7 @@ playSfx("power", x);
         { label: "🔗 Share name level", onClick: async () => {
             const name = cleanNameLevel(document.getElementById("nameLevelInput").value);
             if (name.length < 2) { showToast("Type at least 2 letters (A–Z)"); return; }
-            const url = `${location.origin}${location.pathname}?v=58#name=${name}`;
+            const url = `${location.origin}${location.pathname}?v=59#name=${name}`;
             await shareText("Brick Jungle", `🔤 I made you a Brick Jungle level spelling ${name}! Clear your own name:`, url);
           } }
       ]);
@@ -6637,7 +6695,7 @@ playSfx("power", x);
   });
   refreshResumeUI();
   if (pauseScoresBtn) pauseScoresBtn.addEventListener("click", () => openScores(boardForMode(gameMode), "weekly"));
-  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=58"; });
+  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=59"; });
   if (playerNameInput) {
     playerNameInput.value = playerName(); // generated name shown, editable
     playerNameInput.addEventListener("change", () => setPlayerName(playerNameInput.value));
@@ -6737,6 +6795,12 @@ playSfx("power", x);
   checkAchievements(); // baseline: no toast spam for old unlocks
   refreshMissionsSub();
   recordVisit();
+  // v59: a gift claimed but never seen (app closed mid-celebration,
+  // reduced motion, tap-skip) re-shows on launch until seen. Reward
+  // was granted once at claim time; this only displays it.
+  if (gifts.pendingScene) {
+    setTimeout(() => { if (gifts.pendingScene) showGiftScene(gifts.pendingScene, 3200); }, 700);
+  }
   // Pure-function hooks for automated tests (no gameplay effect).
   window.__LB_TEST__ = {
     weekKey, jerusalemDate, generateRandomName, sanitizeName, playerName,
@@ -6805,6 +6869,10 @@ playSfx("power", x);
     openMap: () => openMap(),
     mapTap: (n) => mapTapLevel(n),
     completeLevel: () => nextLevel(false),
+    giftState: () => ({ claimed: [...gifts.claimed], shield: gifts.shield,
+      tokens: gifts.tokens, pendingPower: gifts.pendingPower,
+      pendingScene: gifts.pendingScene,
+      sceneVisible: !!(giftSceneEl && !giftSceneEl.classList.contains("hidden")) }),
     mapState: () => ({ open: mapOpen, mode: mapMode, fig: figFloat, scroll: mapScroll,
       walking: !!mapWalk, unlocked: mapUnlocked,
       nodeScreen: (n) => { const p = mapNode(n); return { x: p.x, y: p.y - mapScroll }; } }),

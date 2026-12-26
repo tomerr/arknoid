@@ -4,6 +4,7 @@
   const ctx = canvas.getContext("2d");
   const overlay = document.getElementById("overlay");
   const startBtn = document.getElementById("startBtn");
+  const startBtnPlayHTML = startBtn ? startBtn.innerHTML : ""; // v95 Play/Restart swap
   const gameWrap = document.getElementById("gameWrap");
   const pauseBtn = document.getElementById("pauseBtn");
   const celebrationContinueBtn = document.getElementById("celebrationContinueBtn");
@@ -1870,7 +1871,7 @@
     adOverlay.classList.add("hidden");
     panel.classList.add("hidden");
     pauseBtn.classList.add("hidden");
-    location.href = location.pathname + "?v=94";
+    location.href = location.pathname + "?v=95";
   }
 
 
@@ -2224,7 +2225,7 @@
       seed: String(seed >>> 0),
       kind: kind === "blitz" ? "blitz" : "level"
     });
-    return `${location.origin}${location.pathname}?v=94#${params.toString()}`;
+    return `${location.origin}${location.pathname}?v=95#${params.toString()}`;
   }
   function parseChallenge(hash) {
     try {
@@ -2459,7 +2460,15 @@
     const show = !!save;
     resumeSavedBtn.classList.toggle("hidden", !show);
     if (discardSavedBtn) discardSavedBtn.classList.toggle("hidden", !show);
-    if (startBtn) startBtn.classList.toggle("has-save", show);
+    if (startBtn) {
+      startBtn.classList.toggle("has-save", show);
+      // v95: mid-game the second button is RESTART (muted), not Play;
+      // Resume becomes the green primary with the joystick icon.
+      if (!overlay.classList.contains("link-intro")) {
+        if (show) startBtn.innerHTML = "↻ Restart";
+        else if (startBtnPlayHTML) startBtn.innerHTML = startBtnPlayHTML;
+      }
+    }
     if (show) {
       const when = new Date(save.savedAt);
       const whenText = isNaN(when) ? "" : ` • Saved ${when.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} at ${when.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false })}`;
@@ -2468,7 +2477,8 @@
         ? `▶ Resume Blitz (${Math.ceil(save.blitzTime || 0)}s left)`
         : `▶ Resume ${modeLabel ? modeLabel + " " : ""}Level ${save.level}`;
       const resumeSub = `Score: ${(save.score || 0).toLocaleString("en-US")}${save.mode === "blitz" ? ` • Field ${(save.blitzFields || 0) + 1}` : ` • ${Math.max(0, save.lives || 0)} Hearts Left`}${whenText}`;
-      resumeSavedBtn.innerHTML = `${escapeHTML(resumeTitle)}<small>${escapeHTML(resumeSub)}</small>`;
+      const joystick = `<span class="play-icon" aria-hidden="true"><svg viewBox="0 0 64 44"><defs><linearGradient id="gp2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a3"/><stop offset=".55" stop-color="#f5c542"/><stop offset="1" stop-color="#c9930a"/></linearGradient></defs><path d="M18 6h28a14 14 0 0 1 13 17l-2.2 8.6A8 8 0 0 1 44.6 36L38 29H26l-6.6 7A8 8 0 0 1 7.2 31.6L5 23A14 14 0 0 1 18 6Z" fill="url(#gp2)" stroke="#8a5f04" stroke-width="2"/><path d="M17 15v12M11 21h12" stroke="#7a4d03" stroke-width="4.4" stroke-linecap="round"/><circle cx="44" cy="17" r="3.1" fill="#7a4d03"/><circle cx="51" cy="23" r="3.1" fill="#7a4d03"/><circle cx="37" cy="23" r="2.5" fill="#a86e06"/></svg></span>`;
+      resumeSavedBtn.innerHTML = `<span class="resume-main">${joystick}<span>${escapeHTML(resumeTitle.replace(/^▶ /, ""))}</span></span><small>${escapeHTML(resumeSub)}</small>`;
     }
   }
   function resumeSavedGame() {
@@ -8259,7 +8269,7 @@
         { label: "🔗 Share name level", onClick: async () => {
             const name = cleanNameLevel(document.getElementById("nameLevelInput").value);
             if (name.length < 2) { showToast("Type at least 2 letters (A–Z)"); return; }
-            const url = `${location.origin}${location.pathname}?v=94#name=${name}`;
+            const url = `${location.origin}${location.pathname}?v=95#name=${name}`;
             await shareText("Brick Jungle", `🔤 I made you a Brick Jungle level spelling ${name}! Clear your own name:`, url);
           } }
       ]);
@@ -8355,7 +8365,7 @@
   });
   refreshResumeUI();
   if (pauseMapBtn) pauseMapBtn.addEventListener("click", () => { if (state === "paused") openMap("pause"); }); // v73
-  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=94"; });
+  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=95"; });
   if (playerNameInput) {
     playerNameInput.value = playerName(); // generated name shown, editable
     playerNameInput.addEventListener("change", () => setPlayerName(playerNameInput.value));
@@ -8428,7 +8438,13 @@
     if (playerNameInput && playerNameInput.value.trim() && sanitizeName(playerNameInput.value) !== playerName()) {
       setPlayerName(playerNameInput.value);
     }
-    if (!incomingChallenge && !incomingName && (gameMode !== "custom" || !customPattern)) openPlayMenu();
+    if (incomingChallenge || incomingName || (gameMode === "custom" && customPattern)) return;
+    // v95: with a saved game this button reads RESTART — fresh Classic
+    // run through the v64 warning (other modes stay in the hamburger
+    // Play menu). No save: Play opens the Play menu as before.
+    if (startBtn.classList.contains("has-save")) {
+      warnBeforeFreshClassicRun(0, () => startGame());
+    } else openPlayMenu();
   });
   // v69: stone hamburger in the temple top bar opens the same Play menu.
   if (menuBtn) menuBtn.addEventListener("click", () => {

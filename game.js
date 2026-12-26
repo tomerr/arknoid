@@ -1871,7 +1871,7 @@
     adOverlay.classList.add("hidden");
     panel.classList.add("hidden");
     pauseBtn.classList.add("hidden");
-    location.href = location.pathname + "?v=97";
+    location.href = location.pathname + "?v=98";
   }
 
 
@@ -2225,7 +2225,7 @@
       seed: String(seed >>> 0),
       kind: kind === "blitz" ? "blitz" : "level"
     });
-    return `${location.origin}${location.pathname}?v=97#${params.toString()}`;
+    return `${location.origin}${location.pathname}?v=98#${params.toString()}`;
   }
   function parseChallenge(hash) {
     try {
@@ -3584,7 +3584,7 @@
   });
   function offerContinue() {
     // v87: the game-over WHEEL is a single option per game. Once it
-    // has been spun, later offers show Watch-ad only (ad = +1 heart,
+    // has been spun, later offers show Watch-ad only (ad = another round at ❤️0, no heart,
     // repeatable — Tomer: "Leave the option for ads to get more
     // life"). Token auto-use below keeps its existing behavior and
     // runs first; No thanks still ends + resets.
@@ -3627,7 +3627,7 @@
     spinBtn.textContent = continueWheelUsed ? "🎡 WHEEL USED" : "SPIN!";
     const wheelSub = document.getElementById("continueWheelSub");
     if (wheelSub) wheelSub.textContent = continueWheelUsed
-      ? "WHEEL USED — WATCH AD FOR +1 LIFE!" : "ONE SPIN — 5,000 POINTS ENDS THE GAME!";
+      ? "WHEEL USED — WATCH AD FOR ONE MORE ROUND!" : "ONE SPIN — 5,000 POINTS ENDS THE GAME!";
     // v96: wheel used up => the ad IS the continue chance. Make it
     // the big primary action (CSS .wheel-used), always enabled and
     // visible — never hidden/disabled on a game-over offer.
@@ -3635,7 +3635,7 @@
     adBtn.disabled = false;
     adBtn.classList.remove("hidden");
     adBtn.textContent = continueWheelUsed
-      ? "📺 WATCH AD +1 LIFE ❤️" : "📺 Watch ad +1 life";
+      ? "📺 WATCH AD — CONTINUE" : "📺 Watch ad — continue";
     refreshWheelBars();
     drawWheel();
     continueMenu.classList.remove("hidden");
@@ -3787,7 +3787,7 @@
       if (t < 1) { requestAnimationFrame(tick); return; }
       setTimeout(() => {
         adOverlay.classList.add("hidden");
-        grantContinue(1, 0, "❤️ Continue! +1 LIFE");
+        grantContinue(0, 0, "📺 Continue! One more round — ❤️×0, no hearts");
       }, 450);
     }
     requestAnimationFrame(tick);
@@ -6798,7 +6798,7 @@
           17+ <b>x5</b> — any paddle touch resets the streak.</p></section>
         <section><h3>🏆 Modes</h3>
           <ul>
-            <li><b>Classic</b> — 200 levels across 8 jungle worlds, boss every 5, continues allowed: one game-over wheel spin per game, or watch an ad for <b>+1 life</b> (repeatable).</li>
+            <li><b>Classic</b> — 200 levels across 8 jungle worlds, boss every 5, continues allowed: one game-over wheel spin per game, or watch an ad for <b>one more round at ❤️0</b> (no heart granted, repeatable).</li>
             <li><b>Ranked</b> — same letter drops for everyone this week, no continues. Fair fight!</li>
             <li><b>Blitz 60s</b> — endless brick fields against the clock; losing the ball costs 3s.</li>
             <li><b>Daily</b> — today's seeded level, same for everyone.</li>
@@ -8276,7 +8276,7 @@
         { label: "🔗 Share name level", onClick: async () => {
             const name = cleanNameLevel(document.getElementById("nameLevelInput").value);
             if (name.length < 2) { showToast("Type at least 2 letters (A–Z)"); return; }
-            const url = `${location.origin}${location.pathname}?v=97#name=${name}`;
+            const url = `${location.origin}${location.pathname}?v=98#name=${name}`;
             await shareText("Brick Jungle", `🔤 I made you a Brick Jungle level spelling ${name}! Clear your own name:`, url);
           } }
       ]);
@@ -8372,7 +8372,7 @@
   });
   refreshResumeUI();
   if (pauseMapBtn) pauseMapBtn.addEventListener("click", () => { if (state === "paused") openMap("pause"); }); // v73
-  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=97"; });
+  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=98"; });
   if (playerNameInput) {
     playerNameInput.value = playerName(); // generated name shown, editable
     playerNameInput.addEventListener("change", () => setPlayerName(playerNameInput.value));

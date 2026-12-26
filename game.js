@@ -2483,6 +2483,24 @@
     // v78: continuePending saves are filtered out by savedGame() —
     // a dead run can never be resumed.
     pauseBtn.classList.remove("hidden");
+    // v90: a banked gift Skip token must fire when the player
+    // reaches the next level even if the app was closed between
+    // levels (pending gift/wheel on launch -> Resume). Only skip
+    // an untouched level — a half-played level is never skipped
+    // out from under the player; the token waits for the next one.
+    const untouched = bricks.every((b) => b.alive || isFixture(b)) &&
+      (!boss || boss.hp >= boss.maxHp);
+    if (gameMode === "normal" && gifts.skipTokens > 0 &&
+        level % 5 !== 0 && level <= LEVELS.length && untouched) {
+      gifts.skipTokens -= 1;
+      saveGifts();
+      refreshInventory();
+      showMessage(`🧭 Skip Level token — skipping Level ${level}!`, 2.2);
+      buzz([50, 50, 120]);
+      nextLevel(true);
+      saveGame();
+      return;
+    }
     state = "transition";
     celebrating = false;
     transitionDuration = 1.6;
@@ -2878,6 +2896,12 @@
     clearReverseFx();
     clearFast(); // Fast never carries either (chime timing stays normal)
     const completedLevel = level;
+    if (skipped && gameMode === "normal") {
+      // v90: skipping unlocks the next level on the map (no stars
+      // for a skipped level — same as the N letter always behaved).
+      saveJSON("letter-breaker-unlocked",
+        Math.max(unlockedLevel(), Math.min(LEVELS.length, completedLevel + 1)));
+    }
     if (!skipped) {
       recordLevelFinished(level);
       recordLevelComplete(level);
@@ -3134,6 +3158,7 @@
   let continueWheelUsed = false; // v87: game-over wheel is once per run
   let continueExtraSpins = 0; // v89: +2 CONTINUES grants another spin
   let continuePendingHearts = 0; // v89: hearts banked across chained spins
+  let continuePendingSkip = false; // v90: wheel SKIP skips the CURRENT level on continue
   let endWheelNote = ""; // v89: 5,000-points prize shown on end screen
   let endConfirmOpen = false; // v66: "No thanks" warning pauses countdown
   // v81 Jungle Wheel — 8 equal segments like Tomer's reference;
@@ -3506,6 +3531,7 @@
     state = "continue";
     continueExtraSpins = 0; // v89: fresh offer, no chained spins pending
     continuePendingHearts = 0;
+    continuePendingSkip = false;
     endWheelNote = "";
     continueTimer = CONTINUE_OFFER_SECONDS; // v88: 40s to decide
     continueTickSecond = -1;
@@ -3536,7 +3562,7 @@
     stopMusic();
     showEnd(false);
   }
-  function grantContinue(heartsWon, pointsWon, label) { // v85: heartsWon = spare hearts granted; ball always served
+  function grantContinue(heartsWon, pointsWon, label, skipCurrentLevel = false) { // v85: heartsWon = spare hearts granted; ball always served
     // v78: successful continue revives the run — clear the dead-run
     // flag and resume saving (saveGame at the end of this function).
     try { localStorage.removeItem(DEAD_RUN_KEY); } catch (e) { /* ignore */ }
@@ -3549,6 +3575,21 @@
     shrinkTimer = 0;
     resetCombo();
     enemyShots = [];
+    if (skipCurrentLevel && gameMode === "normal" && level % 5 !== 0) {
+      // v90: continue-wheel SKIP LEVEL skips the level the player
+      // just died on (previously it banked a token and resumed the
+      // same level, so nothing appeared to skip). Same flow as the
+      // N letter: level-complete "skipped" scene -> map walk ->
+      // countdown at the next level, no stars for the skipped level.
+      pauseBtn.classList.remove("hidden");
+      startMusic();
+      nextLevel(true);
+      saveGame(); // revived run at the next level is progress again
+      confettiSplash(false);
+      playSfx("power", paddle.x);
+      buzz([50, 50, 120]);
+      return;
+    }
     resetBall();
     state = "playing";
     pauseBtn.classList.remove("hidden");
@@ -3574,6 +3615,7 @@
         const applied = applyWheelPrize(winner);
         continuePendingHearts = 0;
         continueExtraSpins = 0;
+        continuePendingSkip = false;
         endWheelNote = "🎡 Wheel prize: ⭐ +5,000 POINTS — no extra life, game ended.";
         saveGifts();
         refreshInventory();
@@ -3592,6 +3634,18 @@
       let bonus = "";
       if (winner.id === "lives3") { spawnHeartPop(); heartPulseTimer = 0.9; bonus = "❤️ +3 LIVES"; }
       else if (winner.id === "continues") bonus = "🎟️ +2 CONTINUES";
+      else if (winner.id === "skip" && gameMode === "normal" && level % 5 !== 0) {
+        // v90: skip the CURRENT level on continue — do not bank a
+        // token (that only fired after beating this level anyway).
+        continuePendingSkip = true;
+        bonus = `🧭 SKIP LEVEL — Level ${level} skipped!`;
+      }
+      else if (winner.id === "skip") {
+        // Boss level: never skipped. Bank the token; it auto-skips
+        // the next non-boss level after the boss is beaten.
+        bonus = applyWheelPrize(winner).replace(/!$/, "") +
+          " (boss can't be skipped)";
+      }
       else bonus = applyWheelPrize(winner).replace(/!$/, "");
       saveGifts();
       refreshInventory();
@@ -3611,12 +3665,16 @@
         return;
       }
       const totalHearts = continuePendingHearts;
+      const skipNow = continuePendingSkip;
       continuePendingHearts = 0;
       continueExtraSpins = 0;
-      continueResult.textContent =
-        `🎉 ${bonus} + ❤️ +${hearts} LIFE — you continue with ❤️×${totalHearts}!`;
+      continuePendingSkip = false;
+      continueResult.textContent = skipNow
+        ? `🎉 ${bonus} + ❤️ +${hearts} LIFE — next level!`
+        : `🎉 ${bonus} + ❤️ +${hearts} LIFE — you continue with ❤️×${totalHearts}!`;
       setTimeout(() => grantContinue(totalHearts, 0,
-        `🎡 Continue! ❤️×${totalHearts} hearts`), 1100);
+        skipNow ? `🧭 Level skipped! ❤️×${totalHearts} hearts`
+          : `🎡 Continue! ❤️×${totalHearts} hearts`, skipNow), 1100);
     }, "continue");
   });
   const ADS = [
@@ -8395,7 +8453,7 @@
     wheelSegments: () => WHEEL.map((w) => ({ id: w.id, weight: w.weight, lines: w.lines, continueLines: w.continueLines })),
     forceWheelPrize: (id) => { forcedWheelPrize = id; },
     continueState: () => ({ wheelUsed: continueWheelUsed, lives, score, tokens: gifts.tokens, state,
-      extraSpins: continueExtraSpins, pendingHearts: continuePendingHearts, endWheelNote }),
+      extraSpins: continueExtraSpins, pendingHearts: continuePendingHearts, pendingSkip: continuePendingSkip, endWheelNote }),
     wheelState: () => ({ spinning: wheelSpinning, angle: wheelAngle,
       giftWheelVisible: !!(giftWheelMenu && !giftWheelMenu.classList.contains("hidden")),
       giftResult: giftWheelResult ? giftWheelResult.textContent : "",

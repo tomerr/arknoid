@@ -9,16 +9,12 @@
   const celebrationContinueBtn = document.getElementById("celebrationContinueBtn");
   const pauseMenu = document.getElementById("pauseMenu");
   const resumeBtn = document.getElementById("resumeBtn");
-  const controlBtn = document.getElementById("controlBtn");
-  const musicBtn = document.getElementById("musicBtn");
   const restartBtn = document.getElementById("restartBtn");
   const restartConfirm = document.getElementById("restartConfirm");
   const restartConfirmText = document.getElementById("restartConfirmText");
   const restartCancelBtn = document.getElementById("restartCancelBtn");
   const restartYesBtn = document.getElementById("restartYesBtn");
   const mainMenuBtn = document.getElementById("mainMenuBtn");
-  const skinBtn = document.getElementById("skinBtn");
-  const dailyBtn = document.getElementById("dailyBtn");
   const mapBtn = document.getElementById("mapBtn");
   const mapOverlay = document.getElementById("mapOverlay");
   const mapCanvas = document.getElementById("mapCanvas");
@@ -27,17 +23,14 @@
   const mapStarsEl = document.getElementById("mapStars");
   const mapLivesEl = document.getElementById("mapLives");
   const mapBanner = document.getElementById("mapBanner");
-  const editorBtn = document.getElementById("editorBtn");
   const scoresBtn = document.getElementById("scoresBtn");
   const pauseScoresBtn = document.getElementById("pauseScoresBtn");
   const analyticsBtn = document.getElementById("analyticsBtn");
-  const rankedBtn = document.getElementById("rankedBtn");
-  const blitzBtn = document.getElementById("blitzBtn");
-  const nameLevelBtn = document.getElementById("nameLevelBtn");
   const missionsBtn = document.getElementById("missionsBtn");
+  const settingsBtn = document.getElementById("settingsBtn");
+  const pauseSettingsBtn = document.getElementById("pauseSettingsBtn");
   const missionsSub = document.getElementById("missionsSub");
   const nameDiceBtn = document.getElementById("nameDiceBtn");
-  const trailBtn = document.getElementById("trailBtn");
   const fullscreenBtn = document.getElementById("fullscreenBtn");
   const pauseFullscreenBtn = document.getElementById("pauseFullscreenBtn");
   const fsBanner = document.getElementById("fsBanner");
@@ -895,7 +888,7 @@
     if (musicEl) { musicEl.pause(); musicEl.currentTime = 0; }
     showMessage(currentTrack().label, 1.6);
     if (musicOn && state === "playing") startMusic();
-    refreshPauseMenu();
+    refreshSettingsLabels();
   }
   function startSynthMusic() {
     if (!audioCtx || !musicOn || musicTimer) return;
@@ -1635,13 +1628,19 @@
       : `Level ${level} — tap to launch!`, 2.4);
   }
 
-  function refreshPauseMenu() {
-    controlBtn.innerHTML = controlMode === "tilt"
-      ? `<span class="row-icon" aria-hidden="true">🎚️</span><span class="row-text"><b>Control: Tilt</b></span><span class="row-chip">Tap for Swipe</span>`
-      : `<span class="row-icon" aria-hidden="true">👆</span><span class="row-text"><b>Control: Swipe</b></span><span class="row-chip">Tap for Tilt</span>`;
-    musicBtn.innerHTML = `<span class="row-icon" aria-hidden="true">🎵</span><span class="row-text"><b>Music: ${escapeHTML(currentTrack().label.replace(/^[^\p{L}\p{N}]+/u, ""))}</b><small>(Tap to switch)</small></span>`;
-    skinBtn.innerHTML = `<span class="row-icon paddle-glyph" aria-hidden="true"></span><span class="row-text"><b>Paddle Skin: ${escapeHTML(SKINS[skinIndex].name)} <span class="stars-gold">⭐ ${totalStars()}</span></b><small>(Tap to switch)</small></span>`;
-    if (trailBtn) trailBtn.innerHTML = `<span class="row-icon" aria-hidden="true">☄️</span><span class="row-text"><b>Ball Trail: ${escapeHTML(TRAILS[trailIndex].name)}</b><small>(Tap to switch)</small></span>`;
+  function refreshSettingsLabels() {
+    const rows = {
+      control: controlMode === "tilt"
+        ? `<span class="row-icon" aria-hidden="true">🎚️</span><span class="row-text"><b>Control: Tilt</b></span><span class="row-chip">Tap for Swipe</span>`
+        : `<span class="row-icon" aria-hidden="true">👆</span><span class="row-text"><b>Control: Swipe</b></span><span class="row-chip">Tap for Tilt</span>`,
+      music: `<span class="row-icon" aria-hidden="true">🎵</span><span class="row-text"><b>Music: ${escapeHTML(currentTrack().label.replace(/^[^\p{L}\p{N}]+/u, ""))}</b><small>(Tap to switch)</small></span>`,
+      skin: `<span class="row-icon paddle-glyph" aria-hidden="true"></span><span class="row-text"><b>Paddle Skin: ${escapeHTML(SKINS[skinIndex].name)} <span class="stars-gold">⭐ ${totalStars()}</span></b><small>(Tap to switch)</small></span>`,
+      trail: `<span class="row-icon" aria-hidden="true">☄️</span><span class="row-text"><b>Ball Trail: ${escapeHTML(TRAILS[trailIndex].name)}</b><small>(Tap to switch)</small></span>`
+    };
+    Object.entries(rows).forEach(([key, html]) => {
+      const btn = panelBody.querySelector(`[data-setting="${key}"]`);
+      if (btn) btn.innerHTML = html;
+    });
   }
   let pausedFrom = "playing";
   function pauseGame() {
@@ -1652,7 +1651,6 @@
     state = "paused";
     pauseMusic();
     if (celebrating) stopVictory();
-    refreshPauseMenu();
     pauseMenu.classList.remove("hidden");
     pauseBtn.classList.add("hidden");
   }
@@ -1676,7 +1674,7 @@
 
   // Back to the main menu from anywhere (v37): pause menu in every mode,
   // both end screens, and the continue offer. The start screen DOM is
-  // replaced by the end screens, so returning is a clean reload to ?v=62
+  // replaced by the end screens, so returning is a clean reload to ?v=63
   // (fresh timers/effects/music, exactly like a fresh load) — but the
   // run's fate is settled first:
   //  - Blitz / Ranked / Challenge mid-run: run discarded, autosave
@@ -1723,7 +1721,7 @@
     adOverlay.classList.add("hidden");
     panel.classList.add("hidden");
     pauseBtn.classList.add("hidden");
-    location.href = location.pathname + "?v=62";
+    location.href = location.pathname + "?v=63";
   }
 
 
@@ -2008,7 +2006,7 @@
       seed: String(seed >>> 0),
       kind: kind === "blitz" ? "blitz" : "level"
     });
-    return `${location.origin}${location.pathname}?v=62#${params.toString()}`;
+    return `${location.origin}${location.pathname}?v=63#${params.toString()}`;
   }
   function parseChallenge(hash) {
     try {
@@ -2643,7 +2641,7 @@
     clearSavedGame(gameMode);
     recordHighScore();
     fetchRivalScores();
-    const top = leaderboardHTML(5, boardForMode(gameMode), "weekly");
+    const top = leaderboardHTML(5, boardForMode(gameMode), "all");
     const isChallenge = gameMode === "challenge" && challenge;
     const challengeWon = isChallenge && score > challenge.target;
     if (isChallenge) {
@@ -2763,7 +2761,7 @@
       await shareText("Brick Jungle Challenge", text, url);
     });
     const scoresButton = document.getElementById("endScoresBtn");
-    if (scoresButton) scoresButton.addEventListener("click", () => openScores(boardForMode(gameMode), "weekly"));
+    if (scoresButton) scoresButton.addEventListener("click", () => openScores(boardForMode(gameMode)));
     const menuButton = document.getElementById("menuBtn");
     if (menuButton) menuButton.addEventListener("click", quitToMainMenu);
   }
@@ -5516,13 +5514,6 @@ playSfx("power", x);
   if (restartConfirm) restartConfirm.addEventListener("click", (event) => {
     if (event.target === restartConfirm) closeRestartConfirm(); // backdrop tap cancels
   });
-  controlBtn.addEventListener("click", () => {
-    controlMode = controlMode === "tilt" ? "swipe" : "tilt";
-    try { localStorage.setItem("letter-breaker-control-v2", controlMode); } catch (e) { /* ignore */ }
-    if (controlMode === "tilt") enableTilt();
-    refreshPauseMenu();
-  });
-  musicBtn.addEventListener("click", switchTrack);
 
   function openPanel(badge, title, bodyHTML, actions) {
     if (mapOpen && mapMode === "menu") closeMap();
@@ -5542,7 +5533,12 @@ playSfx("power", x);
     if (panelClose) { panelClose.classList.remove("hidden", "primary"); panelClose.textContent = "Close"; }
     panel.classList.remove("hidden");
   }
-  function closePanel() { panel.classList.add("hidden"); }
+  let panelReturn = null; // e.g. Name/Editor opened from Play menu
+  function closePanel() {
+    if (panelReturn) { const back = panelReturn; panelReturn = null; back(); return; }
+    panel.classList.add("hidden");
+  }
+  function forceClosePanel() { panelReturn = null; panel.classList.add("hidden"); }
   panelClose.addEventListener("click", closePanel);
 
   function openHowToPlay() {
@@ -5550,7 +5546,7 @@ playSfx("power", x);
       <div class="info-body">
         <section><h3>🎮 Controls</h3>
           <ul>
-            <li><b>Swipe</b> to move the paddle (or switch to <b>Tilt</b> in the pause menu).</li>
+            <li><b>Swipe</b> to move the paddle (or switch to <b>Tilt</b> in Settings).</li>
             <li><b>Tap</b> to launch the ball and to shoot when you have S.</li>
             <li>A glue-caught ball auto-releases after <b>5 seconds</b> — tap to release it sooner.</li>
             <li>Desktop: ← → / mouse · Space launch &amp; shoot · P pause.</li>
@@ -5589,7 +5585,7 @@ playSfx("power", x);
             <li><b>Name level</b> — spell any name in bricks and share it.</li>
             <li><b>Challenge a Friend</b> — send a link with your score to beat, same level and drops.</li>
           </ul>
-          <p>Leaderboards reset every Sunday. Daily missions and
+          <p>Weekly leaderboards reset every Sunday; all-time boards keep your best forever. Daily missions and
           achievements unlock paddle skins and ball trails.</p></section>
         <section><h3>💡 Tips</h3>
           <ul>
@@ -5605,6 +5601,86 @@ playSfx("power", x);
   [infoBtn, howToBtn, pauseInfoBtn].forEach((btn) => {
     if (btn) btn.addEventListener("click", openHowToPlay);
   });
+
+  // ---------- v63: Play menu (all game types) + Settings menu ----------
+  function openPlayMenu() {
+    panelReturn = null;
+    const types = [
+      ["classic", "🌿", "Classic", "200 levels · 8 jungle worlds"],
+      ["ranked", "🏆", "Ranked", "weekly seed · fair · no continues"],
+      ["blitz", "⚡", "Blitz 60s", "endless fields · beat the clock"],
+      ["daily", "📅", "Daily challenge", "today's seeded level"],
+      ["name", "🔤", "Name level", "spell a name in bricks"],
+      ["editor", "✏️", "Level editor", "paint + share your level"]
+    ];
+    openPanel("PLAY", "🎮 Choose game",
+      `<div class="menu-list">${types.map(([key, icon, name, sub]) =>
+        `<button class="secondary row-btn menu-row${key === "classic" ? " menu-row-primary" : ""}" type="button" data-play="${key}"><span class="row-icon" aria-hidden="true">${icon}</span><span class="row-text"><b>${name}</b><small>${sub}</small></span><span class="row-chip">▶</span></button>`).join("")}</div>`);
+    if (panelClose) { panelClose.textContent = "← Back"; panelClose.classList.add("primary"); }
+    panelBody.querySelectorAll("[data-play]").forEach((btn) =>
+      btn.addEventListener("click", () => {
+        const key = btn.dataset.play;
+        if (playerNameInput && playerNameInput.value.trim() && sanitizeName(playerNameInput.value) !== playerName()) {
+          setPlayerName(playerNameInput.value);
+        }
+        if (key === "name") { panelReturn = openPlayMenu; openNameLevel(); return; }
+        if (key === "editor") { panelReturn = openPlayMenu; openEditor(); return; }
+        forceClosePanel();
+        if (key === "classic") startGame();
+        else startGame(key, 1);
+      }));
+  }
+  function toggleControl() {
+    controlMode = controlMode === "tilt" ? "swipe" : "tilt";
+    try { localStorage.setItem("letter-breaker-control-v2", controlMode); } catch (e) { /* ignore */ }
+    if (controlMode === "tilt") enableTilt();
+    refreshSettingsLabels();
+  }
+  function cycleSkin() {
+    for (let i = 1; i <= SKINS.length; i++) {
+      const candidate = (skinIndex + i) % SKINS.length;
+      if (skinUnlocked(SKINS[candidate])) { skinIndex = candidate; break; }
+    }
+    try { localStorage.setItem("letter-breaker-skin", String(skinIndex)); } catch (e) { /* ignore */ }
+    showMessage(`🎨 Skin: ${SKINS[skinIndex].name}`, 1.4);
+    refreshSettingsLabels();
+  }
+  function cycleTrail() {
+    for (let i = 1; i <= TRAILS.length; i++) {
+      const candidate = (trailIndex + i) % TRAILS.length;
+      if (trailUnlocked(TRAILS[candidate])) { trailIndex = candidate; break; }
+    }
+    try { localStorage.setItem("letter-breaker-trail", String(trailIndex)); } catch (e) { /* ignore */ }
+    showMessage(`☄️ Trail: ${TRAILS[trailIndex].name}`, 1.4);
+    refreshSettingsLabels();
+  }
+  function openSettings() {
+    panelReturn = null;
+    const fsRow = isStandaloneDisplay() ? "" :
+      `<button class="secondary row-btn menu-row" type="button" data-setting="fullscreen"><span class="row-icon" aria-hidden="true">⛶</span><span class="row-text"><b>Full Screen</b><small>${(document.fullscreenElement || document.webkitFullscreenElement) ? "tap to exit" : "play without browser bars"}</small></span></button>`;
+    openPanel("SETTINGS", "⚙️ Settings",
+      `<div class="menu-list">
+        <button class="secondary row-btn menu-row" type="button" data-setting="music"></button>
+        <button class="secondary row-btn menu-row" type="button" data-setting="control"></button>
+        <button class="secondary row-btn menu-row" type="button" data-setting="skin"></button>
+        <button class="secondary row-btn menu-row" type="button" data-setting="trail"></button>
+        ${fsRow}
+      </div>
+      <p class="lb-sub">Music, control, skin and trail apply immediately and are remembered.</p>`);
+    if (panelClose) { panelClose.textContent = "← Back"; panelClose.classList.add("primary"); }
+    refreshSettingsLabels();
+    const on = (key, fn) => {
+      const btn = panelBody.querySelector(`[data-setting="${key}"]`);
+      if (btn) btn.addEventListener("click", fn);
+    };
+    on("music", switchTrack);
+    on("control", toggleControl);
+    on("skin", cycleSkin);
+    on("trail", cycleTrail);
+    on("fullscreen", () => { panelReturn = openSettings; toggleFullscreen(); });
+  }
+  if (settingsBtn) settingsBtn.addEventListener("click", openSettings);
+  if (pauseSettingsBtn) pauseSettingsBtn.addEventListener("click", openSettings);
 
   // ---------- v47: jungle path level map + explorer ----------
   // Full-screen canvas map styled after Tomer's reference: winding stone
@@ -6664,7 +6740,7 @@ playSfx("power", x);
   }
   let remoteScores = [];
   let remoteBoard = "classic";
-  let remotePeriod = "weekly";
+  let remotePeriod = "all";
   const BOARD_MODES = {
     classic: ["normal", "daily", "custom", "name"],
     ranked: ["ranked"],
@@ -6709,11 +6785,11 @@ playSfx("power", x);
       }
     } catch (e) { /* local leaderboard still works */ }
   }
-  function openScores(board = "classic", period = "weekly", skipFetch = false) {
+  function openScores(board = "classic", period = "all", skipFetch = false) {
     const dailyBest = loadJSON("letter-breaker-daily-" + jerusalemDate(), 0);
     const boardTabs = [["classic", "🧱 Classic"], ["ranked", "🏆 Ranked"], ["blitz", "⚡ Blitz"]]
       .map(([key, label]) => `<button class="tab-btn${key === board ? " active" : ""}" data-board="${key}">${label}</button>`).join("");
-    const periodTabs = [["weekly", "📅 This week"], ["all", "👑 All-time"]]
+    const periodTabs = [["all", "👑 All-time"], ["weekly", "📅 This week"]]
       .map(([key, label]) => `<button class="tab-btn${key === period ? " active" : ""}" data-period="${key}">${label}</button>`).join("");
     openPanel("LEADERBOARDS", "👑 Leaderboards",
       `<div class="name-row"><input id="nameInput" maxlength="14" value="${escapeHTML(playerName())}" placeholder="Your name" aria-label="Your name"><button id="nameDice2" class="secondary dice-btn" type="button" aria-label="Random name">🎲</button><button id="nameSave" class="secondary" type="button">Save</button></div>`
@@ -6775,7 +6851,7 @@ playSfx("power", x);
       `<p>Three fresh missions every day — same for everyone. Resets at midnight (Jerusalem).</p>${missionRows}
        <h3 style="margin:16px 0 4px">🏅 Achievements (${unlocked.size}/${ACHIEVEMENTS.length})</h3>
        <div class="ach-grid">${achCells}</div>
-       <p>Unlocked skins &amp; trails live in the pause menu.</p>`);
+       <p>Unlocked skins &amp; trails live in Settings.</p>`);
   }
 
   // ---- Name-level generator panel ----
@@ -6796,14 +6872,14 @@ playSfx("power", x);
         { label: "▶ Play this level", onClick: () => {
             const name = cleanNameLevel(document.getElementById("nameLevelInput").value);
             if (name.length < 2) { showToast("Type at least 2 letters (A–Z)"); return; }
-            closePanel();
+            forceClosePanel();
             nameLevelName = name;
             startGame("name", 1);
           } },
         { label: "🔗 Share name level", onClick: async () => {
             const name = cleanNameLevel(document.getElementById("nameLevelInput").value);
             if (name.length < 2) { showToast("Type at least 2 letters (A–Z)"); return; }
-            const url = `${location.origin}${location.pathname}?v=62#name=${name}`;
+            const url = `${location.origin}${location.pathname}?v=63#name=${name}`;
             await shareText("Brick Jungle", `🔤 I made you a Brick Jungle level spelling ${name}! Clear your own name:`, url);
           } }
       ]);
@@ -6829,7 +6905,7 @@ playSfx("power", x);
         { label: "▶ Play my level", onClick: () => {
             const pattern = editorGrid.map((row) => row.join(""));
             if (!pattern.some((row) => /[1-8TOGC]/.test(row))) { showMessage("Add some bricks first!", 1.6); return; }
-            closePanel();
+            forceClosePanel();
             startGame("custom", 1, pattern);
           } },
         { label: "🔗 Copy share link", onClick: async () => {
@@ -6851,18 +6927,13 @@ playSfx("power", x);
     });
   }
 
-  dailyBtn.addEventListener("click", () => startGame("daily", 1));
-  if (rankedBtn) rankedBtn.addEventListener("click", () => startGame("ranked", 1));
-  if (blitzBtn) blitzBtn.addEventListener("click", () => startGame("blitz", 1));
-  if (nameLevelBtn) nameLevelBtn.addEventListener("click", () => openNameLevel());
   if (missionsBtn) missionsBtn.addEventListener("click", openMissions);
   if (nameDiceBtn) nameDiceBtn.addEventListener("click", () => {
     const name = rerollPlayerName();
     showToast(`🎲 You're ${name} now!`);
   });
   mapBtn.addEventListener("click", openMap);
-  editorBtn.addEventListener("click", openEditor);
-  scoresBtn.addEventListener("click", () => openScores("classic", "weekly"));
+  scoresBtn.addEventListener("click", () => openScores("classic"));
   if (resumeSavedBtn) resumeSavedBtn.addEventListener("click", () => {
     if (playerNameInput && playerNameInput.value.trim()) setPlayerName(playerNameInput.value);
     resumeSavedGame();
@@ -6874,8 +6945,8 @@ playSfx("power", x);
     showMessage("🗑 Saved game discarded", 1.4);
   });
   refreshResumeUI();
-  if (pauseScoresBtn) pauseScoresBtn.addEventListener("click", () => openScores(boardForMode(gameMode), "weekly"));
-  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=62"; });
+  if (pauseScoresBtn) pauseScoresBtn.addEventListener("click", () => openScores(boardForMode(gameMode)));
+  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=63"; });
   if (playerNameInput) {
     playerNameInput.value = playerName(); // generated name shown, editable
     playerNameInput.addEventListener("change", () => setPlayerName(playerNameInput.value));
@@ -6884,25 +6955,6 @@ playSfx("power", x);
     const name = setPlayerName(playerNameInput ? playerNameInput.value : "");
     showMessage(`👋 Hi ${name}!`, 1.4);
   });
-  skinBtn.addEventListener("click", () => {
-    for (let i = 1; i <= SKINS.length; i++) {
-      const candidate = (skinIndex + i) % SKINS.length;
-      if (skinUnlocked(SKINS[candidate])) { skinIndex = candidate; break; }
-    }
-    try { localStorage.setItem("letter-breaker-skin", String(skinIndex)); } catch (e) { /* ignore */ }
-    showMessage(`🎨 Skin: ${SKINS[skinIndex].name}`, 1.4);
-    refreshPauseMenu();
-  });
-  if (trailBtn) trailBtn.addEventListener("click", () => {
-    for (let i = 1; i <= TRAILS.length; i++) {
-      const candidate = (trailIndex + i) % TRAILS.length;
-      if (trailUnlocked(TRAILS[candidate])) { trailIndex = candidate; break; }
-    }
-    try { localStorage.setItem("letter-breaker-trail", String(trailIndex)); } catch (e) { /* ignore */ }
-    showMessage(`☄️ Trail: ${TRAILS[trailIndex].name}`, 1.4);
-    refreshPauseMenu();
-  });
-
   // Challenge link: #challenge=1&by=Name&target=1234&level=9&seed=42&kind=level
   const incomingChallenge = parseChallenge(location.hash);
   const incomingName = (() => {
@@ -6963,7 +7015,7 @@ playSfx("power", x);
     if (playerNameInput && playerNameInput.value.trim() && sanitizeName(playerNameInput.value) !== playerName()) {
       setPlayerName(playerNameInput.value);
     }
-    if (!incomingChallenge && !incomingName && (gameMode !== "custom" || !customPattern)) startGame();
+    if (!incomingChallenge && !incomingName && (gameMode !== "custom" || !customPattern)) openPlayMenu();
   });
 
   if (incomingChallenge || incomingName || location.hash.startsWith("#custom=")) {

@@ -14,6 +14,11 @@
   const restartConfirmText = document.getElementById("restartConfirmText");
   const restartCancelBtn = document.getElementById("restartCancelBtn");
   const restartYesBtn = document.getElementById("restartYesBtn");
+  const freshRunConfirm = document.getElementById("freshRunConfirm");
+  const freshRunTitle = document.getElementById("freshRunTitle");
+  const freshRunText = document.getElementById("freshRunText");
+  const freshRunCancelBtn = document.getElementById("freshRunCancelBtn");
+  const freshRunYesBtn = document.getElementById("freshRunYesBtn");
   const mainMenuBtn = document.getElementById("mainMenuBtn");
   const mapBtn = document.getElementById("mapBtn");
   const mapOverlay = document.getElementById("mapOverlay");
@@ -1674,7 +1679,7 @@
 
   // Back to the main menu from anywhere (v37): pause menu in every mode,
   // both end screens, and the continue offer. The start screen DOM is
-  // replaced by the end screens, so returning is a clean reload to ?v=63
+  // replaced by the end screens, so returning is a clean reload to ?v=64
   // (fresh timers/effects/music, exactly like a fresh load) — but the
   // run's fate is settled first:
   //  - Blitz / Ranked / Challenge mid-run: run discarded, autosave
@@ -1721,7 +1726,7 @@
     adOverlay.classList.add("hidden");
     panel.classList.add("hidden");
     pauseBtn.classList.add("hidden");
-    location.href = location.pathname + "?v=63";
+    location.href = location.pathname + "?v=64";
   }
 
 
@@ -2006,7 +2011,7 @@
       seed: String(seed >>> 0),
       kind: kind === "blitz" ? "blitz" : "level"
     });
-    return `${location.origin}${location.pathname}?v=63#${params.toString()}`;
+    return `${location.origin}${location.pathname}?v=64#${params.toString()}`;
   }
   function parseChallenge(hash) {
     try {
@@ -5466,14 +5471,16 @@ playSfx("power", x);
     else if (event.code === "ArrowRight" || event.code === "KeyD") { keys.right = true; event.preventDefault(); }
     else if (event.code === "Space") { event.preventDefault(); if (giftWaiting) continueGiftScene(); else if (celebrating && state === "transition") continueFromCelebration(); else action(); }
     else if (event.code === "KeyP" || event.code === "Escape") {
-      if (restartConfirmOpen()) closeRestartConfirm(); // v61: Escape cancels, stays paused
+      if (freshRunConfirmOpen()) closeFreshRunConfirm(); // v64: Escape cancels, nothing reset
+      else if (restartConfirmOpen()) closeRestartConfirm(); // v61: Escape cancels, stays paused
       else if (state === "playing") pauseGame();
       else if (state === "paused") resumeGame();
     } else if (event.code === "KeyM") {
       switchTrack();
     } else if (event.code === "Enter" && giftWaiting) continueGiftScene();
     else if (event.code === "Enter" && celebrating && state === "transition") continueFromCelebration();
-    else if (event.code === "Enter" && (state === "ready" || state === "over" || state === "win")) startGame();
+    else if (event.code === "Enter" && (state === "ready" || state === "over" || state === "win"))
+      warnBeforeFreshClassicRun(0, () => startGame()); // v64: same warning as Play > Classic
   });
   window.addEventListener("keyup", (event) => {
     if (event.code === "ArrowLeft" || event.code === "KeyA") keys.left = false;
@@ -5513,6 +5520,52 @@ playSfx("power", x);
   });
   if (restartConfirm) restartConfirm.addEventListener("click", (event) => {
     if (event.target === restartConfirm) closeRestartConfirm(); // backdrop tap cancels
+  });
+
+  // v64: picking a level on the map (or Classic in the Play menu) calls
+  // startGame(), which resets score/lives and clears the Classic save —
+  // a brand-new run. Warn first, but only when there's a run to lose;
+  // a fresh player with no save starts directly, no friction.
+  let freshRunConfirmAction = null;
+  function classicRunAtRisk() {
+    const save = savedGame(SAVE_KEY); // Classic slot (or legacy save in it)
+    if (save && ((save.score || 0) > 0 || save.level > 1)) return save;
+    if (["playing", "paused", "transition", "continue"].includes(state)
+      && gameMode === "normal" && (score > 0 || level > 1))
+      return { level, score };
+    return null;
+  }
+  function freshRunConfirmOpen() {
+    return freshRunConfirm && !freshRunConfirm.classList.contains("hidden");
+  }
+  function closeFreshRunConfirm() {
+    freshRunConfirmAction = null;
+    if (freshRunConfirm) freshRunConfirm.classList.add("hidden");
+  }
+  // startLevel > 0: map pick. startLevel 0: fresh Classic run from 1.
+  function warnBeforeFreshClassicRun(startLevel, onConfirm) {
+    const save = classicRunAtRisk();
+    if (!save || !freshRunConfirm) { onConfirm(); return; }
+    const savedText = `Saved run: Level ${save.level} · ${(save.score || 0).toLocaleString("en-US")} points will be replaced.`;
+    if (freshRunTitle) freshRunTitle.textContent = startLevel
+      ? `▶ Start at Level ${startLevel}?` : "🌿 Start a new Classic run?";
+    if (freshRunText) freshRunText.textContent = startLevel
+      ? `This starts a new run at Level ${startLevel} — your score resets to 0 and current run progress is lost. ${savedText} Stars, unlocked levels and gifts are kept.`
+      : `This starts a new run from Level 1 — your score resets to 0 and current run progress is lost. Use Resume to continue your saved run. ${savedText} Stars, unlocked levels and gifts are kept.`;
+    if (freshRunYesBtn) freshRunYesBtn.textContent = startLevel
+      ? `Start Level ${startLevel}` : "Start new run";
+    freshRunConfirmAction = onConfirm;
+    freshRunConfirm.classList.remove("hidden");
+    if (freshRunCancelBtn && freshRunCancelBtn.focus) freshRunCancelBtn.focus();
+  }
+  if (freshRunCancelBtn) freshRunCancelBtn.addEventListener("click", closeFreshRunConfirm);
+  if (freshRunYesBtn) freshRunYesBtn.addEventListener("click", () => {
+    const action = freshRunConfirmAction;
+    closeFreshRunConfirm();
+    if (action) action();
+  });
+  if (freshRunConfirm) freshRunConfirm.addEventListener("click", (event) => {
+    if (event.target === freshRunConfirm) closeFreshRunConfirm(); // backdrop tap cancels
   });
 
   function openPanel(badge, title, bodyHTML, actions) {
@@ -5625,9 +5678,15 @@ playSfx("power", x);
         }
         if (key === "name") { panelReturn = openPlayMenu; openNameLevel(); return; }
         if (key === "editor") { panelReturn = openPlayMenu; openEditor(); return; }
+        // v64: Classic from the Play menu is a fresh run and wipes the
+        // Classic save — warn when one exists (Resume preserves it).
+        // Other modes have their own save slots, so no warning there.
+        if (key === "classic") {
+          warnBeforeFreshClassicRun(0, () => { forceClosePanel(); startGame(); });
+          return;
+        }
         forceClosePanel();
-        if (key === "classic") startGame();
-        else startGame(key, 1);
+        startGame(key, 1);
       }));
   }
   function toggleControl() {
@@ -5897,18 +5956,23 @@ playSfx("power", x);
       buzz(60);
       return;
     }
-    if (reducedMotion || Math.abs(n - figFloat) < 0.01) {
-      figFloat = n;
-      closeMap();
-      startGame("normal", n);
-      return;
-    }
-    const dist = Math.abs(n - figFloat);
-    const dur = clamp(0.55 + dist * 0.38, 0.8, 2.5);
-    mapWalk = {
-      from: figFloat, to: n, t: 0, dur, delay: 0,
-      onDone: () => { closeMap(); startGame("normal", n); }
-    };
+    // v64: starting at a map level is a fresh run (score resets) —
+    // warn first when a saved/current run would be lost. The explorer
+    // only walks after the player confirms.
+    warnBeforeFreshClassicRun(n, () => {
+      if (reducedMotion || Math.abs(n - figFloat) < 0.01) {
+        figFloat = n;
+        closeMap();
+        startGame("normal", n);
+        return;
+      }
+      const dist = Math.abs(n - figFloat);
+      const dur = clamp(0.55 + dist * 0.38, 0.8, 2.5);
+      mapWalk = {
+        from: figFloat, to: n, t: 0, dur, delay: 0,
+        onDone: () => { closeMap(); startGame("normal", n); }
+      };
+    });
   }
   // --- map input: drag scroll with inertia, tap to walk/start ---
   mapCanvas.addEventListener("pointerdown", (e) => {
@@ -6002,6 +6066,7 @@ playSfx("power", x);
   window.addEventListener("resize", () => { if (mapOpen) mapResize(); });
   window.addEventListener("keydown", (e) => {
     if (!mapOpen) return;
+    if (freshRunConfirmOpen()) return; // v64: Escape cancels the warning, not the map
     if (e.code === "Escape" && mapMode === "menu") closeMap();
     if (e.code === "ArrowUp") mapScroll = clamp(mapScroll - 140, 0, Math.max(0, mapTotalH() - mapH));
     if (e.code === "ArrowDown") mapScroll = clamp(mapScroll + 140, 0, Math.max(0, mapTotalH() - mapH));
@@ -6879,7 +6944,7 @@ playSfx("power", x);
         { label: "🔗 Share name level", onClick: async () => {
             const name = cleanNameLevel(document.getElementById("nameLevelInput").value);
             if (name.length < 2) { showToast("Type at least 2 letters (A–Z)"); return; }
-            const url = `${location.origin}${location.pathname}?v=63#name=${name}`;
+            const url = `${location.origin}${location.pathname}?v=64#name=${name}`;
             await shareText("Brick Jungle", `🔤 I made you a Brick Jungle level spelling ${name}! Clear your own name:`, url);
           } }
       ]);
@@ -6946,7 +7011,7 @@ playSfx("power", x);
   });
   refreshResumeUI();
   if (pauseScoresBtn) pauseScoresBtn.addEventListener("click", () => openScores(boardForMode(gameMode)));
-  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=63"; });
+  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=64"; });
   if (playerNameInput) {
     playerNameInput.value = playerName(); // generated name shown, editable
     playerNameInput.addEventListener("change", () => setPlayerName(playerNameInput.value));
@@ -7108,6 +7173,9 @@ playSfx("power", x);
       giftWaiting,
       giftContinueVisible: !!(giftContinueBtn &&
         !giftContinueBtn.classList.contains("hidden")) }),
+    freshWarning: () => ({ open: freshRunConfirmOpen(),
+      title: freshRunTitle ? freshRunTitle.textContent : "",
+      text: freshRunText ? freshRunText.textContent : "" }),
     mapState: () => ({ open: mapOpen, mode: mapMode, fig: figFloat, scroll: mapScroll,
       walking: !!mapWalk, unlocked: mapUnlocked,
       nodeScreen: (n) => { const p = mapNode(n); return { x: p.x, y: p.y - mapScroll }; } }),

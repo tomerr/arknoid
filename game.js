@@ -1736,7 +1736,7 @@
     feverTimer = 0;
     shrinkTimer = 0;
     resetClutchSlowmo();
-    lives = 3; // 3 spare + current ball; Ranked uses the same fixed count
+    lives = 3; // v83: TOTAL lives incl. current ball — HUD 1 is playable, game ends at 0
     blitzTime = gameMode === "blitz" ? 60 : 0;
     blitzFields = 0;
     timers = { S: 0, G: 0, P: 0, W: 0, B: 0, R: 0, F: 0 };
@@ -1819,7 +1819,7 @@
 
   // Back to the main menu from anywhere (v37): pause menu in every mode,
   // both end screens, and the continue offer. The start screen DOM is
-  // replaced by the end screens, so returning is a clean reload to ?v=82
+  // replaced by the end screens, so returning is a clean reload to ?v=83
   // (fresh timers/effects/music, exactly like a fresh load) — but the
   // run's fate is settled first:
   //  - Blitz / Ranked / Challenge mid-run: run discarded, autosave
@@ -1867,7 +1867,7 @@
     adOverlay.classList.add("hidden");
     panel.classList.add("hidden");
     pauseBtn.classList.add("hidden");
-    location.href = location.pathname + "?v=82";
+    location.href = location.pathname + "?v=83";
   }
 
 
@@ -2154,7 +2154,7 @@
       seed: String(seed >>> 0),
       kind: kind === "blitz" ? "blitz" : "level"
     });
-    return `${location.origin}${location.pathname}?v=82#${params.toString()}`;
+    return `${location.origin}${location.pathname}?v=83#${params.toString()}`;
   }
   function parseChallenge(hash) {
     try {
@@ -2334,6 +2334,14 @@
     // v78: a run that lost all lives is never resumable — legacy
     // continue-pending / dead saves are ignored (no Resume offered).
     if (save.continuePending || (save.lives != null && save.lives < 0)) return null;
+    // v83 migration: pre-v83 saves stored SPARE lives (HUD showed
+    // lives+1). Convert to total lives once; new saves carry
+    // livesModel:"total" so this never double-applies.
+    if (save.livesModel !== "total" && save.lives != null) {
+      save.lives = save.lives + 1;
+      save.livesModel = "total";
+    }
+    if (save.lives != null && save.lives <= 0 && save.mode !== "blitz") return null;
     return save;
   }
   function latestSavedGame() {
@@ -2347,7 +2355,7 @@
   function saveGame() {
     // v78: never save a dead run — the continue offer (lost all lives)
     // is not progress. Only a successful continue revives saving.
-    if (state === "continue" || lives < 0) return;
+    if (state === "continue" || (lives <= 0 && gameMode !== "blitz")) return; // v83: 0 = dead
     if (!["playing", "paused", "transition"].includes(state)) return;
     const snapshot = {
       version: 1,
@@ -2356,7 +2364,7 @@
       customPattern,
       challenge, nameLevelName, blitzTime, blitzFields,
       rngState, runSeed,
-      level, score, lives,
+      level, score, lives, livesModel: "total", // v83 total-lives semantics
       paddleX: paddle.x,
       timers: { ...timers },
       shrinkTimer, feverTimer, comboStreak,
@@ -2483,7 +2491,7 @@
   function recordLevelComplete(completedLevel) {
     if (gameMode !== "normal") return;
     const secs = (performance.now() - levelStartAt) / 1000;
-    const stars = lives >= 2 && secs < 150 ? 3 : lives >= 1 ? 2 : 1;
+    const stars = lives >= 3 && secs < 150 ? 3 : lives >= 2 ? 2 : 1; // v83 total lives
     const map = starsMap();
     map[completedLevel] = Math.max(map[completedLevel] || 0, stars);
     saveJSON("letter-breaker-stars", map);
@@ -3014,7 +3022,7 @@
       ${challengeBlock}
       <div class="reward-stats">
         <div><b>${gameMode === "blitz" ? blitzFields : Math.min(level, LEVELS.length)}</b><span>${gameMode === "blitz" ? "Fields cleared" : "Levels cleared"}</span></div>
-        <div><b>${gameMode === "blitz" ? "60s" : Math.max(0, lives + 1)}</b><span>${gameMode === "blitz" ? "Blitz time" : "Lives left"}</span></div>
+        <div><b>${gameMode === "blitz" ? "60s" : Math.max(0, lives)}</b><span>${gameMode === "blitz" ? "Blitz time" : "Lives left"}</span></div>
         <div><b>⭐ ${stars}</b><span>Total stars</span></div>
       </div>
       ${top}
@@ -3112,7 +3120,7 @@
   let wheelSpinning = false;
   let forcedWheelPrize = null; // test hook
   function refreshWheelBars() {
-    const livesShown = Math.max(0, lives + 1);
+    const livesShown = Math.max(0, lives); // v83 total lives (0 on continue offer)
     const shieldsShown = gifts.shield + gifts.superShield;
     [["continueWheel", livesShown], ["giftWheel", livesShown]].forEach(([prefix]) => {
       const set = (suffix, val) => {
@@ -3179,8 +3187,12 @@
       // Icon + label, upright-ish along the segment
       const mid = a0 + sweep / 2;
       wctx.save();
-      // v81: icons/labels stay upright (reference) — never upside down.
+      // v83: counter-rotate by the wheel angle so icons/labels are
+      // ALWAYS upright/readable (rest, spinning, landed) — v81 only
+      // positioned them inside the rotated context, so bottom
+      // segments ended up upside down after a spin.
       wctx.translate(Math.cos(mid) * segR * 0.715, Math.sin(mid) * segR * 0.715);
+      wctx.rotate(-angle);
       wctx.textAlign = "center"; wctx.textBaseline = "middle";
       wctx.shadowColor = "rgba(0,0,0,.55)"; wctx.shadowBlur = 6; wctx.shadowOffsetY = 3;
       if (seg.id === "balls") {
@@ -3474,7 +3486,7 @@
     // v78: successful continue revives the run — clear the dead-run
     // flag and resume saving (saveGame at the end of this function).
     try { localStorage.removeItem(DEAD_RUN_KEY); } catch (e) { /* ignore */ }
-    lives = Math.max(0, livesWon - 1); // lives counter = spare lives
+    lives = Math.max(1, livesWon); // v83 total lives: continue = at least 1 playable ball
     if (pointsWon) score += pointsWon;
     continueMenu.classList.add("hidden");
     timers = { S: 0, G: 0, P: 0, W: 0, B: 0, R: 0, F: 0 };
@@ -3617,14 +3629,15 @@
       resetBall();
       return;
     }
-    lives -= 1;
+    lives -= 1; // v83: total lives incl. current ball
     livesLostThisLevel += 1;
     buzz([70, 40, 70]);
-    if (lives >= 0) playSfx("lose"); resetCombo();
+    if (lives > 0) playSfx("lose"); resetCombo();
     timers = { S: 0, G: 0, P: 0, W: 0, B: 0, R: 0, F: 0 };
     clearReverseFx();
     clearFast();
-    if (lives < 0) {
+    if (lives <= 0) {
+      lives = 0; // game ends at 0 — HUD 1 was the last playable ball
       // Ranked and Challenge are single-attempt: no wheel, no ad continue.
       if (gameMode === "ranked" || gameMode === "challenge") {
         state = "over";
@@ -3635,7 +3648,7 @@
         offerContinue();
       }
     } else {
-      showMessage(lives === 0 ? "Last life!" : `${lives} ${lives === 1 ? "life" : "lives"} left`, 2);
+      showMessage(lives === 1 ? "Last life!" : `${lives} lives left`, 2);
       resetBall();
     }
   }
@@ -6128,7 +6141,7 @@
 
     // stars: best of earned stars and live projection (same rule as completion)
     const secs = Math.max(0, (performance.now() - levelStartAt) / 1000);
-    const liveStars = lives >= 2 && secs < 150 ? 3 : lives >= 1 ? 2 : 1;
+    const liveStars = lives >= 3 && secs < 150 ? 3 : lives >= 2 ? 2 : 1; // v83 total lives
     const earnedStars = gameMode === "normal" ? (starsMap()[level] || 0) : 0;
     const shownStars = Math.max(earnedStars, state === "playing" || state === "paused" || state === "transition" ? liveStars : earnedStars);
     if (isBlitz()) {
@@ -6155,7 +6168,7 @@
     // --- Hearts (right, clear of the pause button) ---
     const pauseVisible = !pauseBtn.classList.contains("hidden");
     const heartsRight = w - (pauseVisible ? 112 * s : 26 * s);
-    const heartCount = Math.max(0, lives + 1);
+    const heartCount = Math.max(0, lives); // v83: HUD hearts = total lives
     ctx.textAlign = "right";
     ctx.save();
     const heartPulse = heartPulseTimer > 0 && !isBlitz()
@@ -7919,7 +7932,7 @@
         { label: "🔗 Share name level", onClick: async () => {
             const name = cleanNameLevel(document.getElementById("nameLevelInput").value);
             if (name.length < 2) { showToast("Type at least 2 letters (A–Z)"); return; }
-            const url = `${location.origin}${location.pathname}?v=82#name=${name}`;
+            const url = `${location.origin}${location.pathname}?v=83#name=${name}`;
             await shareText("Brick Jungle", `🔤 I made you a Brick Jungle level spelling ${name}! Clear your own name:`, url);
           } }
       ]);
@@ -8015,7 +8028,7 @@
   });
   refreshResumeUI();
   if (pauseMapBtn) pauseMapBtn.addEventListener("click", () => { if (state === "paused") openMap("pause"); }); // v73
-  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=82"; });
+  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=83"; });
   if (playerNameInput) {
     playerNameInput.value = playerName(); // generated name shown, editable
     playerNameInput.addEventListener("change", () => setPlayerName(playerNameInput.value));
@@ -8045,7 +8058,7 @@
     overlay.classList.add("link-intro");
     if (intro) { intro.classList.remove("hidden"); intro.textContent = challenge.kind === "blitz"
       ? `${challenge.by} scored ${challenge.target.toLocaleString("en-US")} in 60-second Blitz. Same bricks, same letters — you have 60 seconds. Ball drops cost 3s!`
-      : `${challenge.by} scored ${challenge.target.toLocaleString("en-US")} on Level ${challenge.level}. Same bricks, same letter drops, 3 spare lives, no continues. Beat it!`; }
+      : `${challenge.by} scored ${challenge.target.toLocaleString("en-US")} on Level ${challenge.level}. Same bricks, same letter drops, 3 lives, no continues. Beat it!`; }
     startBtn.textContent = `🎯 Accept challenge — beat ${challenge.target.toLocaleString("en-US")}`;
     startBtn.addEventListener("click", () => startChallenge(challenge), { once: true });
   } else if (incomingName) {

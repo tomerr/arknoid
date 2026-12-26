@@ -1024,7 +1024,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
    rich stone/wood textures, detailed SVG icons. */
 #overlay{background:
   linear-gradient(180deg,rgba(4,26,16,.18) 0%,transparent 26%,transparent 52%,rgba(3,20,12,.42) 82%,rgba(2,14,8,.72) 100%),
-  url("menu-bg.webp?v=82") center 42%/cover no-repeat,
+  url("menu-bg.webp?v=83") center 42%/cover no-repeat,
   linear-gradient(180deg,#0d4028,#04170f)}
 #overlay::before{display:none}
 .temple-decor{display:none!important}
@@ -1125,7 +1125,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
 /* Other menus: dimmed artwork behind stone panels */
 #pauseMenu,#panel,#continueMenu{
   background:linear-gradient(rgba(3,20,12,.72),rgba(3,20,12,.82)),
-    url("menu-bg.webp?v=82") center 42%/cover no-repeat,#06281a}
+    url("menu-bg.webp?v=83") center 42%/cover no-repeat,#06281a}
 @media(max-height:760px){
   .game-title-img{max-height:16.5dvh;width:min(88%,360px)}
   .inv-chip{min-height:42px}
@@ -1211,7 +1211,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
    emerald primary plaque, stone rows, wooden small buttons. */
 #pauseMenu,#panel,#continueMenu,#adOverlay,.confirm-overlay{
   background:linear-gradient(rgba(3,20,12,.66),rgba(3,20,12,.80)),
-    url("menu-bg.webp?v=82") center 42%/cover no-repeat,#06281a;
+    url("menu-bg.webp?v=83") center 42%/cover no-repeat,#06281a;
   backdrop-filter:none;-webkit-backdrop-filter:none}
 .discard-confirm-overlay{z-index:67}
 #pauseMenu .card,#panel .card,#continueMenu .card,#adOverlay .card,.confirm-card{
@@ -1468,7 +1468,7 @@ button{line-height:1.15}
 /* ---------- v81: Jungle Wheel (reference match, all wheels) ---------- */
 .wheel-overlay{padding:0!important;z-index:65;background:
   linear-gradient(180deg,rgba(3,20,12,.25),transparent 30%,transparent 62%,rgba(2,14,8,.66)),
-  url("menu-bg.webp?v=82") center 38%/cover no-repeat,#06281a;
+  url("menu-bg.webp?v=83") center 38%/cover no-repeat,#06281a;
   backdrop-filter:none;-webkit-backdrop-filter:none}
 .gift-wheel-overlay{z-index:72}
 .wheel-screen{position:relative;width:min(460px,100%);height:100dvh;max-height:100dvh;margin:0 auto;
@@ -1498,7 +1498,7 @@ button{line-height:1.15}
   background:linear-gradient(180deg,#ff8a5e,#e4572e);color:#fff;font-weight:1000}
 .continue-reset-note{margin:.6dvh 0 0!important;padding:5px 12px;border-radius:12px;background:rgba(60,10,4,.72);
   color:#ffb4a2!important;font-size:.8rem!important;font-weight:800;text-align:center}
-.wheel-stage{position:relative;width:min(94vw,400px,52dvh);margin-top:.6dvh;flex:0 1 auto}
+.wheel-stage{position:relative;width:min(97vw,440px,55dvh);margin-top:.4dvh;flex:0 1 auto} /* v83 bigger wheel */
 .wheel-canvas{display:block;width:100%;height:auto;aspect-ratio:1;filter:drop-shadow(0 20px 34px rgba(0,0,0,.55))}
 .torch{position:absolute;top:26%;font-size:2rem;z-index:2;filter:drop-shadow(0 0 14px rgba(255,150,40,.95));
   animation:torchFlicker .5s ease-in-out infinite alternate}
@@ -1529,7 +1529,7 @@ button{line-height:1.15}
 .wheel-strip span{filter:drop-shadow(0 3px 5px rgba(0,0,0,.5))}
 @media(max-height:760px){
   .wheel-title{font-size:clamp(2rem,9.5vw,2.7rem);margin-top:.6dvh}
-  .wheel-stage{width:min(92vw,340px,46dvh)}
+  .wheel-stage{width:min(95vw,380px,50dvh)}
   .wheel-spin-btn{min-height:52px;font-size:1.6rem}
   .wheel-actions .secondary{min-height:42px}
   .wheel-strip{font-size:1.1rem;padding:5px 10px}
@@ -1538,13 +1538,23 @@ button{line-height:1.15}
 @media(prefers-reduced-motion:reduce){.torch,.wheel-spin-btn{animation:none}}
 
 /* v81 iteration: continue wheel stays big, torches clear of rim */
-#continueMenu .wheel-title{font-size:clamp(2rem,9.5vw,2.9rem);margin-top:.6dvh}
-#continueMenu .wheel-stage{width:min(90vw,372px,47dvh)}
+#continueMenu .wheel-title{font-size:clamp(1.85rem,8.6vw,2.55rem);margin-top:.4dvh;line-height:.9}
+#continueMenu .wheel-stage{width:min(97vw,440px,51dvh)} /* v83: near screen width */
+#continueMenu .wheel-sub{font-size:clamp(.76rem,3.6vw,.94rem);margin-top:.4dvh}
+#continueMenu .wheel-context{margin-top:.5dvh;padding:4px 12px}
+#continueMenu .continue-reset-note{margin-top:.45dvh;padding:4px 10px}
 #continueMenu .wheel-actions .secondary{min-height:48px}
 .torch{top:33%}
 .torch-l{left:-14px}.torch-r{right:-14px}
 @media(max-height:760px){
-  #continueMenu .wheel-title{font-size:clamp(1.7rem,8.5vw,2.3rem)}
-  #continueMenu .wheel-stage{width:min(90vw,340px,45dvh)}
+  #continueMenu .wheel-title{font-size:clamp(1.5rem,7.8vw,2rem)}
+  #continueMenu .wheel-stage{width:min(94vw,360px,43.5dvh)}
+  #continueMenu .wheel-actions .secondary{min-height:46px;padding:6px 4px;font-size:.76rem}
+  #continueMenu .wheel-spin-btn{min-height:50px}
+  #continueMenu .wheel-strip{display:none} /* v83: room for bigger wheel */
+  #continueMenu .wheel-result{min-height:1.1em;margin-top:.4dvh}
   .continue-reset-note{font-size:.74rem!important}
 }
+/* v83: legacy #wheel max-width (215px) capped the continue wheel —
+   canvas fills its (now bigger) stage like the gift wheel. */
+#continueMenu #wheel{max-width:none;width:100%;margin:0}

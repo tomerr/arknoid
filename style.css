@@ -1651,3 +1651,13 @@ button{line-height:1.15}
 .consent-menu .primary,.consent-menu .secondary{min-height:52px}
 .settings-legal{margin:12px 0 0;text-align:center;font-size:.85rem}
 .settings-legal a{color:#ffe9a3}
+
+/* v93: Settings Privacy section + in-app legal reader */
+.settings-section-label{margin:16px 2px 8px;text-align:left;font-weight:1000;letter-spacing:.06em;text-transform:uppercase;color:#ffe9a3;font-size:.9rem}
+.legal-doc{text-align:left;line-height:1.55}
+.legal-doc h2{font-size:1.05rem;color:#ffe9a3;margin:18px 0 6px}
+.legal-doc p,.legal-doc li{font-size:.92rem}
+.legal-doc table{width:100%;border-collapse:collapse;font-size:.85rem;margin:8px 0}
+.legal-doc th,.legal-doc td{border:1px solid rgba(255,255,255,.18);padding:6px 8px;text-align:left;vertical-align:top}
+.legal-doc .card{background:rgba(255,255,255,.05);border-radius:14px;padding:10px 14px}
+.legal-doc a{color:#7ee2a8}

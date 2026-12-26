@@ -1870,7 +1870,7 @@
     adOverlay.classList.add("hidden");
     panel.classList.add("hidden");
     pauseBtn.classList.add("hidden");
-    location.href = location.pathname + "?v=92";
+    location.href = location.pathname + "?v=93";
   }
 
 
@@ -2224,7 +2224,7 @@
       seed: String(seed >>> 0),
       kind: kind === "blitz" ? "blitz" : "level"
     });
-    return `${location.origin}${location.pathname}?v=92#${params.toString()}`;
+    return `${location.origin}${location.pathname}?v=93#${params.toString()}`;
   }
   function parseChallenge(hash) {
     try {
@@ -6915,6 +6915,43 @@
     showMessage(`☄️ Trail: ${TRAILS[trailIndex].name}`, 1.4);
     refreshSettingsLabels();
   }
+
+  // v93: Privacy/Terms readable in-app from Settings (Tomer: "Privacy
+  // should also shown in the settings"). Fetches the bundled page
+  // (works offline/native + service-worker cache), shows its full text
+  // in a scrollable temple panel; Back returns to Settings.
+  function openLegalDoc(kind) {
+    const isPrivacy = kind !== "terms";
+    const file = isPrivacy ? "privacy.html" : "terms.html";
+    const title = isPrivacy ? "🔒 Privacy Policy" : "📜 Terms of Service";
+    panelReturn = openSettings;
+    openPanel(isPrivacy ? "PRIVACY" : "TERMS", title,
+      `<div class="legal-doc"><p>Loading…</p></div>`);
+    if (panelClose) { panelClose.textContent = "← Back"; panelClose.classList.add("primary"); }
+    panelBody.scrollTop = 0;
+    const fallback = `<div class="legal-doc"><p>No accounts, and your IP address is never
+      stored. You choose whether analytics, leaderboard sharing and personalised ads
+      are on, in <b>Settings → Privacy Choices</b>.</p>
+      <p>Full text: <a href="${file}" target="_blank" rel="noopener">${isPrivacy ? "Privacy Policy" : "Terms of Service"}</a>
+      · Contact: <a href="mailto:privacy@tomerr.com">privacy@tomerr.com</a></p></div>`;
+    fetch(file).then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then((html) => {
+        const doc = new DOMParser().parseFromString(html, "text/html");
+        const main = doc.querySelector("main");
+        if (!main) throw new Error("no main");
+        main.querySelectorAll("footer,.badge,h1").forEach((el) => el.remove());
+        main.querySelectorAll("a").forEach((a) => {
+          const href = a.getAttribute("href") || "";
+          if (href === "privacy.html" || href === "terms.html") {
+            a.setAttribute("href", "#");
+            a.addEventListener("click", (e) => { e.preventDefault(); openLegalDoc(href === "terms.html" ? "terms" : "privacy"); });
+          } else if (/^https?:/.test(href)) { a.target = "_blank"; a.rel = "noopener"; }
+        });
+        const wrap = panelBody.querySelector(".legal-doc");
+        if (wrap) { wrap.innerHTML = main.innerHTML; panelBody.scrollTop = 0; }
+      })
+      .catch(() => { const wrap = panelBody.querySelector(".legal-doc"); if (wrap) wrap.innerHTML = fallback; });
+  }
   function openSettings() {
     panelReturn = null;
     const fsRow = isStandaloneDisplay() ? "" :
@@ -6931,11 +6968,15 @@
         <button class="secondary row-btn menu-row" type="button" data-setting="skin"></button>
         <button class="secondary row-btn menu-row" type="button" data-setting="trail"></button>
         <button class="secondary row-btn menu-row" type="button" data-setting="vibration"></button>
-        <button class="secondary row-btn menu-row" type="button" data-setting="privacy"><span class="row-icon" aria-hidden="true">🔒</span><span class="row-text"><b>Privacy Choices</b><small>analytics · leaderboard · ads</small></span></button>
         ${fsRow}
       </div>
-      <p class="lb-sub">Name, music, control, skin, trail and vibration apply immediately and are remembered.</p>
-      <p class="settings-legal"><a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> · <a href="terms.html" target="_blank" rel="noopener">Terms of Service</a></p>`);
+      <div class="settings-section-label">🔒 Privacy</div>
+      <div class="menu-list">
+        <button class="secondary row-btn menu-row" type="button" data-setting="privacy-policy"><span class="row-icon" aria-hidden="true">🔒</span><span class="row-text"><b>Privacy Policy</b><small>what we collect · your rights</small></span><span class="row-chip">▶</span></button>
+        <button class="secondary row-btn menu-row" type="button" data-setting="privacy"><span class="row-icon" aria-hidden="true">✅</span><span class="row-text"><b>Privacy Choices</b><small>analytics · leaderboard · ads</small></span><span class="row-chip">▶</span></button>
+        <button class="secondary row-btn menu-row" type="button" data-setting="terms"><span class="row-icon" aria-hidden="true">📜</span><span class="row-text"><b>Terms of Service</b><small>fair play · virtual items · ads</small></span><span class="row-chip">▶</span></button>
+      </div>
+      <p class="lb-sub">Name, music, control, skin, trail and vibration apply immediately and are remembered.</p>`);
     if (panelClose) { panelClose.textContent = "← Back"; panelClose.classList.add("primary"); }
     refreshSettingsLabels();
     const on = (key, fn) => {
@@ -6955,6 +6996,8 @@
     });
     on("fullscreen", () => { panelReturn = openSettings; toggleFullscreen(); });
     on("privacy", () => showConsentSheet(true));
+    on("privacy-policy", () => openLegalDoc("privacy"));
+    on("terms", () => openLegalDoc("terms"));
     const settingsNameInput = document.getElementById("settingsNameInput");
     const settingsNameSave = document.getElementById("settingsNameSave");
     const settingsNameDice = document.getElementById("settingsNameDice");
@@ -8216,7 +8259,7 @@
         { label: "🔗 Share name level", onClick: async () => {
             const name = cleanNameLevel(document.getElementById("nameLevelInput").value);
             if (name.length < 2) { showToast("Type at least 2 letters (A–Z)"); return; }
-            const url = `${location.origin}${location.pathname}?v=92#name=${name}`;
+            const url = `${location.origin}${location.pathname}?v=93#name=${name}`;
             await shareText("Brick Jungle", `🔤 I made you a Brick Jungle level spelling ${name}! Clear your own name:`, url);
           } }
       ]);
@@ -8312,7 +8355,7 @@
   });
   refreshResumeUI();
   if (pauseMapBtn) pauseMapBtn.addEventListener("click", () => { if (state === "paused") openMap("pause"); }); // v73
-  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=92"; });
+  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=93"; });
   if (playerNameInput) {
     playerNameInput.value = playerName(); // generated name shown, editable
     playerNameInput.addEventListener("change", () => setPlayerName(playerNameInput.value));

@@ -1780,7 +1780,7 @@
 
   // Back to the main menu from anywhere (v37): pause menu in every mode,
   // both end screens, and the continue offer. The start screen DOM is
-  // replaced by the end screens, so returning is a clean reload to ?v=77
+  // replaced by the end screens, so returning is a clean reload to ?v=78
   // (fresh timers/effects/music, exactly like a fresh load) — but the
   // run's fate is settled first:
   //  - Blitz / Ranked / Challenge mid-run: run discarded, autosave
@@ -1828,7 +1828,7 @@
     adOverlay.classList.add("hidden");
     panel.classList.add("hidden");
     pauseBtn.classList.add("hidden");
-    location.href = location.pathname + "?v=77";
+    location.href = location.pathname + "?v=78";
   }
 
 
@@ -2115,7 +2115,7 @@
       seed: String(seed >>> 0),
       kind: kind === "blitz" ? "blitz" : "level"
     });
-    return `${location.origin}${location.pathname}?v=77#${params.toString()}`;
+    return `${location.origin}${location.pathname}?v=78#${params.toString()}`;
   }
   function parseChallenge(hash) {
     try {
@@ -2292,6 +2292,9 @@
     const save = loadJSON(key || SAVE_KEY, null);
     if (!save || save.version !== 1 || !Number.isFinite(save.level)) return null;
     if (save.level < 1 || save.level > LEVELS.length) return null;
+    // v78: a run that lost all lives is never resumable — legacy
+    // continue-pending / dead saves are ignored (no Resume offered).
+    if (save.continuePending || (save.lives != null && save.lives < 0)) return null;
     return save;
   }
   function latestSavedGame() {
@@ -2303,7 +2306,10 @@
     return best;
   }
   function saveGame() {
-    if (!["playing", "paused", "transition", "continue"].includes(state)) return;
+    // v78: never save a dead run — the continue offer (lost all lives)
+    // is not progress. Only a successful continue revives saving.
+    if (state === "continue" || lives < 0) return;
+    if (!["playing", "paused", "transition"].includes(state)) return;
     const snapshot = {
       version: 1,
       savedAt: new Date().toISOString(),
@@ -2317,7 +2323,7 @@
       shrinkTimer, feverTimer, comboStreak,
       wordCollected: [...wordCollected],
       continueUsed,
-      continuePending: state === "continue",
+      continuePending: false,
       levelElapsed: Math.max(0, (performance.now() - levelStartAt) / 1000),
       bricks: bricks.map((b) => ({ alive: b.alive, hp: b.hp })),
       boss: boss ? { hp: boss.hp, x: boss.x, vx: boss.vx } : null,
@@ -2420,12 +2426,8 @@
     if (isTouch) { if (controlMode === "tilt") enableTilt(); goFullscreen(); }
     startMusic();
     fetchRivalScores();
-    if (save.continuePending && gameMode === "normal") {
-      continueUsed = Math.max(0, continueUsed - 1); // offerContinue increments it back
-      offerContinue();
-      showMessage("▶ Welcome back — continue?", 2);
-      return;
-    }
+    // v78: continuePending saves are filtered out by savedGame() —
+    // a dead run can never be resumed.
     pauseBtn.classList.remove("hidden");
     state = "transition";
     celebrating = false;
@@ -2511,6 +2513,11 @@
   // stats, achievements + unlocked skins/trails, daily missions
   // (date-seeded, not tied to Classic progress).
   const PENDING_RESET_KEY = "brick-jungle-pending-reset";
+  // v78: set when Classic lives run out and the continue offer opens.
+  // Cleared only by a successful continue or the finish reset — so
+  // closing the app during the offer can't preserve progress either;
+  // on next launch the dead run is settled (score submitted, reset).
+  const DEAD_RUN_KEY = "brick-jungle-dead-run";
   function resetAllProgress() {
     saveJSON("letter-breaker-unlocked", 1);
     saveJSON("letter-breaker-stars", {});
@@ -2525,6 +2532,8 @@
       try { localStorage.removeItem(key); } catch (e) { /* ignore */ }
     });
     try { localStorage.removeItem(PENDING_RESET_KEY); } catch (e) { /* ignore */ }
+    try { localStorage.removeItem(DEAD_RUN_KEY); } catch (e) { /* ignore */ }
+    hideGiftScene();
     refreshResumeUI();
     refreshInventory();
   }
@@ -2538,6 +2547,19 @@
     resetAllProgress();
     const note = document.getElementById("endResetNote");
     if (note) note.textContent = "🌿 Progress reset — fresh jungle awaits! Map, stars and gifts start over.";
+    return true;
+  }
+  function applyPendingDeadRun() {
+    let dead = null;
+    try { dead = JSON.parse(localStorage.getItem(DEAD_RUN_KEY) || "null"); } catch (e) { /* ignore */ }
+    if (!dead) return false;
+    // App was closed during the continue offer = declining: submit
+    // the final score once, then reset all progress (v66/v78).
+    gameMode = "normal";
+    score = Math.max(0, dead.score || 0);
+    level = clamp(dead.level || 1, 1, LEVELS.length);
+    recordHighScore();
+    resetAllProgress(); // also clears DEAD_RUN_KEY + pending gift scene
     return true;
   }
   function chestClaimed(n) { return gifts.claimed.includes(n); }
@@ -2561,7 +2583,8 @@
     return { icon: "⭐", text: "+1,000 points", apply() { score += 1000; } };
   }
   function claimChest(n) {
-    if (n % 5 !== 0 || chestClaimed(n)) return null;
+    // v78: only collect a gift the player has actually reached.
+    if (n % 5 !== 0 || chestClaimed(n) || !chestReached(n)) return null;
     gifts.claimed.push(n);
     const reward = chestReward(n);
     reward.apply(); // granted exactly once, here
@@ -2571,10 +2594,27 @@
     refreshInventory();
     return chest;
   }
-  // Boss beaten = stars recorded OR a later level unlocked (players who
-  // beat the boss before gifts/stars existed still get their chest).
-  function bossBeaten(n) {
-    return !!starsMap()[n] || unlockedLevel() > n;
+  // v78: a chest is reached only when the boss was completed in the
+  // current progression (stars recorded) AND progression has moved
+  // past it (next level unlocked). Either alone is not enough — a
+  // reset/restart clears both, so unreached chests stay locked.
+  // Level 200 is the finale: completing it is reaching its chest.
+  function chestReached(n) {
+    if (!starsMap()[n]) return false;
+    return n >= LEVELS.length || unlockedLevel() > n;
+  }
+  // A pending gift scene is only valid if its chest was claimed and
+  // reached in current progression (not left over from before a
+  // restart/reset). Invalid leftovers are cleared, never granted.
+  function validPendingScene() {
+    const chest = gifts.pendingScene;
+    if (!chest) return null;
+    let deferredReset = false;
+    try { deferredReset = localStorage.getItem(PENDING_RESET_KEY) === "1"; } catch (e) { /* ignore */ }
+    if (chestClaimed(chest.level) && (chestReached(chest.level) || deferredReset)) return chest;
+    gifts.pendingScene = null;
+    saveGifts();
+    return null;
   }
   const giftSceneEl = document.getElementById("giftScene");
   const giftPrizeEl = document.getElementById("giftPrize");
@@ -2707,7 +2747,7 @@
     // still gets its moment before the countdown (v59) — previously it
     // was claimed silently and never shown.
     const chest = (pendingChest && claimChest(pendingChest.level)) ||
-      gifts.pendingScene;
+      validPendingScene();
     if (chest) {
       pendingChest = null;
       giftDwellPhase = true;
@@ -3029,6 +3069,17 @@
       grantContinue(1, 0, "🎟️ Continue token used — keep going!");
       return;
     }
+    // v78: lost all lives — the dead run is not saved progress.
+    // Clear its autosave now so reload/quit during the offer can
+    // never offer Resume; Classic also arms the dead-run flag so
+    // closing the app settles as a decline (reset) on next launch.
+    clearSavedGame(gameMode);
+    if (gameMode === "normal") {
+      try {
+        localStorage.setItem(DEAD_RUN_KEY,
+          JSON.stringify({ score, level: Math.min(level, LEVELS.length) }));
+      } catch (e) { /* ignore */ }
+    }
     state = "continue";
     continueTimer = 10;
     continueUsed += 1;
@@ -3054,6 +3105,9 @@
     showEnd(false);
   }
   function grantContinue(livesWon, pointsWon, label) {
+    // v78: successful continue revives the run — clear the dead-run
+    // flag and resume saving (saveGame at the end of this function).
+    try { localStorage.removeItem(DEAD_RUN_KEY); } catch (e) { /* ignore */ }
     lives = Math.max(0, livesWon - 1); // lives counter = spare lives
     if (pointsWon) score += pointsWon;
     continueMenu.classList.add("hidden");
@@ -3068,6 +3122,7 @@
     pauseBtn.classList.remove("hidden");
     startMusic();
     showMessage(label, 2.4);
+    saveGame(); // revived run is progress again
     confettiSplash(false);
     playSfx("power", paddle.x);
     buzz([50, 50, 120]);
@@ -5916,7 +5971,9 @@ playSfx("power", x);
     if (restartConfirmText) {
       restartConfirmText.textContent = gameMode === "challenge" && challenge
         ? "Restart this challenge? Your current attempt and score will be lost."
-        : `Level ${level} · Score ${score.toLocaleString("en-US")} — this run's progress and score will be lost.`;
+        : gameMode === "normal"
+          ? `Level ${level} · Score ${score.toLocaleString("en-US")} — restarting resets ALL progress: map back to Level 1, stars and gifts cleared, saved game deleted.`
+          : `Level ${level} · Score ${score.toLocaleString("en-US")} — this run's progress and score will be lost.`;
     }
     restartConfirm.classList.remove("hidden");
     if (restartCancelBtn && restartCancelBtn.focus) restartCancelBtn.focus();
@@ -5929,7 +5986,14 @@ playSfx("power", x);
   if (restartYesBtn) restartYesBtn.addEventListener("click", () => {
     closeRestartConfirm();
     if (gameMode === "challenge" && challenge) startChallenge(challenge);
-    else startGame(gameMode, 1, gameMode === "custom" ? customPattern : null);
+    else {
+      // v78: Classic restart resets level progress like a game
+      // finish (map/stars/gifts/inventory/saves) before the fresh
+      // Level 1 run. Other modes restart only themselves and never
+      // wipe Classic progress.
+      if (gameMode === "normal") resetAllProgress();
+      startGame(gameMode, 1, gameMode === "custom" ? customPattern : null);
+    }
   });
   if (restartConfirm) restartConfirm.addEventListener("click", (event) => {
     if (event.target === restartConfirm) closeRestartConfirm(); // backdrop tap cancels
@@ -6298,7 +6362,7 @@ playSfx("power", x);
     mapScroll = mapCenterScroll(figFloat);
     mapScrollVel = 0; mapScrollTarget = null;
     // Unseen gift from an interrupted celebration: show it here (v59).
-    if (gifts.pendingScene) showGiftScene(gifts.pendingScene);
+    if (validPendingScene()) showGiftScene(gifts.pendingScene);
   }
   function closeMap() {
     if (!mapOpen) return;
@@ -6386,7 +6450,7 @@ playSfx("power", x);
     if (pendingChest && pendingChest.level === mapPickup.boss) pendingChest = null;
     mapRefreshData();
     if (reward) showGiftScene(reward);
-    else if (gifts.pendingScene) showGiftScene(gifts.pendingScene);
+    else if (validPendingScene()) showGiftScene(gifts.pendingScene);
   }
   function finishMapPickup() {
     if (!mapPickup) return;
@@ -6475,9 +6539,22 @@ playSfx("power", x);
     // Tapping an opened 📦 re-shows its prize (no re-grant).
     if (mapPickup) { finishMapPickup(); return; }
     for (let bossLevel = 5; bossLevel <= LEVELS.length; bossLevel += 5) {
-      if (!bossBeaten(bossLevel) && !chestClaimed(bossLevel)) continue;
       const cp = chestPos(bossLevel);
       if (Math.hypot(cp.x - px, cp.y - py) < 44) {
+        // v78: unreached chest — info only, no walk-to-claim skipping
+        // ahead. It unlocks when the boss is beaten and the path
+        // moves past it.
+        if (!chestClaimed(bossLevel) && !chestReached(bossLevel)) {
+          mapShake = { level: bossLevel, t: 0 };
+          buzz(60);
+          mapBanner.innerHTML = `<b>🎁 Gift chest</b><span>🔒 Beat the Level ${bossLevel} boss to reach this gift 🌿</span>`;
+          mapBanner.classList.remove("hidden");
+          clearTimeout(mapInfoTimer);
+          mapInfoTimer = setTimeout(() => {
+            if (mapMode === "menu") mapBanner.classList.add("hidden");
+          }, 2800);
+          return;
+        }
         mapBanner.classList.add("hidden");
         if (chestClaimed(bossLevel)) {
           const r = chestReward(bossLevel);
@@ -7030,7 +7107,7 @@ playSfx("power", x);
     const y = cp.y - mapScroll;
     if (y < -70 || y > mapH + 70) return;
     const claimed = chestClaimed(bossLevel);
-    const claimable = !claimed && (!!mapStars[bossLevel] || mapUnlocked > bossLevel);
+    const claimable = !claimed && !!mapStars[bossLevel] && (bossLevel >= LEVELS.length || mapUnlocked > bossLevel); // v78: reached = boss done AND past it
     c.save();
     // stone plinth so it sits on the path
     c.fillStyle = "rgba(40,80,40,.35)";
@@ -7414,7 +7491,7 @@ playSfx("power", x);
         { label: "🔗 Share name level", onClick: async () => {
             const name = cleanNameLevel(document.getElementById("nameLevelInput").value);
             if (name.length < 2) { showToast("Type at least 2 letters (A–Z)"); return; }
-            const url = `${location.origin}${location.pathname}?v=77#name=${name}`;
+            const url = `${location.origin}${location.pathname}?v=78#name=${name}`;
             await shareText("Brick Jungle", `🔤 I made you a Brick Jungle level spelling ${name}! Clear your own name:`, url);
           } }
       ]);
@@ -7510,7 +7587,7 @@ playSfx("power", x);
   });
   refreshResumeUI();
   if (pauseMapBtn) pauseMapBtn.addEventListener("click", () => { if (state === "paused") openMap("pause"); }); // v73
-  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=77"; });
+  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=78"; });
   if (playerNameInput) {
     playerNameInput.value = playerName(); // generated name shown, editable
     playerNameInput.addEventListener("change", () => setPlayerName(playerNameInput.value));
@@ -7603,12 +7680,13 @@ playSfx("power", x);
   // v66: trophy scene already seen but reset flag left behind (app
   // closed on the win scene) — land the reset now. If the trophy
   // scene is still pending, Continue applies it instead.
-  if (!gifts.pendingScene) applyPendingFinishReset();
+  applyPendingDeadRun(); // v78: closed during continue offer = decline + reset
+  if (!validPendingScene()) applyPendingFinishReset();
   // v59: a gift claimed but never seen (app closed mid-celebration,
   // reduced motion, tap-skip) re-shows on launch until seen. Reward
   // was granted once at claim time; this only displays it.
-  if (gifts.pendingScene) {
-    setTimeout(() => { if (gifts.pendingScene) showGiftScene(gifts.pendingScene); }, 700);
+  if (validPendingScene()) {
+    setTimeout(() => { if (validPendingScene()) showGiftScene(gifts.pendingScene); }, 700);
   }
   // Pure-function hooks for automated tests (no gameplay effect).
   window.__LB_TEST__ = {
@@ -7696,6 +7774,9 @@ playSfx("power", x);
       return { x: target.x + target.w / 2, y: target.y + target.h / 2 };
     },
     completeLevel: () => nextLevel(false),
+    chestReached: (n) => chestReached(n),
+    claimChest: (n) => claimChest(n),
+    saveNow: () => saveGame(),
     giftState: () => ({ claimed: [...gifts.claimed], shield: gifts.shield,
       tokens: gifts.tokens, pendingPower: gifts.pendingPower,
       pendingScene: gifts.pendingScene,
@@ -7719,7 +7800,9 @@ playSfx("power", x);
       text: freshRunText ? freshRunText.textContent : "" }),
     mapState: () => ({ open: mapOpen, mode: mapMode, fig: figFloat, scroll: mapScroll,
       walking: !!mapWalk, unlocked: mapUnlocked,
-      nodeScreen: (n) => { const p = mapNode(n); return { x: p.x, y: p.y - mapScroll }; } }),
+      nodeScreen: (n) => { const p = mapNode(n); return { x: p.x, y: p.y - mapScroll }; },
+      chestScreen: (n) => { const p = chestPos(n); return { x: p.x, y: p.y - mapScroll }; },
+      banner: () => mapBanner.innerHTML, bannerHidden: () => mapBanner.classList.contains("hidden") }),
     state: () => ({ level, state, gameMode, score, lives,
       bricksLeft: bricks.filter((b) => b.alive && !isFixture(b)).length,
       bossHp: boss ? boss.hp : null,

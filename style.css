@@ -1024,7 +1024,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
    rich stone/wood textures, detailed SVG icons. */
 #overlay{background:
   linear-gradient(180deg,rgba(4,26,16,.18) 0%,transparent 26%,transparent 52%,rgba(3,20,12,.42) 82%,rgba(2,14,8,.72) 100%),
-  url("menu-bg.webp?v=87") center 42%/cover no-repeat,
+  url("menu-bg.webp?v=88") center 42%/cover no-repeat,
   linear-gradient(180deg,#0d4028,#04170f)}
 #overlay::before{display:none}
 .temple-decor{display:none!important}
@@ -1125,7 +1125,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
 /* Other menus: dimmed artwork behind stone panels */
 #pauseMenu,#panel,#continueMenu{
   background:linear-gradient(rgba(3,20,12,.72),rgba(3,20,12,.82)),
-    url("menu-bg.webp?v=87") center 42%/cover no-repeat,#06281a}
+    url("menu-bg.webp?v=88") center 42%/cover no-repeat,#06281a}
 @media(max-height:760px){
   .game-title-img{max-height:16.5dvh;width:min(88%,360px)}
   .inv-chip{min-height:42px}
@@ -1211,7 +1211,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
    emerald primary plaque, stone rows, wooden small buttons. */
 #pauseMenu,#panel,#continueMenu,#adOverlay,.confirm-overlay{
   background:linear-gradient(rgba(3,20,12,.66),rgba(3,20,12,.80)),
-    url("menu-bg.webp?v=87") center 42%/cover no-repeat,#06281a;
+    url("menu-bg.webp?v=88") center 42%/cover no-repeat,#06281a;
   backdrop-filter:none;-webkit-backdrop-filter:none}
 .discard-confirm-overlay{z-index:67}
 #pauseMenu .card,#panel .card,#continueMenu .card,#adOverlay .card,.confirm-card{
@@ -1468,7 +1468,7 @@ button{line-height:1.15}
 /* ---------- v81: Jungle Wheel (reference match, all wheels) ---------- */
 .wheel-overlay{padding:0!important;z-index:65;background:
   linear-gradient(180deg,rgba(3,20,12,.25),transparent 30%,transparent 62%,rgba(2,14,8,.66)),
-  url("menu-bg.webp?v=87") center 38%/cover no-repeat,#06281a;
+  url("menu-bg.webp?v=88") center 38%/cover no-repeat,#06281a;
   backdrop-filter:none;-webkit-backdrop-filter:none}
 .gift-wheel-overlay{z-index:72}
 .wheel-screen{position:relative;width:min(460px,100%);height:100dvh;max-height:100dvh;margin:0 auto;
@@ -1586,3 +1586,44 @@ button{line-height:1.15}
 @media(prefers-reduced-motion:reduce){#panel .menu-row-default{animation:none}}
 /* v87: disabled WHEEL USED spin button fits one line */
 .wheel-spin-btn:disabled{font-size:1.35rem;letter-spacing:.04em;white-space:nowrap}
+
+/* v88: big 40s continue-offer countdown plaque (hard to miss).
+   Title goes one line on the continue screen to make room, so the
+   wheel stays near screen width at 393x852 and 390x700. */
+#continueMenu .wheel-title{font-size:clamp(1.9rem,8.6vw,2.4rem);line-height:1.05}
+#continueMenu .wheel-title span{display:inline}
+#continueMenu .wheel-title span+span{margin-left:.18em}
+#continueMenu .wheel-stage{width:min(97vw,440px,44dvh)}
+#continueMenu .wheel-strip{display:none} /* v88: room for timer plaque */
+.continue-timer{position:relative;display:flex;align-items:center;gap:10px;margin-top:.7dvh;
+  padding:6px 20px 13px;border-radius:16px;color:#ffe9a3;
+  background:linear-gradient(180deg,rgba(74,46,8,.92),rgba(44,26,4,.95));
+  box-shadow:inset 0 0 0 2.5px rgba(245,197,66,.9),inset 0 2px 0 rgba(255,244,200,.5),
+    0 12px 28px rgba(0,0,0,.55)}
+.continue-timer-icon{font-size:1.9rem;line-height:1;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))}
+#continueMenu #continueCount{display:block;min-width:1.3em;height:auto;padding:0;background:none;
+  font-size:46px;line-height:1;font-weight:1000;text-align:center;color:#fff;
+  -webkit-text-fill-color:#fff; /* beat the old pill fill (line ~400) */
+  font-variant-numeric:tabular-nums;text-shadow:0 3px 0 rgba(120,45,0,.9),0 6px 16px rgba(0,0,0,.7)}
+.continue-timer-label{font-size:.72rem;font-weight:1000;letter-spacing:.16em;line-height:1.35;color:#ffd23f}
+.continue-timer-track{position:absolute;left:14px;right:14px;bottom:5px;height:6px;border-radius:999px;
+  background:rgba(255,255,255,.18);overflow:hidden}
+#continueTimerBar{display:block;height:100%;width:100%;border-radius:999px;
+  background:linear-gradient(90deg,#fb8500,#ffd23f);transition:width .2s linear}
+.continue-timer.urgent{background:linear-gradient(180deg,rgba(120,18,10,.95),rgba(74,8,4,.97));
+  box-shadow:inset 0 0 0 2.5px rgba(255,89,100,.95),0 0 26px rgba(255,60,60,.55),0 12px 28px rgba(0,0,0,.55);
+  animation:continueUrgent .5s ease-in-out infinite alternate}
+.continue-timer.urgent #continueCount{color:#ffe3e3;-webkit-text-fill-color:#ffe3e3}
+.continue-timer.urgent .continue-timer-label{color:#ffb4a2}
+.continue-timer.urgent #continueTimerBar{background:linear-gradient(90deg,#e4572e,#ff5964)}
+.continue-timer.stopped{opacity:.45;animation:none}
+@keyframes continueUrgent{from{transform:scale(1)}to{transform:scale(1.045)}}
+@media(max-height:760px){
+  #continueMenu .wheel-stage{width:min(94vw,360px,42dvh)} /* v88: timer plaque room */
+  #continueMenu .wheel-title{font-size:clamp(1.55rem,7.8vw,2rem)}
+  .continue-timer{margin-top:.5dvh;padding:4px 16px 11px;gap:8px}
+  .continue-timer-icon{font-size:1.5rem}
+  #continueMenu #continueCount{font-size:38px}
+  .continue-timer-label{font-size:.64rem}
+}
+@media(prefers-reduced-motion:reduce){.continue-timer.urgent{animation:none}}

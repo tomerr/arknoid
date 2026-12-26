@@ -69,6 +69,8 @@
   const panelClose = document.getElementById("panelClose");
   const continueMenu = document.getElementById("continueMenu");
   const continueCount = document.getElementById("continueCount");
+  const continueTimerWrap = document.getElementById("continueTimerWrap");
+  const continueTimerBar = document.getElementById("continueTimerBar");
   const continueScore = document.getElementById("continueScore");
   const continueLevel = document.getElementById("continueLevel");
   const continueResult = document.getElementById("continueResult");
@@ -1820,7 +1822,7 @@
 
   // Back to the main menu from anywhere (v37): pause menu in every mode,
   // both end screens, and the continue offer. The start screen DOM is
-  // replaced by the end screens, so returning is a clean reload to ?v=87
+  // replaced by the end screens, so returning is a clean reload to ?v=88
   // (fresh timers/effects/music, exactly like a fresh load) — but the
   // run's fate is settled first:
   //  - Blitz / Ranked / Challenge mid-run: run discarded, autosave
@@ -3105,7 +3107,28 @@
   }
 
   // ---------- Continue: countdown + spin wheel / watch ad ----------
+  // v88: 40 seconds to decide (was 10, too easy to miss) with a big
+  // timer plaque + depleting bar; urgent red pulse under 10s, tick
+  // beeps in the last 5s. Pauses while the No-thanks warning is open
+  // or the tab is hidden; spin/ad cancel it (continueTimer = 999).
+  const CONTINUE_OFFER_SECONDS = 40;
   let continueTimer = 0;
+  let continueTickSecond = -1; // last whole second ticked (last-5s beeps)
+  function updateContinueTimerUI() {
+    // Stopped (999 = spin/ad chosen): freeze the last shown value.
+    if (continueTimer < 100) {
+      const left = Math.max(0, Math.ceil(continueTimer));
+      if (continueCount) continueCount.textContent = String(left);
+      if (continueTimerBar) {
+        const frac = clamp(continueTimer / CONTINUE_OFFER_SECONDS, 0, 1);
+        continueTimerBar.style.width = `${(frac * 100).toFixed(1)}%`;
+      }
+    }
+    if (continueTimerWrap) {
+      continueTimerWrap.classList.toggle("urgent", continueTimer <= 10);
+      continueTimerWrap.classList.toggle("stopped", continueTimer >= 100);
+    }
+  }
   let continueUsed = 0;
   let continueWheelUsed = false; // v87: game-over wheel is once per run
   let endConfirmOpen = false; // v66: "No thanks" warning pauses countdown
@@ -3474,13 +3497,14 @@
       } catch (e) { /* ignore */ }
     }
     state = "continue";
-    continueTimer = 10;
+    continueTimer = CONTINUE_OFFER_SECONDS; // v88: 40s to decide
+    continueTickSecond = -1;
     continueUsed += 1;
     pauseMusic();
     pauseBtn.classList.add("hidden");
     continueScore.textContent = score;
     continueLevel.textContent = Math.min(level, LEVELS.length);
-    continueCount.textContent = "10";
+    updateContinueTimerUI();
     continueResult.textContent = "";
     // v66: warn on the offer itself — countdown expiry also ends the
     // game and (Classic) resets all progress.
@@ -3531,6 +3555,7 @@
     spinBtn.disabled = true;
     adBtn.disabled = true;
     continueTimer = 999; // stop countdown while spinning
+    updateContinueTimerUI();
     spinJungleWheel(wheelCanvas, (winner) => {
       // v87: prize only — continuing serves ONE last ball at ❤️0.
       // Only the +3 LIVES segment grants spare hearts.
@@ -3558,7 +3583,8 @@
   ];
   adBtn.addEventListener("click", () => {
     if (state !== "continue" || wheelSpinning) return;
-    continueTimer = 999;
+    continueTimer = 999; // v88: ad cancels the countdown
+    updateContinueTimerUI();
     const ad = ADS[Math.floor(Math.random() * ADS.length)];
     adEmoji.textContent = ad.emoji;
     adTitle.textContent = ad.title;
@@ -4268,17 +4294,16 @@
     hitFlash = Math.max(0, hitFlash - dt * 2.6);
     balls.forEach((b) => { b.squash = Math.max(0, (b.squash || 0) - dt * 7); });
     if (state === "continue") {
-      if (continueTimer < 100 && !endConfirmOpen) { // v66: warning pauses countdown
+      // v88: 40s countdown. Pauses while the No-thanks warning is
+      // open (v66) or the tab is hidden — never expires in background.
+      if (continueTimer < 100 && !endConfirmOpen && !document.hidden) {
         continueTimer -= realDt;
-        continueCount.textContent = String(Math.max(0, Math.ceil(continueTimer)));
-        if (continueTimer <= 0) endContinueOffer();
-      }
-      return;
-    }
-    if (state === "continue") {
-      if (continueTimer < 100 && !endConfirmOpen) { // v66: warning pauses countdown
-        continueTimer -= realDt;
-        continueCount.textContent = String(Math.max(0, Math.ceil(continueTimer)));
+        updateContinueTimerUI();
+        const left = Math.ceil(continueTimer);
+        if (left <= 5 && left > 0 && left !== continueTickSecond) {
+          continueTickSecond = left; // tick each of the last 5 seconds
+          beep(left === 1 ? 1320 : 880, 0.09, "square", 0.045);
+        }
         if (continueTimer <= 0) endContinueOffer();
       }
       return;
@@ -8322,6 +8347,7 @@
       heartParticles: particles.filter((p) => p.heart).length,
       extraLifeSfx: extraLifeSfxCount, heartPulse: heartPulseTimer, lives }),
     offerContinue: () => offerContinue(),
+    setContinueTimer: (s) => { continueTimer = s; continueTickSecond = -1; updateContinueTimerUI(); },
     wheelSegments: () => WHEEL.map((w) => ({ id: w.id, weight: w.weight, lines: w.lines, continueLines: w.continueLines })),
     forceWheelPrize: (id) => { forcedWheelPrize = id; },
     continueState: () => ({ wheelUsed: continueWheelUsed, lives, score, tokens: gifts.tokens, state }),

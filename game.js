@@ -1871,7 +1871,7 @@
     adOverlay.classList.add("hidden");
     panel.classList.add("hidden");
     pauseBtn.classList.add("hidden");
-    location.href = location.pathname + "?v=95";
+    location.href = location.pathname + "?v=96";
   }
 
 
@@ -2225,7 +2225,7 @@
       seed: String(seed >>> 0),
       kind: kind === "blitz" ? "blitz" : "level"
     });
-    return `${location.origin}${location.pathname}?v=95#${params.toString()}`;
+    return `${location.origin}${location.pathname}?v=96#${params.toString()}`;
   }
   function parseChallenge(hash) {
     try {
@@ -3628,7 +3628,14 @@
     const wheelSub = document.getElementById("continueWheelSub");
     if (wheelSub) wheelSub.textContent = continueWheelUsed
       ? "WHEEL USED — WATCH AD FOR +1 LIFE!" : "ONE SPIN — 5,000 POINTS ENDS THE GAME!";
+    // v96: wheel used up => the ad IS the continue chance. Make it
+    // the big primary action (CSS .wheel-used), always enabled and
+    // visible — never hidden/disabled on a game-over offer.
+    continueMenu.classList.toggle("wheel-used", continueWheelUsed);
     adBtn.disabled = false;
+    adBtn.classList.remove("hidden");
+    adBtn.textContent = continueWheelUsed
+      ? "📺 WATCH AD +1 LIFE ❤️" : "📺 Watch ad +1 life";
     refreshWheelBars();
     drawWheel();
     continueMenu.classList.remove("hidden");
@@ -8269,7 +8276,7 @@
         { label: "🔗 Share name level", onClick: async () => {
             const name = cleanNameLevel(document.getElementById("nameLevelInput").value);
             if (name.length < 2) { showToast("Type at least 2 letters (A–Z)"); return; }
-            const url = `${location.origin}${location.pathname}?v=95#name=${name}`;
+            const url = `${location.origin}${location.pathname}?v=96#name=${name}`;
             await shareText("Brick Jungle", `🔤 I made you a Brick Jungle level spelling ${name}! Clear your own name:`, url);
           } }
       ]);
@@ -8365,7 +8372,7 @@
   });
   refreshResumeUI();
   if (pauseMapBtn) pauseMapBtn.addEventListener("click", () => { if (state === "paused") openMap("pause"); }); // v73
-  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=95"; });
+  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=96"; });
   if (playerNameInput) {
     playerNameInput.value = playerName(); // generated name shown, editable
     playerNameInput.addEventListener("change", () => setPlayerName(playerNameInput.value));

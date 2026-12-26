@@ -1024,7 +1024,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
    rich stone/wood textures, detailed SVG icons. */
 #overlay{background:
   linear-gradient(180deg,rgba(4,26,16,.18) 0%,transparent 26%,transparent 52%,rgba(3,20,12,.42) 82%,rgba(2,14,8,.72) 100%),
-  url("menu-bg.webp?v=95") center 42%/cover no-repeat,
+  url("menu-bg.webp?v=96") center 42%/cover no-repeat,
   linear-gradient(180deg,#0d4028,#04170f)}
 #overlay::before{display:none}
 .temple-decor{display:none!important}
@@ -1125,7 +1125,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
 /* Other menus: dimmed artwork behind stone panels */
 #pauseMenu,#panel,#continueMenu{
   background:linear-gradient(rgba(3,20,12,.72),rgba(3,20,12,.82)),
-    url("menu-bg.webp?v=95") center 42%/cover no-repeat,#06281a}
+    url("menu-bg.webp?v=96") center 42%/cover no-repeat,#06281a}
 @media(max-height:760px){
   .game-title-img{max-height:16.5dvh;width:min(88%,360px)}
   .inv-chip{min-height:42px}
@@ -1211,7 +1211,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
    emerald primary plaque, stone rows, wooden small buttons. */
 #pauseMenu,#panel,#continueMenu,#adOverlay,.confirm-overlay{
   background:linear-gradient(rgba(3,20,12,.66),rgba(3,20,12,.80)),
-    url("menu-bg.webp?v=95") center 42%/cover no-repeat,#06281a;
+    url("menu-bg.webp?v=96") center 42%/cover no-repeat,#06281a;
   backdrop-filter:none;-webkit-backdrop-filter:none}
 .discard-confirm-overlay{z-index:67}
 #pauseMenu .card,#panel .card,#continueMenu .card,#adOverlay .card,.confirm-card{
@@ -1468,7 +1468,7 @@ button{line-height:1.15}
 /* ---------- v81: Jungle Wheel (reference match, all wheels) ---------- */
 .wheel-overlay{padding:0!important;z-index:65;background:
   linear-gradient(180deg,rgba(3,20,12,.25),transparent 30%,transparent 62%,rgba(2,14,8,.66)),
-  url("menu-bg.webp?v=95") center 38%/cover no-repeat,#06281a;
+  url("menu-bg.webp?v=96") center 38%/cover no-repeat,#06281a;
   backdrop-filter:none;-webkit-backdrop-filter:none}
 .gift-wheel-overlay{z-index:72}
 .wheel-screen{position:relative;width:min(460px,100%);height:100dvh;max-height:100dvh;margin:0 auto;
@@ -1755,3 +1755,22 @@ button{line-height:1.15}
   .resume-main .play-icon svg{width:32px}
   #startBtn.has-save{min-height:42px}
 }
+
+/* v96: no wheel spin left => Watch Ad is the continue chance.
+   Big emerald primary button, dead spin button hidden and wheel
+   shrunk so the ad button can never fall below the fold on short
+   Safari viewports (browser bars). */
+#continueMenu.wheel-used .wheel-spin-btn{display:none}
+#continueMenu.wheel-used .wheel-stage{width:min(88vw,360px,38dvh)}
+#continueMenu.wheel-used .wheel-actions{grid-template-columns:1fr 1fr;margin-top:1.2dvh}
+#continueMenu.wheel-used #adBtn{grid-column:1/-1;min-height:64px;font-size:1.3rem;font-weight:1000;
+  letter-spacing:.03em;color:#fff7e0;text-transform:uppercase;
+  background:linear-gradient(180deg,#2fbf71,#128a4c 52%,#0a5c33);
+  box-shadow:inset 0 2px 0 rgba(255,244,200,.65),inset 0 0 0 2.5px rgba(245,197,66,.95),
+    inset 0 -6px 10px rgba(0,0,0,.3),0 0 24px rgba(47,191,113,.55),0 12px 26px rgba(0,0,0,.45);
+  animation:defaultPulse 1.6s ease-in-out infinite}
+@media(max-height:760px){
+  #continueMenu.wheel-used .wheel-stage{width:min(84vw,320px,34dvh)}
+  #continueMenu.wheel-used #adBtn{min-height:56px;font-size:1.12rem}
+}
+@media(prefers-reduced-motion:reduce){#continueMenu.wheel-used #adBtn{animation:none}}

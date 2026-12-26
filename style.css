@@ -1024,7 +1024,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
    rich stone/wood textures, detailed SVG icons. */
 #overlay{background:
   linear-gradient(180deg,rgba(4,26,16,.18) 0%,transparent 26%,transparent 52%,rgba(3,20,12,.42) 82%,rgba(2,14,8,.72) 100%),
-  url("menu-bg.webp?v=70") center 42%/cover no-repeat,
+  url("menu-bg.webp?v=71") center 42%/cover no-repeat,
   linear-gradient(180deg,#0d4028,#04170f)}
 #overlay::before{display:none}
 .temple-decor{display:none!important}
@@ -1125,7 +1125,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
 /* Other menus: dimmed artwork behind stone panels */
 #pauseMenu,#panel,#continueMenu{
   background:linear-gradient(rgba(3,20,12,.72),rgba(3,20,12,.82)),
-    url("menu-bg.webp?v=70") center 42%/cover no-repeat,#06281a}
+    url("menu-bg.webp?v=71") center 42%/cover no-repeat,#06281a}
 @media(max-height:760px){
   .game-title-img{max-height:16.5dvh;width:min(88%,360px)}
   .inv-chip{min-height:42px}
@@ -1184,3 +1184,8 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
 .game-subtitle{background-image:linear-gradient(180deg,#fff6c9,#ffd23f 52%,#f59e0b)}
 .start-card .mode-btn{justify-content:center!important}
 .start-card .tile-text small{font-size:clamp(.66rem,3.25vw,.8rem)}
+
+/* v71: card subtexts + wooden labels fit clear of rivets/edges */
+.start-card .tile-text small{font-size:clamp(.55rem,2.45vw,.60rem);letter-spacing:-.03em}
+.start-card .bottom-row .small-btn{font-size:.80rem;padding:8px 3px;gap:4px;letter-spacing:-.01em}
+.start-card .bottom-row .wood-icon{width:18px;height:18px;margin-left:0}

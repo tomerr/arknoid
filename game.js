@@ -1819,7 +1819,7 @@
 
   // Back to the main menu from anywhere (v37): pause menu in every mode,
   // both end screens, and the continue offer. The start screen DOM is
-  // replaced by the end screens, so returning is a clean reload to ?v=83
+  // replaced by the end screens, so returning is a clean reload to ?v=84
   // (fresh timers/effects/music, exactly like a fresh load) — but the
   // run's fate is settled first:
   //  - Blitz / Ranked / Challenge mid-run: run discarded, autosave
@@ -1867,7 +1867,7 @@
     adOverlay.classList.add("hidden");
     panel.classList.add("hidden");
     pauseBtn.classList.add("hidden");
-    location.href = location.pathname + "?v=83";
+    location.href = location.pathname + "?v=84";
   }
 
 
@@ -2154,7 +2154,7 @@
       seed: String(seed >>> 0),
       kind: kind === "blitz" ? "blitz" : "level"
     });
-    return `${location.origin}${location.pathname}?v=83#${params.toString()}`;
+    return `${location.origin}${location.pathname}?v=84#${params.toString()}`;
   }
   function parseChallenge(hash) {
     try {
@@ -3105,16 +3105,19 @@
   let endConfirmOpen = false; // v66: "No thanks" warning pauses countdown
   // v81 Jungle Wheel — 8 equal segments like Tomer's reference;
   // weights are the odds (jackpot rare). Same wheel for the gift
-  // spin and the end-of-game continue spin.
+  // spin and the end-of-game continue spin. v84: continueLines —
+  // EVERY continue segment also grants +1 life (the continue), so
+  // the label must say so (points segments hid it); gift-wheel
+  // lines stay bonus-only because gift points grant no life.
   const WHEEL = [
-    { id: "lives3", icon: "❤️", lines: ["+3 LIVES"], color: "#d63a2f", color2: "#a31f16", weight: 18 },
-    { id: "shield", icon: "🛡️", lines: ["SHIELD ×1"], color: "#2b6cb0", color2: "#1a4a7a", weight: 18 },
-    { id: "skip", icon: "🧭", lines: ["SKIP LEVEL"], color: "#2f9e44", color2: "#1e6b2e", weight: 10 },
-    { id: "points5k", icon: "⭐", lines: ["5,000", "POINTS"], color: "#e8a812", color2: "#b97a06", weight: 16 },
-    { id: "continues", icon: "🎟️", lines: ["+2", "CONTINUES"], color: "#7b3fa0", color2: "#552a73", weight: 12 },
-    { id: "balls", icon: "🟡", lines: ["EXTRA", "BALLS ×3"], color: "#dd7e1f", color2: "#a85a10", weight: 12 },
-    { id: "superShield", icon: "🪽", lines: ["SUPER", "SHIELD"], color: "#14957f", color2: "#0b6656", weight: 10 },
-    { id: "jackpot", icon: "🏆", lines: ["JACKPOT", "10,000 PTS"], color: "#8f1d1d", color2: "#5f1010", weight: 4 }
+    { id: "lives3", icon: "❤️", lines: ["+3 LIVES"], continueLines: ["+3 LIVES", "+1 LIFE = 4"], color: "#d63a2f", color2: "#a31f16", weight: 18 },
+    { id: "shield", icon: "🛡️", lines: ["SHIELD ×1"], continueLines: ["SHIELD ×1", "+1 LIFE"], color: "#2b6cb0", color2: "#1a4a7a", weight: 18 },
+    { id: "skip", icon: "🧭", lines: ["SKIP LEVEL"], continueLines: ["SKIP LEVEL", "+1 LIFE"], color: "#2f9e44", color2: "#1e6b2e", weight: 10 },
+    { id: "points5k", icon: "⭐", lines: ["5,000", "POINTS"], continueLines: ["5,000", "POINTS", "+1 LIFE"], color: "#e8a812", color2: "#b97a06", weight: 16 },
+    { id: "continues", icon: "🎟️", lines: ["+2", "CONTINUES"], continueLines: ["+2 CONTINUES", "+1 LIFE"], color: "#7b3fa0", color2: "#552a73", weight: 12 },
+    { id: "balls", icon: "🟡", lines: ["EXTRA", "BALLS ×3"], continueLines: ["EXTRA", "BALLS ×3", "+1 LIFE"], color: "#dd7e1f", color2: "#a85a10", weight: 12 },
+    { id: "superShield", icon: "🪽", lines: ["SUPER", "SHIELD"], continueLines: ["SUPER", "SHIELD", "+1 LIFE"], color: "#14957f", color2: "#0b6656", weight: 10 },
+    { id: "jackpot", icon: "🏆", lines: ["JACKPOT", "10,000 PTS"], continueLines: ["JACKPOT", "10,000 PTS", "+1 LIFE"], color: "#8f1d1d", color2: "#5f1010", weight: 4 }
   ];
   let wheelAngle = 0;
   let wheelSpinning = false;
@@ -3136,7 +3139,7 @@
   // Draw the reference wheel: carved stone glyph rim with green gems
   // in gold settings, colored segments with icons/labels, golden
   // sun-face hub, winged gold pointer at the top.
-  function drawWheelOn(canvas, angle) {
+  function drawWheelOn(canvas, angle, context = "gift") {
     if (!canvas) return;
     const wctx = canvas.getContext("2d");
     const size = canvas.width;
@@ -3195,9 +3198,10 @@
       wctx.rotate(-angle);
       wctx.textAlign = "center"; wctx.textBaseline = "middle";
       wctx.shadowColor = "rgba(0,0,0,.55)"; wctx.shadowBlur = 6; wctx.shadowOffsetY = 3;
+      const segLines = context === "continue" && seg.continueLines ? seg.continueLines : seg.lines;
       if (seg.id === "balls") {
         // v82: three golden balls like the reference, not one emoji.
-        [[-0.085, -0.085, 0.052], [0.085, -0.085, 0.052], [0, -0.145, 0.06]].forEach(([bx, by, br]) => {
+        [[ -0.085, segLines.length > 2 ? -0.125 : -0.085, 0.052], [0.085, segLines.length > 2 ? -0.125 : -0.085, 0.052], [0, segLines.length > 2 ? -0.18 : -0.145, 0.06]].forEach(([bx, by, br]) => {
           const bg = wctx.createRadialGradient(bx * R - br * R * 0.35, by * R - br * R * 0.4, br * R * 0.15, bx * R, by * R, br * R);
           bg.addColorStop(0, "#fff3b0"); bg.addColorStop(0.55, "#f5c542"); bg.addColorStop(1, "#b97a06");
           wctx.beginPath(); wctx.arc(bx * R, by * R, br * R, 0, Math.PI * 2);
@@ -3205,13 +3209,13 @@
           wctx.lineWidth = 2; wctx.strokeStyle = "rgba(122,77,3,.8)"; wctx.stroke();
         });
       } else {
-        wctx.font = `${Math.round(R * 0.19)}px system-ui`;
-        wctx.fillText(seg.icon, 0, -R * 0.12);
+        wctx.font = `${Math.round(R * (segLines.length > 2 ? 0.155 : 0.19))}px system-ui`;
+        wctx.fillText(seg.icon, 0, segLines.length > 2 ? -R * 0.145 : -R * 0.12);
       }
       wctx.shadowBlur = 0; wctx.shadowOffsetY = 2;
       wctx.fillStyle = "#ffffff";
       wctx.strokeStyle = "rgba(0,0,0,.45)"; wctx.lineWidth = 3;
-      seg.lines.forEach((line, li) => {
+      segLines.forEach((line, li) => {
         // v82: auto-fit each label inside its wedge (chord width at
         // this radius) so nothing clips behind the hub or neighbours.
         let fs = line.length > 9 ? R * 0.068 : R * 0.08;
@@ -3222,7 +3226,9 @@
           fs *= maxW / w;
           wctx.font = `1000 ${Math.round(fs)}px system-ui`;
         }
-        const y = (seg.lines.length > 1 ? R * 0.012 : R * 0.04) + li * R * 0.088;
+        const y = (segLines.length > 2 ? -R * 0.035 : segLines.length > 1 ? R * 0.012 : R * 0.04) +
+          li * R * (segLines.length > 2 ? 0.082 : 0.088);
+        wctx.fillStyle = line.includes("+1 LIFE") ? "#ffe9a3" : "#ffffff";
         wctx.strokeText(line, 0, y);
         wctx.fillText(line, 0, y);
       });
@@ -3321,9 +3327,9 @@
     wctx.fillStyle = "#f5c542"; wctx.fill(); wctx.stroke();
     wctx.restore();
   }
-  function drawWheel() { drawWheelOn(wheelCanvas, wheelAngle); }
+  function drawWheel() { drawWheelOn(wheelCanvas, wheelAngle, "continue"); }
   // Shared spin: weighted pick, 6 turns, ease-out, tick sounds.
-  function spinJungleWheel(canvas, onDone) {
+  function spinJungleWheel(canvas, onDone, context = "gift") {
     if (wheelSpinning) return;
     wheelSpinning = true;
     const total = WHEEL.reduce((a, seg) => a + seg.weight, 0);
@@ -3353,7 +3359,7 @@
       const t = clamp((now - started) / duration, 0, 1);
       const eased = 1 - Math.pow(1 - t, 4);
       wheelAngle = from + (to - from) * eased;
-      drawWheelOn(canvas, wheelAngle);
+      drawWheelOn(canvas, wheelAngle, context);
       if (Math.floor(wheelAngle / (sweep / 2)) !== lastTick) {
         lastTick = Math.floor(wheelAngle / (sweep / 2));
         playSfx("wall", 0.5);
@@ -3513,15 +3519,16 @@
     spinJungleWheel(wheelCanvas, (winner) => {
       // v81: every segment grants the continue plus its bonus.
       const bonusLives = winner.id === "lives3" ? 3 : 0;
-      const label = winner.id === "lives3" ? "❤️ +3 LIVES"
-        : applyWheelPrize(winner);
+      const label = winner.id === "lives3"
+        ? "❤️ +3 LIVES +1 CONTINUE LIFE = 4 LIVES"
+        : `${applyWheelPrize(winner).replace(/!$/, "")} + ❤️ +1 LIFE`;
       saveGifts();
       refreshInventory();
       refreshWheelBars();
-      continueResult.textContent = `🎉 ${label} — and a continue!`;
+      continueResult.textContent = `🎉 ${label} — you continue!`;
       setTimeout(() => grantContinue(1 + bonusLives, 0,
-        `❤️ Continue! ${winner.lines.join(" ")}`), 1100);
-    });
+        `❤️ Continue! ${winner.continueLines.join(" ")}`), 1100);
+    }, "continue");
   });
   const ADS = [
     { emoji: "🏎️", title: "Turbo Kart Racer", text: "Race, drift and dodge the poop!" },
@@ -7932,7 +7939,7 @@
         { label: "🔗 Share name level", onClick: async () => {
             const name = cleanNameLevel(document.getElementById("nameLevelInput").value);
             if (name.length < 2) { showToast("Type at least 2 letters (A–Z)"); return; }
-            const url = `${location.origin}${location.pathname}?v=83#name=${name}`;
+            const url = `${location.origin}${location.pathname}?v=84#name=${name}`;
             await shareText("Brick Jungle", `🔤 I made you a Brick Jungle level spelling ${name}! Clear your own name:`, url);
           } }
       ]);
@@ -8028,7 +8035,7 @@
   });
   refreshResumeUI();
   if (pauseMapBtn) pauseMapBtn.addEventListener("click", () => { if (state === "paused") openMap("pause"); }); // v73
-  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=83"; });
+  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=84"; });
   if (playerNameInput) {
     playerNameInput.value = playerName(); // generated name shown, editable
     playerNameInput.addEventListener("change", () => setPlayerName(playerNameInput.value));
@@ -8240,7 +8247,7 @@
       heartParticles: particles.filter((p) => p.heart).length,
       extraLifeSfx: extraLifeSfxCount, heartPulse: heartPulseTimer, lives }),
     offerContinue: () => offerContinue(),
-    wheelSegments: () => WHEEL.map((w) => ({ id: w.id, weight: w.weight, lines: w.lines })),
+    wheelSegments: () => WHEEL.map((w) => ({ id: w.id, weight: w.weight, lines: w.lines, continueLines: w.continueLines })),
     forceWheelPrize: (id) => { forcedWheelPrize = id; },
     wheelState: () => ({ spinning: wheelSpinning, angle: wheelAngle,
       giftWheelVisible: !!(giftWheelMenu && !giftWheelMenu.classList.contains("hidden")),

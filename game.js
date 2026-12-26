@@ -1870,7 +1870,7 @@
     adOverlay.classList.add("hidden");
     panel.classList.add("hidden");
     pauseBtn.classList.add("hidden");
-    location.href = location.pathname + "?v=87";
+    location.href = location.pathname + "?v=91";
   }
 
 
@@ -1882,6 +1882,71 @@
   }
 
   const API_BASE = (window.LETTER_BREAKER_API || "").replace(/\/$/, "");
+  // ---------- v91: privacy consent ----------
+  // First launch (and whenever the policy version changes) the player
+  // chooses: analytics, leaderboard sharing, personalised ads.
+  // Accept all and Essential only are equally prominent; toggles are
+  // never pre-ticked for a new player. Choices persist on-device and
+  // can be changed/withdrawn in Settings -> Privacy Choices.
+  // Analytics events and leaderboard submissions are gated on these.
+  const POLICY_VERSION = 1;
+  const CONSENT_KEY = "brick-jungle-consent";
+  let consentReturnToSettings = false;
+  function loadConsent() {
+    const c = loadJSON(CONSENT_KEY, null);
+    if (!c || c.version !== POLICY_VERSION) return null;
+    return { analytics: !!c.analytics, leaderboard: !!c.leaderboard, ads: !!c.ads };
+  }
+  function consentAllows(key) {
+    const c = loadConsent();
+    return !!(c && c[key]);
+  }
+  function saveConsent(choices) {
+    saveJSON(CONSENT_KEY, {
+      version: POLICY_VERSION,
+      analytics: !!choices.analytics,
+      leaderboard: !!choices.leaderboard,
+      ads: !!choices.ads,
+      at: new Date().toISOString()
+    });
+  }
+  function consentEl(id) { return document.getElementById(id); }
+  function showConsentSheet(fromSettings) {
+    consentReturnToSettings = !!fromSettings;
+    const current = loadConsent();
+    const set = (id, on) => { const el = consentEl(id); if (el) el.checked = !!on; };
+    set("consentAnalytics", current && current.analytics);
+    set("consentLeaderboard", current && current.leaderboard);
+    set("consentAds", current && current.ads);
+    const overlay = consentEl("consentOverlay");
+    if (overlay) overlay.classList.remove("hidden");
+  }
+  function hideConsentSheet() {
+    const overlay = consentEl("consentOverlay");
+    if (overlay) overlay.classList.add("hidden");
+  }
+  function applyConsent(choices) {
+    saveConsent(choices);
+    hideConsentSheet();
+    if (choices.analytics) recordVisit();
+    if (consentReturnToSettings) { consentReturnToSettings = false; openSettings(); }
+  }
+  function initConsent() {
+    const on = (id, fn) => { const el = consentEl(id); if (el) el.addEventListener("click", fn); };
+    on("consentAcceptBtn", () => applyConsent({ analytics: true, leaderboard: true, ads: true }));
+    on("consentEssentialBtn", () => applyConsent({ analytics: false, leaderboard: false, ads: false }));
+    on("consentSaveBtn", () => applyConsent({
+      analytics: !!(consentEl("consentAnalytics") || {}).checked,
+      leaderboard: !!(consentEl("consentLeaderboard") || {}).checked,
+      ads: !!(consentEl("consentAds") || {}).checked
+    }));
+    if (loadConsent()) {
+      if (consentAllows("analytics")) recordVisit();
+    } else {
+      showConsentSheet(false);
+    }
+  }
+
   function escapeHTML(value) {
     return String(value == null ? "" : value).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
   }
@@ -1914,6 +1979,7 @@
     } catch (e) { /* analytics must never break the game */ }
   }
   function recordVisit() {
+    if (!consentAllows("analytics")) return; // v91 consent gate
     // v67 privacy: no IP lookup, no user-agent — the server records only
     // the country from Cloudflare geolocation.
     let already = false;
@@ -1928,6 +1994,7 @@
     apiPost("/visit", { name: playerName() });
   }
   function recordLevelFinished(finishedLevel) {
+    if (!consentAllows("analytics")) return; // v91 consent gate
     const entry = { at: new Date().toISOString(), level: finishedLevel, mode: gameMode, name: playerName(), score };
     const data = analyticsData();
     data.levels.push(entry);
@@ -2157,7 +2224,7 @@
       seed: String(seed >>> 0),
       kind: kind === "blitz" ? "blitz" : "level"
     });
-    return `${location.origin}${location.pathname}?v=87#${params.toString()}`;
+    return `${location.origin}${location.pathname}?v=91#${params.toString()}`;
   }
   function parseChallenge(hash) {
     try {
@@ -2530,7 +2597,8 @@
     scores.push({ id: lastScoreId, name: playerName(), score, level: scoreLevel, mode: gameMode, week: weekKey(), date: jerusalemDate() });
     scores.sort((a, b) => b.score - a.score);
     saveJSON("letter-breaker-scores", scores.slice(0, 50));
-    apiPost("/score", { id: lastScoreId, name: playerName(), score, level: scoreLevel, mode: gameMode });
+    if (consentAllows("leaderboard")) // v91 consent gate; local score always kept
+      apiPost("/score", { id: lastScoreId, name: playerName(), score, level: scoreLevel, mode: gameMode });
     recordPersonalBest(gameMode, score, Math.min(level, LEVELS.length));
     if (gameMode === "daily") {
       const key = "letter-breaker-daily-" + jerusalemDate();
@@ -6722,6 +6790,12 @@
           </ul>
           <p>Weekly leaderboards reset every Sunday; all-time boards keep your best forever. Daily missions and
           achievements unlock paddle skins and ball trails.</p></section>
+        <section><h3>🔒 Privacy</h3>
+          <p>No accounts, and your IP address is never stored. You choose whether
+          analytics, leaderboard sharing and personalised ads are on — change it any
+          time in <b>Settings → Privacy Choices</b>. Read our
+          <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> and
+          <a href="terms.html" target="_blank" rel="noopener">Terms</a>.</p></section>
         <section><h3>💡 Tips</h3>
           <ul>
             <li>Catch a fast ball on the very edge of the paddle for a <b>PERFECT SAVE +25</b>.</li>
@@ -6857,9 +6931,11 @@
         <button class="secondary row-btn menu-row" type="button" data-setting="skin"></button>
         <button class="secondary row-btn menu-row" type="button" data-setting="trail"></button>
         <button class="secondary row-btn menu-row" type="button" data-setting="vibration"></button>
+        <button class="secondary row-btn menu-row" type="button" data-setting="privacy"><span class="row-icon" aria-hidden="true">🔒</span><span class="row-text"><b>Privacy Choices</b><small>analytics · leaderboard · ads</small></span></button>
         ${fsRow}
       </div>
-      <p class="lb-sub">Name, music, control, skin, trail and vibration apply immediately and are remembered.</p>`);
+      <p class="lb-sub">Name, music, control, skin, trail and vibration apply immediately and are remembered.</p>
+      <p class="settings-legal"><a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a> · <a href="terms.html" target="_blank" rel="noopener">Terms of Service</a></p>`);
     if (panelClose) { panelClose.textContent = "← Back"; panelClose.classList.add("primary"); }
     refreshSettingsLabels();
     const on = (key, fn) => {
@@ -6878,6 +6954,7 @@
       showToast(vibrationOn ? "📳 Vibration on" : "📴 Vibration off");
     });
     on("fullscreen", () => { panelReturn = openSettings; toggleFullscreen(); });
+    on("privacy", () => showConsentSheet(true));
     const settingsNameInput = document.getElementById("settingsNameInput");
     const settingsNameSave = document.getElementById("settingsNameSave");
     const settingsNameDice = document.getElementById("settingsNameDice");
@@ -8139,7 +8216,7 @@
         { label: "🔗 Share name level", onClick: async () => {
             const name = cleanNameLevel(document.getElementById("nameLevelInput").value);
             if (name.length < 2) { showToast("Type at least 2 letters (A–Z)"); return; }
-            const url = `${location.origin}${location.pathname}?v=87#name=${name}`;
+            const url = `${location.origin}${location.pathname}?v=91#name=${name}`;
             await shareText("Brick Jungle", `🔤 I made you a Brick Jungle level spelling ${name}! Clear your own name:`, url);
           } }
       ]);
@@ -8235,7 +8312,7 @@
   });
   refreshResumeUI();
   if (pauseMapBtn) pauseMapBtn.addEventListener("click", () => { if (state === "paused") openMap("pause"); }); // v73
-  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=87"; });
+  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=91"; });
   if (playerNameInput) {
     playerNameInput.value = playerName(); // generated name shown, editable
     playerNameInput.addEventListener("change", () => setPlayerName(playerNameInput.value));
@@ -8323,7 +8400,7 @@
   buildLevel(1);
   checkAchievements(); // baseline: no toast spam for old unlocks
   refreshMissionsSub();
-  recordVisit();
+  initConsent(); // v91: first-launch choices; records visit only if allowed
   refreshInventory(); // v66: start-screen inventory chips
   // v66: trophy scene already seen but reset flag left behind (app
   // closed on the win scene) — land the reset now. If the trophy
@@ -8344,6 +8421,7 @@
     hashSeed, LETTER_PATTERNS, LEVELS, POWERS, POWER_POOL,
     rayRectHitTime, clutchImminentTime,
     isStandaloneDisplay, isIOSDevice, fullscreenApiSupported, refreshFullscreenUI,
+    loadConsent, consentAllows, saveConsent, POLICY_VERSION,
     slowmoState: () => ({ active: slowmoActive, scale: slowmoScale, cooldown: slowmoCooldown }),
     rngSequence(seed, n) {
       let state = seed >>> 0;

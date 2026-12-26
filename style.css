@@ -1024,7 +1024,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
    rich stone/wood textures, detailed SVG icons. */
 #overlay{background:
   linear-gradient(180deg,rgba(4,26,16,.18) 0%,transparent 26%,transparent 52%,rgba(3,20,12,.42) 82%,rgba(2,14,8,.72) 100%),
-  url("menu-bg.webp?v=90") center 42%/cover no-repeat,
+  url("menu-bg.webp?v=91") center 42%/cover no-repeat,
   linear-gradient(180deg,#0d4028,#04170f)}
 #overlay::before{display:none}
 .temple-decor{display:none!important}
@@ -1125,7 +1125,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
 /* Other menus: dimmed artwork behind stone panels */
 #pauseMenu,#panel,#continueMenu{
   background:linear-gradient(rgba(3,20,12,.72),rgba(3,20,12,.82)),
-    url("menu-bg.webp?v=90") center 42%/cover no-repeat,#06281a}
+    url("menu-bg.webp?v=91") center 42%/cover no-repeat,#06281a}
 @media(max-height:760px){
   .game-title-img{max-height:16.5dvh;width:min(88%,360px)}
   .inv-chip{min-height:42px}
@@ -1211,7 +1211,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
    emerald primary plaque, stone rows, wooden small buttons. */
 #pauseMenu,#panel,#continueMenu,#adOverlay,.confirm-overlay{
   background:linear-gradient(rgba(3,20,12,.66),rgba(3,20,12,.80)),
-    url("menu-bg.webp?v=90") center 42%/cover no-repeat,#06281a;
+    url("menu-bg.webp?v=91") center 42%/cover no-repeat,#06281a;
   backdrop-filter:none;-webkit-backdrop-filter:none}
 .discard-confirm-overlay{z-index:67}
 #pauseMenu .card,#panel .card,#continueMenu .card,#adOverlay .card,.confirm-card{
@@ -1468,7 +1468,7 @@ button{line-height:1.15}
 /* ---------- v81: Jungle Wheel (reference match, all wheels) ---------- */
 .wheel-overlay{padding:0!important;z-index:65;background:
   linear-gradient(180deg,rgba(3,20,12,.25),transparent 30%,transparent 62%,rgba(2,14,8,.66)),
-  url("menu-bg.webp?v=90") center 38%/cover no-repeat,#06281a;
+  url("menu-bg.webp?v=91") center 38%/cover no-repeat,#06281a;
   backdrop-filter:none;-webkit-backdrop-filter:none}
 .gift-wheel-overlay{z-index:72}
 .wheel-screen{position:relative;width:min(460px,100%);height:100dvh;max-height:100dvh;margin:0 auto;
@@ -1627,3 +1627,27 @@ button{line-height:1.15}
   .continue-timer-label{font-size:.64rem}
 }
 @media(prefers-reduced-motion:reduce){.continue-timer.urgent{animation:none}}
+
+/* ---------- v91: legal links + consent sheet ---------- */
+.legal-links{margin:8px 0 0;text-align:center;font-size:.78rem;opacity:.85}
+.legal-links a{color:#ffe9a3;text-decoration:underline;text-underline-offset:2px}
+.consent-overlay{z-index:30;background:rgba(2,20,12,.72)}
+.consent-card{max-width:min(440px,94vw);max-height:calc(100dvh - 24px - var(--sat,0px) - var(--sab,0px));overflow-y:auto;text-align:center}
+.consent-text{font-size:.92rem;line-height:1.45;margin:6px 0 12px}
+.consent-text a{color:#7ee2a8}
+.consent-rows{display:flex;flex-direction:column;gap:9px;text-align:left}
+.consent-row{display:flex;align-items:center;gap:12px;cursor:pointer;
+  background:rgba(6,40,26,.55);border:2px solid rgba(245,197,66,.35);border-radius:16px;padding:10px 13px}
+.consent-row-text{flex:1;display:flex;flex-direction:column;gap:2px}
+.consent-row-text b{font-size:.98rem}
+.consent-row-text small{font-size:.8rem;line-height:1.35;opacity:.88}
+.consent-toggle{appearance:none;-webkit-appearance:none;flex:0 0 auto;width:52px;height:30px;border-radius:999px;
+  background:#5d5142;border:2px solid #2c2417;position:relative;cursor:pointer;transition:background .18s}
+.consent-toggle::after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;
+  background:#f4ecd8;transition:left .18s}
+.consent-toggle:checked{background:#1d9e57}
+.consent-toggle:checked::after{left:24px}
+.consent-menu{margin-top:14px}
+.consent-menu .primary,.consent-menu .secondary{min-height:52px}
+.settings-legal{margin:12px 0 0;text-align:center;font-size:.85rem}
+.settings-legal a{color:#ffe9a3}

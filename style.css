@@ -771,3 +771,250 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
 .continue-reset-note{color:#ffb4a2!important;font-weight:750;font-size:.92rem}
 .reset-note{color:#a7f3c9!important;font-weight:800;text-align:center}
 .end-confirm-overlay{z-index:66}
+
+/* ---------- v69: temple-stone menu (Tomer's reference design) ----------
+   Procedural CSS only: stone plaques, gold frames, carved tablets,
+   wooden buttons, jungle scene with god rays, towers, vines, fireflies. */
+:root{
+  --stone:#9a8b74; --stone-dark:#6f6353; --stone-edge:#4c4234;
+  --gold:#f5c542; --gold-deep:#b8860b; --gold-frame:linear-gradient(180deg,#ffe9a3,#f5c542 35%,#c9930a 70%,#8a5f04);
+  --plaque-clip:polygon(20px 0,calc(100% - 20px) 0,100% 50%,calc(100% - 20px) 100%,20px 100%,0 50%);
+}
+/* Jungle scene behind the start menu */
+#overlay{padding:0;background:
+  radial-gradient(3px 3px at 18% 30%,rgba(255,240,160,.95),transparent 70%),
+  radial-gradient(2.5px 2.5px at 82% 24%,rgba(255,240,160,.9),transparent 70%),
+  radial-gradient(2px 2px at 68% 46%,rgba(255,240,160,.85),transparent 70%),
+  radial-gradient(2.5px 2.5px at 28% 58%,rgba(255,240,160,.8),transparent 70%),
+  radial-gradient(2px 2px at 90% 64%,rgba(255,240,160,.85),transparent 70%),
+  radial-gradient(3px 3px at 10% 76%,rgba(255,240,160,.8),transparent 70%),
+  radial-gradient(55% 34% at 78% 4%,rgba(255,246,190,.55),transparent 70%),
+  radial-gradient(70% 45% at 50% 30%,rgba(120,220,150,.30),transparent 70%),
+  linear-gradient(180deg,#0d4028 0%,#0a3520 34%,#06281a 68%,#04170f 100%)}
+#overlay::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-conic-gradient(from 196deg at 82% -12%,
+    rgba(255,244,190,.09) 0deg 4deg,transparent 4deg 11deg);
+  -webkit-mask-image:linear-gradient(180deg,#000 0%,transparent 62%);
+  mask-image:linear-gradient(180deg,#000 0%,transparent 62%)}
+.start-card{position:relative;width:min(100%,480px);height:100%;max-height:none;
+  padding:calc(6px + var(--sat)) 14px calc(10px + var(--sab));
+  display:flex;flex-direction:column;overflow:hidden;background:none}
+.start-card>*{position:relative;z-index:1}
+.temple-decor{position:absolute!important;inset:0;z-index:0!important;pointer-events:none;overflow:hidden}
+.tower{position:absolute;bottom:34%;width:62px;height:32%;opacity:.92;
+  background:
+    repeating-linear-gradient(0deg,transparent 0 26px,rgba(40,32,20,.55) 26px 29px),
+    repeating-linear-gradient(90deg,transparent 0 18px,rgba(40,32,20,.4) 18px 20px),
+    linear-gradient(180deg,#8d7d64,#6f6353 55%,#554a3a);
+  box-shadow:inset 0 0 0 2px rgba(30,24,14,.5),inset -10px 0 18px rgba(0,0,0,.35)}
+.tower::before{content:"";position:absolute;left:8px;right:8px;top:16%;
+  height:52px;border:3px solid rgba(46,38,24,.75);border-radius:4px;
+  background:
+    linear-gradient(90deg,transparent 44%,rgba(46,38,24,.75) 44% 56%,transparent 56%),
+    linear-gradient(0deg,transparent 44%,rgba(46,38,24,.75) 44% 56%,transparent 56%)}
+.tower::after{content:"";position:absolute;left:50%;bottom:0;transform:translateX(-50%);
+  width:22px;height:44px;background:#241a0e;border-radius:10px 10px 0 0;
+  box-shadow:inset 0 0 0 3px rgba(90,72,44,.9)}
+.tower-l{left:-16px;clip-path:polygon(18% 0,82% 0,100% 12%,100% 100%,0 100%,0 12%)}
+.tower-r{right:-16px;clip-path:polygon(18% 0,82% 0,100% 12%,100% 100%,0 100%,0 12%)}
+.leaf-decor{position:absolute;font-size:96px;line-height:1;opacity:.42;
+  filter:drop-shadow(0 10px 16px rgba(0,0,0,.5))}
+.leaf-tl{top:34px;left:-34px;transform:rotate(38deg)}
+.leaf-tr{top:30px;right:-36px;transform:rotate(-42deg) scaleX(-1)}
+.leaf-bl{bottom:-26px;left:-30px;transform:rotate(-24deg)}
+.leaf-br{bottom:-24px;right:-32px;transform:rotate(28deg) scaleX(-1)}
+/* Stone temple top bar */
+.stone-bar{flex:0 0 auto;display:flex;align-items:center;gap:10px;min-height:0;
+  height:clamp(46px,6.4dvh,58px);margin:calc(-6px - var(--sat)) -14px 0;
+  padding:calc(4px + var(--sat)) 12px 4px;
+  background:
+    repeating-linear-gradient(90deg,transparent 0 34px,rgba(40,32,20,.5) 34px 37px),
+    repeating-linear-gradient(0deg,transparent 0 18px,rgba(40,32,20,.35) 18px 20px),
+    linear-gradient(180deg,#a08e72,#7d6f58 55%,#5f5340);
+  box-shadow:inset 0 -3px 0 rgba(30,24,14,.65),inset 0 2px 0 rgba(255,244,200,.35),
+    0 8px 20px rgba(0,0,0,.45)}
+.stone-icon-btn{flex:0 0 auto;width:46px;height:46px;min-height:44px;padding:0;border-radius:13px;
+  display:grid;place-items:center;font-size:1.25rem;color:#3d3222;
+  background:linear-gradient(180deg,#b3a284,#8a7a5f 60%,#6f6353);
+  box-shadow:inset 0 2px 0 rgba(255,244,200,.55),inset 0 0 0 2px rgba(60,48,30,.65),
+    inset 0 -4px 6px rgba(0,0,0,.35),0 5px 12px rgba(0,0,0,.4)}
+.stone-icon-btn:active{transform:scale(.94)}
+.info-btn.stone-icon-btn{position:static;transform:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.info-btn.stone-icon-btn:active{transform:scale(.94)}
+.burger{display:grid;gap:4.5px}
+.burger i{display:block;width:22px;height:4px;border-radius:3px;background:#4c4234;
+  box-shadow:inset 0 1px 0 rgba(255,244,200,.6),0 1px 0 rgba(255,244,200,.35)}
+.badge.plaque{flex:1 1 auto;align-self:center;justify-content:center;gap:6px;
+  padding:9px 26px;border-radius:0;clip-path:var(--plaque-clip);
+  font-size:clamp(.92rem,4.4vw,1.12rem);font-weight:1000;letter-spacing:.06em;color:#ffe9a3;
+  background:linear-gradient(180deg,#177a4c,#0d5c38 55%,#08402a);
+  box-shadow:none;filter:drop-shadow(0 3px 0 #8a5f04) drop-shadow(0 7px 12px rgba(0,0,0,.45));
+  text-shadow:0 2px 0 rgba(0,0,0,.45)}
+.badge.plaque::before{display:none}
+.plaque-leaves{font-size:1.05em;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+.plaque-gem{color:#2ee6a8;font-size:.8em;text-shadow:0 0 8px rgba(46,230,168,.9)}
+#overlay.link-intro #menuBtn{visibility:hidden}
+/* Golden carved title */
+.game-title{position:relative;flex:0 1 auto;text-align:center;margin-top:clamp(4px,1.2dvh,14px);
+  font-family:"Arial Rounded MT Bold","Helvetica Rounded",system-ui,sans-serif;
+  font-weight:1000;line-height:.94;letter-spacing:.005em}
+.title-line{display:block;font-size:clamp(42px,min(17.5vw,8.8dvh),78px);
+  background:linear-gradient(180deg,#fff6c9 0%,#ffe066 26%,#ffc21c 48%,#f59e0b 68%,#d97706 86%,#92400e 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  -webkit-text-stroke:2px rgba(20,83,45,.9);
+  filter:drop-shadow(0 3px 0 rgba(124,45,18,.9)) drop-shadow(0 7px 0 rgba(69,26,3,.55))
+    drop-shadow(0 14px 20px rgba(0,0,0,.5))}
+.title-leaf{position:absolute;font-size:clamp(30px,6dvh,52px);line-height:1;z-index:1;
+  filter:drop-shadow(0 6px 10px rgba(0,0,0,.55))}
+.title-leaf-l{left:2%;top:16%;transform:rotate(-18deg)}
+.title-leaf-r{right:2%;top:8%;transform:rotate(20deg) scaleX(-1)}
+.game-subtitle{flex:0 0 auto;margin:clamp(2px,.8dvh,8px) 0 0!important;text-align:center;
+  font-size:clamp(17px,2.9dvh,25px)!important;font-weight:1000;letter-spacing:.04em;
+  background:linear-gradient(180deg,#fff3b0,#ffd23f 55%,#f59e0b);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 2px 0 rgba(124,45,18,.85)) drop-shadow(0 6px 12px rgba(0,0,0,.5))}
+.start-intro{flex:0 0 auto;margin:6px 0 0!important;color:#eaffea;font-weight:750;
+  text-shadow:0 2px 8px rgba(0,0,0,.7)}
+/* Plaque buttons: gold frame + colored stone inner */
+#resumeSavedBtn,#startBtn{position:relative;isolation:isolate;border:0;border-radius:0;
+  clip-path:var(--plaque-clip);background:var(--gold-frame);
+  filter:drop-shadow(0 8px 16px rgba(0,0,0,.5))}
+#resumeSavedBtn::before,#startBtn::before{content:"";position:absolute;inset:4px;z-index:-1;
+  clip-path:var(--plaque-clip)}
+#resumeSavedBtn{flex:0 0 auto;width:100%;min-height:clamp(60px,8.4dvh,76px);
+  margin-top:clamp(8px,1.6dvh,16px);padding:10px 26px;
+  font-size:clamp(1.18rem,3.4dvh,1.55rem);font-weight:1000;letter-spacing:.02em;
+  text-transform:uppercase;color:#fff7e0;text-shadow:0 2px 0 rgba(124,45,18,.8)}
+#resumeSavedBtn::before{background:
+  repeating-linear-gradient(115deg,transparent 0 46px,rgba(124,45,18,.16) 46px 48px),
+  linear-gradient(180deg,#ffb25e,#fb8500 45%,#e36414 78%,#c24e02)}
+#resumeSavedBtn small{font-size:clamp(.7rem,3.35vw,.9rem);font-weight:800;white-space:nowrap;
+  text-transform:none;letter-spacing:0;opacity:.96;color:#fff3d6}
+.play-icon{filter:sepia(1) saturate(3.2) hue-rotate(2deg) brightness(1.12) drop-shadow(0 3px 4px rgba(0,0,0,.5))}
+#startBtn{flex:0 0 auto;align-self:center;width:min(82%,360px);
+  flex-direction:row;align-items:center;justify-content:center;gap:14px;
+  min-height:clamp(56px,8dvh,72px);margin-top:clamp(6px,1.2dvh,12px);padding:10px 40px;
+  font-size:clamp(1.55rem,4.4dvh,2.15rem);font-weight:1000;letter-spacing:.05em;
+  text-transform:uppercase;color:#ffe9a3;text-shadow:0 2px 0 rgba(4,47,30,.85)}
+#startBtn::before{background:
+  repeating-linear-gradient(115deg,transparent 0 46px,rgba(4,47,30,.20) 46px 48px),
+  linear-gradient(180deg,#2fbf71,#149a57 48%,#0d7a45 80%,#095c34)}
+#startBtn.has-save{margin-top:clamp(6px,1.2dvh,12px);min-height:clamp(56px,8dvh,72px);
+  font-size:clamp(1.55rem,4.4dvh,2.15rem);color:#ffe9a3;box-shadow:none;
+  backdrop-filter:none;-webkit-backdrop-filter:none}
+#overlay.link-intro .start-card #startBtn{width:100%;font-size:clamp(1.05rem,3dvh,1.35rem);
+  background:var(--gold-frame);color:#ffe9a3;box-shadow:none}
+#resumeSavedBtn:active,#startBtn:active{transform:scale(.975)}
+.discard-link{flex:0 0 auto;align-self:center;min-height:34px;margin-top:3px;padding:5px 16px;
+  color:#f2fff6;font-size:.95rem;font-weight:800;text-decoration:underline;
+  text-underline-offset:4px;text-shadow:0 2px 8px rgba(0,0,0,.75)}
+/* Inventory stone plaques */
+.start-card .inventory-row{flex:0 0 auto;flex-wrap:nowrap;gap:10px;margin-top:clamp(8px,1.5dvh,14px)}
+.inv-chip{position:relative;isolation:isolate;flex:1 1 0;justify-content:center;gap:7px;
+  min-height:46px;padding:8px 22px;border-radius:0;clip-path:var(--plaque-clip);
+  font-size:1rem;font-weight:900;color:#fff7e0;background:var(--gold-frame)}
+.inv-chip::before{content:"";position:absolute;inset:3px;z-index:-1;clip-path:var(--plaque-clip);
+  background:linear-gradient(180deg,#5d5142,#453b2d 60%,#33291d)}
+.inv-chip b{color:var(--gold)}
+.inv-chip.inv-empty{opacity:1}
+.inv-chip.inv-empty b{color:#ffd98a}
+.inv-icon{font-size:1.45rem;line-height:1;filter:drop-shadow(0 3px 5px rgba(0,0,0,.6))}
+.pause-menu .inventory-row{flex-wrap:wrap}
+.pause-menu .inv-chip{flex:0 1 auto;min-height:42px;padding:7px 20px;font-size:.92rem}
+/* Fullscreen chip + name row as stone plaques */
+.start-card .fs-chip{flex:0 0 auto;margin-top:9px;min-height:42px;border-radius:14px;
+  background:linear-gradient(180deg,rgba(93,81,66,.92),rgba(69,59,45,.92));color:#fff7e0;
+  box-shadow:inset 0 0 0 2px rgba(245,197,66,.55),0 8px 18px rgba(0,0,0,.4)}
+.start-card .name-row{flex:0 0 auto;margin-top:9px}
+.start-card .name-row input{min-height:46px;border-radius:14px;color:#fff7e0;
+  background:linear-gradient(180deg,rgba(69,59,45,.92),rgba(51,41,29,.92));
+  box-shadow:inset 0 0 0 2px rgba(245,197,66,.5)}
+.start-card .name-row .secondary{min-height:46px;border-radius:14px}
+/* 2x2 stone tablet cards */
+.start-card .mode-grid{flex:1 1 auto;min-height:0;gap:11px;margin-top:clamp(9px,1.6dvh,15px);
+  grid-template-rows:repeat(2,minmax(66px,1fr))}
+.start-card .mode-btn{position:relative;height:auto;min-height:76px;padding:10px 8px!important;
+  flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;
+  border-radius:16px;color:#fff7e0;
+  background:
+    radial-gradient(circle 7px at 16px 16px,#ffe9a3 0 3px,#c9930a 4px 6px,transparent 7px),
+    radial-gradient(circle 7px at calc(100% - 16px) 16px,#ffe9a3 0 3px,#c9930a 4px 6px,transparent 7px),
+    radial-gradient(circle 7px at 16px calc(100% - 16px),#ffe9a3 0 3px,#c9930a 4px 6px,transparent 7px),
+    radial-gradient(circle 7px at calc(100% - 16px) calc(100% - 16px),#ffe9a3 0 3px,#c9930a 4px 6px,transparent 7px),
+    repeating-linear-gradient(125deg,transparent 0 52px,rgba(60,48,30,.14) 52px 54px),
+    linear-gradient(180deg,#b3a284,#96876c 55%,#7d6f58);
+  box-shadow:inset 0 2px 0 rgba(255,244,200,.55),inset 0 0 0 2px rgba(60,48,30,.7),
+    inset 0 -6px 10px rgba(0,0,0,.28),0 10px 22px rgba(0,0,0,.45)}
+.start-card .mode-btn::after{content:"🌿";position:absolute;top:-7px;left:-5px;font-size:1.25rem;
+  transform:rotate(-24deg);filter:drop-shadow(0 3px 5px rgba(0,0,0,.5));pointer-events:none}
+.start-card .mode-btn:nth-child(2)::after{left:auto;right:-5px;transform:rotate(24deg) scaleX(-1)}
+.start-card .mode-btn:nth-child(3)::after{top:auto;bottom:-7px}
+.start-card .mode-btn:nth-child(4)::after{left:auto;right:-5px;top:auto;bottom:-7px;transform:rotate(-24deg) scaleX(-1)}
+.start-card .tile-icon{font-size:clamp(1.9rem,5.2dvh,2.7rem);
+  filter:drop-shadow(0 5px 8px rgba(0,0,0,.45))}
+.start-card .tile-text{align-items:center;text-align:center}
+.start-card .tile-text{width:100%}
+.start-card .tile-text b{font-size:clamp(.95rem,2.55dvh,1.22rem);font-weight:1000;letter-spacing:.01em;
+  text-transform:uppercase;color:#fff7e0;text-shadow:0 2px 0 rgba(60,48,30,.8)}
+.start-card .tile-text small{font-size:clamp(.68rem,1.8dvh,.86rem);font-weight:800;color:#f7ead0;letter-spacing:-.01em;
+  text-shadow:0 1px 0 rgba(60,48,30,.8)}
+.start-card .tile-text small.missions-done{color:#7dff8a}
+/* Wooden bottom buttons */
+.start-card .bottom-row{flex:0 0 auto;gap:9px;margin-top:clamp(9px,1.6dvh,14px)}
+.start-card .bottom-row .small-btn{min-height:48px;border-radius:12px;font-size:.95rem;font-weight:900;
+  color:#fff3d6;text-shadow:0 1px 0 rgba(60,32,8,.8);
+  background:
+    repeating-linear-gradient(0deg,transparent 0 9px,rgba(90,50,16,.28) 9px 11px),
+    linear-gradient(180deg,#c98d4e,#a96f35 55%,#87551f);
+  box-shadow:inset 0 2px 0 rgba(255,230,180,.55),inset 0 0 0 2px rgba(70,42,12,.75),
+    inset 0 -5px 8px rgba(0,0,0,.3),0 8px 18px rgba(0,0,0,.42)}
+/* Short screens: shrink title art first, keep every control visible */
+@media(max-height:760px){
+  .title-line{font-size:clamp(36px,min(15.5vw,6.9dvh),56px)}
+  .game-title{margin-top:2px}
+  .game-subtitle{font-size:17px!important;margin-top:2px!important}
+  #resumeSavedBtn{min-height:56px;margin-top:7px;padding:7px 30px}
+  .discard-link{min-height:28px;padding:3px 14px}
+  #startBtn,#startBtn.has-save{min-height:52px;margin-top:5px}
+  .start-card .inventory-row{margin-top:7px}
+  .inv-chip{min-height:40px}
+  .start-card .fs-chip{margin-top:7px;min-height:38px}
+  .start-card .name-row{margin-top:7px}
+  .start-card .name-row input,.start-card .name-row .secondary{min-height:42px}
+  .start-card .mode-grid{margin-top:8px;gap:9px;grid-template-rows:repeat(2,minmax(62px,1fr))}
+  .start-card .mode-btn{min-height:62px;padding:6px 10px!important;gap:1px}
+  .start-card .tile-icon{font-size:clamp(1.45rem,4dvh,1.9rem)}
+  .start-card .bottom-row{margin-top:8px}
+  .start-card .bottom-row .small-btn{min-height:44px}
+  .leaf-decor{font-size:72px}
+  .tower{bottom:36%;height:28%}
+}
+/* Other menus in the same stone/gold language */
+#pauseMenu .card,#panel .card,#continueMenu .card,.confirm-card{
+  background:
+    repeating-linear-gradient(125deg,transparent 0 54px,rgba(0,0,0,.12) 54px 56px),
+    linear-gradient(180deg,rgba(38,84,58,.96),rgba(13,54,34,.97) 60%,rgba(8,40,24,.98));
+  box-shadow:inset 0 0 0 2px rgba(245,197,66,.55),inset 0 2px 0 rgba(255,244,200,.35),
+    0 24px 60px rgba(0,0,0,.6);border-radius:24px}
+#pauseMenu .badge,#panel .badge,#continueMenu .badge,.confirm-card .badge{
+  background:linear-gradient(180deg,#177a4c,#0d5c38);color:#ffe9a3;
+  box-shadow:inset 0 0 0 2px rgba(245,197,66,.7),0 6px 16px rgba(0,0,0,.4)}
+#pauseMenu .badge::before,#panel .badge::before,#continueMenu .badge::before,
+.confirm-card .badge::before{background:var(--gold);box-shadow:0 0 10px rgba(245,197,66,.9)}
+.primary:not(#resumeSavedBtn):not(#startBtn){
+  background:linear-gradient(180deg,#2fbf71,#149a57 50%,#0d7a45);
+  color:#ffe9a3;text-shadow:0 2px 0 rgba(4,47,30,.8);
+  box-shadow:inset 0 0 0 2px rgba(245,197,66,.75),inset 0 2px 0 rgba(255,255,255,.4),
+    0 14px 32px rgba(0,0,0,.45)}
+.secondary{background:
+  repeating-linear-gradient(125deg,transparent 0 48px,rgba(60,48,30,.13) 48px 50px),
+  linear-gradient(180deg,#a8977a,#8a7a5f 58%,#6f6353);
+  color:#fff7e0;text-shadow:0 1px 0 rgba(60,48,30,.8);
+  box-shadow:inset 0 2px 0 rgba(255,244,200,.5),inset 0 0 0 2px rgba(60,48,30,.65),
+    inset 0 -5px 8px rgba(0,0,0,.28),0 9px 20px rgba(0,0,0,.4)}
+.secondary:hover{background:
+  repeating-linear-gradient(125deg,transparent 0 48px,rgba(60,48,30,.13) 48px 50px),
+  linear-gradient(180deg,#b7a586,#96876c 58%,#7d6f58)}
+.secondary .row-text small,.secondary .tile-text small{color:#f7ead0}
+.menu-row-primary{box-shadow:inset 0 0 0 2px rgba(245,197,66,.9),0 12px 26px rgba(0,0,0,.4)}
+#panelBody{background:rgba(4,26,16,.55);box-shadow:inset 0 0 0 1.5px rgba(245,197,66,.35)}

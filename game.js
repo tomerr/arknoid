@@ -53,6 +53,7 @@
   const playerNameSave = document.getElementById("playerNameSave");
   const resumeSavedBtn = document.getElementById("resumeSavedBtn");
   const infoBtn = document.getElementById("infoBtn");
+  const menuBtn = document.getElementById("menuBtn");
   const howToBtn = document.getElementById("howToBtn");
   const pauseInfoBtn = document.getElementById("pauseInfoBtn");
   const discardSavedBtn = document.getElementById("discardSavedBtn");
@@ -1747,7 +1748,7 @@
 
   // Back to the main menu from anywhere (v37): pause menu in every mode,
   // both end screens, and the continue offer. The start screen DOM is
-  // replaced by the end screens, so returning is a clean reload to ?v=68
+  // replaced by the end screens, so returning is a clean reload to ?v=69
   // (fresh timers/effects/music, exactly like a fresh load) — but the
   // run's fate is settled first:
   //  - Blitz / Ranked / Challenge mid-run: run discarded, autosave
@@ -1795,7 +1796,7 @@
     adOverlay.classList.add("hidden");
     panel.classList.add("hidden");
     pauseBtn.classList.add("hidden");
-    location.href = location.pathname + "?v=68";
+    location.href = location.pathname + "?v=69";
   }
 
 
@@ -2022,7 +2023,8 @@
     if (!missionsSub) return;
     const state = missionState();
     const done = state.done.length;
-    missionsSub.textContent = done >= 3 ? "all done today ✓" : `${done}/3 done today`;
+    missionsSub.textContent = done >= 3 ? "All Done Today ✓" : `${done}/3 Done Today`;
+    missionsSub.classList.toggle("missions-done", done >= 3);
   }
 
   // ---------- v36: name-level generator (full A-Z brick letters) ----------
@@ -2081,7 +2083,7 @@
       seed: String(seed >>> 0),
       kind: kind === "blitz" ? "blitz" : "level"
     });
-    return `${location.origin}${location.pathname}?v=68#${params.toString()}`;
+    return `${location.origin}${location.pathname}?v=69#${params.toString()}`;
   }
   function parseChallenge(hash) {
     try {
@@ -2302,12 +2304,12 @@
     if (startBtn) startBtn.classList.toggle("has-save", show);
     if (show) {
       const when = new Date(save.savedAt);
-      const whenText = isNaN(when) ? "" : ` · saved ${when.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}`;
+      const whenText = isNaN(when) ? "" : ` • Saved ${when.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} at ${when.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false })}`;
       const modeLabel = { ranked: "🏆 Ranked", blitz: "⚡ Blitz", challenge: "🎯 Challenge", daily: "📅 Daily", name: "🔤 Name", custom: "✏️ Custom" }[save.mode] || "";
       const resumeTitle = save.mode === "blitz"
         ? `▶ Resume Blitz (${Math.ceil(save.blitzTime || 0)}s left)`
         : `▶ Resume ${modeLabel ? modeLabel + " " : ""}Level ${save.level}`;
-      const resumeSub = `Score ${(save.score || 0).toLocaleString("en-US")}${save.mode === "blitz" ? ` · field ${(save.blitzFields || 0) + 1}` : ` · ${Math.max(0, (save.lives || 0) + 1)} ${save.lives === 0 ? "life" : "lives"} left`}${whenText}`;
+      const resumeSub = `Score: ${(save.score || 0).toLocaleString("en-US")}${save.mode === "blitz" ? ` • Field ${(save.blitzFields || 0) + 1}` : ` • ${Math.max(0, save.lives || 0)} Lives Left`}${whenText}`;
       resumeSavedBtn.innerHTML = `${escapeHTML(resumeTitle)}<small>${escapeHTML(resumeSub)}</small>`;
     }
   }
@@ -2460,9 +2462,9 @@
   // power) shown on the start screen and in the pause menu.
   function inventoryHTML() {
     const power = gifts.pendingPower && POWERS[gifts.pendingPower]
-      ? `<span class="inv-chip">🎁 Next level: <b>${POWERS[gifts.pendingPower].name}</b></span>` : "";
-    return `<span class="inv-chip${gifts.shield ? "" : " inv-empty"}">🛡️ Shield <b>×${gifts.shield}</b></span>`
-      + `<span class="inv-chip${gifts.tokens ? "" : " inv-empty"}">🎟️ Continue <b>×${gifts.tokens}</b></span>${power}`;
+      ? `<span class="inv-chip"><span class="inv-icon" aria-hidden="true">🎁</span> Next level: <b>${POWERS[gifts.pendingPower].name}</b></span>` : "";
+    return `<span class="inv-chip${gifts.shield ? "" : " inv-empty"}"><span class="inv-icon" aria-hidden="true">🛡️</span> Shield <b>×${gifts.shield}</b></span>`
+      + `<span class="inv-chip${gifts.tokens ? "" : " inv-empty"}"><span class="inv-icon" aria-hidden="true">🎟️</span> Continue <b>×${gifts.tokens}</b></span>${power}`;
   }
   function refreshInventory() {
     [startInventoryEl, pauseInventoryEl].forEach((el) => {
@@ -7216,7 +7218,7 @@ playSfx("power", x);
         { label: "🔗 Share name level", onClick: async () => {
             const name = cleanNameLevel(document.getElementById("nameLevelInput").value);
             if (name.length < 2) { showToast("Type at least 2 letters (A–Z)"); return; }
-            const url = `${location.origin}${location.pathname}?v=68#name=${name}`;
+            const url = `${location.origin}${location.pathname}?v=69#name=${name}`;
             await shareText("Brick Jungle", `🔤 I made you a Brick Jungle level spelling ${name}! Clear your own name:`, url);
           } }
       ]);
@@ -7283,7 +7285,7 @@ playSfx("power", x);
   });
   refreshResumeUI();
   if (pauseScoresBtn) pauseScoresBtn.addEventListener("click", () => openScores(boardForMode(gameMode)));
-  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=68"; });
+  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=69"; });
   if (playerNameInput) {
     playerNameInput.value = playerName(); // generated name shown, editable
     playerNameInput.addEventListener("change", () => setPlayerName(playerNameInput.value));
@@ -7357,6 +7359,10 @@ playSfx("power", x);
       setPlayerName(playerNameInput.value);
     }
     if (!incomingChallenge && !incomingName && (gameMode !== "custom" || !customPattern)) openPlayMenu();
+  });
+  // v69: stone hamburger in the temple top bar opens the same Play menu.
+  if (menuBtn) menuBtn.addEventListener("click", () => {
+    if (!overlay.classList.contains("link-intro")) openPlayMenu();
   });
 
   if (incomingChallenge || incomingName || location.hash.startsWith("#custom=")) {

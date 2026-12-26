@@ -3241,11 +3241,12 @@
   let endConfirmOpen = false; // v66: "No thanks" warning pauses countdown
   // v81 Jungle Wheel — 8 equal segments like Tomer's reference;
   // weights are the odds (jackpot rare). Same wheel for the gift
-  // spin and the end-of-game continue spin. v89 continue rules:
-  // every segment grants +1 life (❤️) except +3 LIVES (3 hearts)
-  // and 5,000 POINTS (no life — game ENDS). +2 CONTINUES grants
-  // +1 life AND another spin (chainable). Labels say so. Gift
-  // wheel unchanged: prize only, points never end anything.
+  // spin and the end-of-game continue spin. v99 continue rules:
+  // segments give the bonus + another round at ❤️0, NO heart —
+  // except +3 LIVES (3 spare hearts) and 5,000 POINTS (game
+  // ENDS). +2 CONTINUES grants another spin (chainable, bonuses
+  // accumulate, hearts stay 0 unless +3 lands). Gift wheel
+  // unchanged: prize only, points never end anything.
   const WHEEL = [
     { id: "lives3", icon: "❤️", lines: ["+3 LIVES"], continueLines: ["+3 LIVES"], color: "#d63a2f", color2: "#a31f16", weight: 18 },
     { id: "shield", icon: "🛡️", lines: ["SHIELD ×1"], continueLines: ["SHIELD ×1", "+1 LIFE"], color: "#2b6cb0", color2: "#1a4a7a", weight: 18 },
@@ -3627,7 +3628,7 @@
     spinBtn.textContent = continueWheelUsed ? "🎡 WHEEL USED" : "SPIN!";
     const wheelSub = document.getElementById("continueWheelSub");
     if (wheelSub) wheelSub.textContent = continueWheelUsed
-      ? "WHEEL USED — WATCH AD FOR ONE MORE ROUND!" : "ONE SPIN — 5,000 POINTS ENDS THE GAME!";
+      ? "WHEEL USED — WATCH AD FOR ONE MORE ROUND!" : "ONE SPIN — ONE MORE ROUND! 5,000 POINTS ENDS THE GAME!";
     // v96: wheel used up => the ad IS the continue chance. Make it
     // the big primary action (CSS .wheel-used), always enabled and
     // visible — never hidden/disabled on a game-over offer.
@@ -3711,8 +3712,9 @@
         setTimeout(() => { if (state === "continue") endContinueOffer(); }, 1600);
         return;
       }
-      // Hearts: +3 segment = 3, every other segment = +1 life.
-      const hearts = winner.id === "lives3" ? 3 : 1;
+      // v99 hearts: +3 segment = 3 spare hearts; every other
+      // segment = another round at ❤️0, no heart granted.
+      const hearts = winner.id === "lives3" ? 3 : 0;
       continuePendingHearts += hearts;
       // Bonus (continues/lives handled here, not via applyWheelPrize
       // so no tokens bank and hearts are not double-counted).
@@ -3736,12 +3738,12 @@
       refreshInventory();
       refreshWheelBars();
       if (winner.id === "continues") {
-        // v89: +1 life AND spin again (chainable). Timer stays
+        // v99: spin again (chainable, no heart). Timer stays
         // paused until the extra spin is tapped; ad stays disabled
-        // so banked hearts can't be lost by switching to the ad.
+        // so banked bonuses can't be lost by switching to the ad.
         continueExtraSpins += 1;
         continueResult.textContent =
-          `🎉 🎟️ +1 LIFE + SPIN AGAIN! ❤️×${continuePendingHearts} banked`;
+          `🎉 🎟️ SPIN AGAIN! One more round at ❤️×${continuePendingHearts} — no heart`;
         const wheelSub = document.getElementById("continueWheelSub");
         if (wheelSub) wheelSub.textContent = "🎡 SPIN AGAIN — 5,000 POINTS ENDS THE GAME!";
         spinBtn.disabled = false;
@@ -3755,11 +3757,14 @@
       continueExtraSpins = 0;
       continuePendingSkip = false;
       continueResult.textContent = skipNow
-        ? `🎉 ${bonus} + ❤️ +${hearts} LIFE — next level!`
-        : `🎉 ${bonus} + ❤️ +${hearts} LIFE — you continue with ❤️×${totalHearts}!`;
+        ? `🎉 ${bonus} — one more round at ❤️×${totalHearts}, next level!`
+        : totalHearts > 0
+          ? `🎉 ${bonus} — you continue with ❤️×${totalHearts}!`
+          : `🎉 ${bonus} — one more round at ❤️×0, no hearts!`;
       setTimeout(() => grantContinue(totalHearts, 0,
-        skipNow ? `🧭 Level skipped! ❤️×${totalHearts} hearts`
-          : `🎡 Continue! ❤️×${totalHearts} hearts`, skipNow), 1100);
+        skipNow ? `🧭 Level skipped! One more round — ❤️×${totalHearts}`
+          : totalHearts > 0 ? `🎡 Continue! ❤️×${totalHearts} hearts`
+          : "🎡 Continue! One more round — ❤️×0, no hearts", skipNow), 1100);
     }, "continue");
   });
   const ADS = [
@@ -6798,7 +6803,7 @@
           17+ <b>x5</b> — any paddle touch resets the streak.</p></section>
         <section><h3>🏆 Modes</h3>
           <ul>
-            <li><b>Classic</b> — 200 levels across 8 jungle worlds, boss every 5, continues allowed: one game-over wheel spin per game, or watch an ad for <b>one more round at ❤️0</b> (no heart granted, repeatable).</li>
+            <li><b>Classic</b> — 200 levels across 8 jungle worlds, boss every 5, continues allowed: one game-over wheel spin per game (prizes give <b>one more round at ❤️0</b>, no heart — except +3 LIVES; 5,000 POINTS ends the game), or watch an ad for one more round at ❤️0 (repeatable).</li>
             <li><b>Ranked</b> — same letter drops for everyone this week, no continues. Fair fight!</li>
             <li><b>Blitz 60s</b> — endless brick fields against the clock; losing the ball costs 3s.</li>
             <li><b>Daily</b> — today's seeded level, same for everyone.</li>

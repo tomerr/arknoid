@@ -1747,7 +1747,7 @@
 
   // Back to the main menu from anywhere (v37): pause menu in every mode,
   // both end screens, and the continue offer. The start screen DOM is
-  // replaced by the end screens, so returning is a clean reload to ?v=66
+  // replaced by the end screens, so returning is a clean reload to ?v=67
   // (fresh timers/effects/music, exactly like a fresh load) — but the
   // run's fate is settled first:
   //  - Blitz / Ranked / Challenge mid-run: run discarded, autosave
@@ -1795,7 +1795,7 @@
     adOverlay.classList.add("hidden");
     panel.classList.add("hidden");
     pauseBtn.classList.add("hidden");
-    location.href = location.pathname + "?v=66";
+    location.href = location.pathname + "?v=67";
   }
 
 
@@ -1814,6 +1814,12 @@
     const data = loadJSON("letter-breaker-analytics", { visits: [], levels: [] });
     if (!Array.isArray(data.visits)) data.visits = [];
     if (!Array.isArray(data.levels)) data.levels = [];
+    // v67 privacy: scrub IPs / user-agents stored by older versions.
+    let scrubbed = false;
+    data.visits.forEach((v) => {
+      if (v && ("ip" in v || "userAgent" in v)) { delete v.ip; delete v.userAgent; scrubbed = true; }
+    });
+    if (scrubbed) saveJSON("letter-breaker-analytics", data);
     return data;
   }
   function saveAnalytics(data) {
@@ -1832,22 +1838,17 @@
       }).catch(() => {});
     } catch (e) { /* analytics must never break the game */ }
   }
-  async function recordVisit() {
+  function recordVisit() {
+    // v67 privacy: no IP lookup, no user-agent — the server records only
+    // the country from Cloudflare geolocation.
     let already = false;
     try {
       already = sessionStorage.getItem("letter-breaker-visit-recorded") === "1";
       sessionStorage.setItem("letter-breaker-visit-recorded", "1");
     } catch (e) { /* ignore */ }
     if (already) return;
-    let ip = "unknown";
-    if (typeof fetch === "function") {
-      try {
-        const res = await fetch("https://api.ipify.org?format=json");
-        if (res.ok) ip = (await res.json()).ip || ip;
-      } catch (e) { /* offline / blocked */ }
-    }
     const data = analyticsData();
-    data.visits.push({ at: new Date().toISOString(), ip, name: playerName(), userAgent: navigator.userAgent || "" });
+    data.visits.push({ at: new Date().toISOString(), name: playerName() });
     saveAnalytics(data);
     apiPost("/visit", { name: playerName() });
   }
@@ -2080,7 +2081,7 @@
       seed: String(seed >>> 0),
       kind: kind === "blitz" ? "blitz" : "level"
     });
-    return `${location.origin}${location.pathname}?v=66#${params.toString()}`;
+    return `${location.origin}${location.pathname}?v=67#${params.toString()}`;
   }
   function parseChallenge(hash) {
     try {
@@ -7215,7 +7216,7 @@ playSfx("power", x);
         { label: "🔗 Share name level", onClick: async () => {
             const name = cleanNameLevel(document.getElementById("nameLevelInput").value);
             if (name.length < 2) { showToast("Type at least 2 letters (A–Z)"); return; }
-            const url = `${location.origin}${location.pathname}?v=66#name=${name}`;
+            const url = `${location.origin}${location.pathname}?v=67#name=${name}`;
             await shareText("Brick Jungle", `🔤 I made you a Brick Jungle level spelling ${name}! Clear your own name:`, url);
           } }
       ]);
@@ -7282,7 +7283,7 @@ playSfx("power", x);
   });
   refreshResumeUI();
   if (pauseScoresBtn) pauseScoresBtn.addEventListener("click", () => openScores(boardForMode(gameMode)));
-  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=66"; });
+  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=67"; });
   if (playerNameInput) {
     playerNameInput.value = playerName(); // generated name shown, editable
     playerNameInput.addEventListener("change", () => setPlayerName(playerNameInput.value));

@@ -4,116 +4,355 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Brick Jungle — Analytics</title>
-<meta name="theme-color" content="#070b1e">
+<meta name="theme-color" content="#06281a">
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; }
-  body { margin:0; font-family: system-ui, -apple-system, sans-serif; background:#070b1e; color:#f4f6ff; padding:20px; }
+  body { margin:0; font-family: system-ui, -apple-system, sans-serif;
+    background: linear-gradient(180deg,#06281a,#04170f); color:#f2fff6; padding:20px 16px 32px; }
   main { max-width: 980px; margin: 0 auto; }
-  h1 { margin: 0 0 4px; }
-  .sub { color:#aab3d6; margin:0 0 18px; }
-  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:18px; }
-  .card { background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12); border-radius:16px; padding:16px; }
-  .card b { display:block; font-size:2rem; line-height:1.1; }
-  .card span { color:#aab3d6; font-weight:700; }
-  section { background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.1); border-radius:16px; padding:16px; margin-bottom:16px; overflow-x:auto; }
-  table { width:100%; border-collapse:collapse; font-size:.92rem; }
-  th, td { text-align:left; padding:8px; border-bottom:1px solid rgba(255,255,255,.08); vertical-align:top; }
+  h1 { margin: 0 0 4px; font-size: 1.7rem; }
+  h2 { margin: 0 0 12px; font-size: 1.15rem; }
+  .sub { color:#a8d8b9; margin:0 0 18px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:12px; margin-bottom:18px; }
+  .card { background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12); border-radius:16px; padding:14px; }
+  .card b { display:block; font-size:1.9rem; line-height:1.1; }
+  .card span { color:#a8d8b9; font-weight:700; font-size:.9rem; }
+  .card small { color:#7fae90; display:block; margin-top:2px; }
+  section { background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.1);
+    border-radius:16px; padding:16px; margin-bottom:16px; }
+  .scroll-x { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:.92rem; min-width:560px; }
+  th, td { text-align:left; padding:8px; border-bottom:1px solid rgba(255,255,255,.08); white-space:nowrap; }
   th { color:#ffd23f; }
-  .bar-row { display:grid; grid-template-columns:70px 1fr 40px; gap:10px; align-items:center; margin:7px 0; }
+  .bar-row { display:grid; grid-template-columns:110px 1fr 48px; gap:10px; align-items:center; margin:7px 0; }
   .bar { height:14px; background:rgba(255,255,255,.1); border-radius:999px; overflow:hidden; }
   .bar i { display:block; height:100%; background:linear-gradient(90deg,#06d6a0,#ffd23f); }
-  button, input { font:inherit; border-radius:999px; padding:11px 16px; }
-  button { border:0; background:#ffd23f; color:#10142e; font-weight:900; cursor:pointer; }
-  input { border:1.5px solid rgba(255,255,255,.3); background:rgba(255,255,255,.08); color:#fff; min-width:min(320px,80vw); }
+  button, input { font:inherit; border-radius:999px; padding:10px 16px; }
+  button { border:0; background:#ffd23f; color:#14260f; font-weight:900; cursor:pointer; min-height:44px; }
+  input { border:1.5px solid rgba(255,255,255,.3); background:rgba(255,255,255,.08); color:#fff;
+    min-width:min(320px,80vw); min-height:44px; }
   a { color:#8ecbff; font-weight:800; }
-  .muted { color:#aab3d6; }
+  .muted { color:#a8d8b9; }
+  .controls { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:10px 0; }
+  .controls .label { color:#a8d8b9; font-weight:800; margin-right:2px; }
+  .chip { background:rgba(255,255,255,.1); color:#f2fff6; border:1px solid rgba(255,255,255,.2);
+    padding:8px 14px; min-height:40px; }
+  .chip[aria-pressed="true"] { background:#06d6a0; color:#06281a; border-color:#06d6a0; }
+  #chartWrap { position:relative; }
+  #chart { width:100%; height:300px; display:block; touch-action:pan-y; }
+  #tooltip { position:absolute; pointer-events:none; background:rgba(4,23,15,.94);
+    border:1px solid rgba(255,255,255,.25); border-radius:10px; padding:8px 10px;
+    font-size:.85rem; display:none; z-index:2; max-width:240px; }
+  .legend { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:10px; font-size:.9rem; }
+  .legend i { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:5px; }
+  @media (max-width:480px) { #chart { height:240px; } .bar-row { grid-template-columns:88px 1fr 40px; } }
 </style>
 </head>
 <body>
 <main>
   <h1>📊 Brick Jungle Analytics</h1>
   <p class="sub" id="source">Loading…</p>
-  <div id="remoteBox" hidden>
-    <p>
-      <input id="token" type="password" placeholder="Admin token for shared analytics" aria-label="Admin token">
-      <button id="loadRemote" type="button">Load shared analytics</button>
-    </p>
-  </div>
+
+  <!-- User view: aggregated stats only, no login history -->
   <div class="cards">
-    <div class="card"><b id="visitsTotal">–</b><span>Total visits</span></div>
-    <div class="card"><b id="uniqueIps">–</b><span>Unique IPs</span></div>
-    <div class="card"><b id="levelsTotal">–</b><span>Levels finished</span></div>
-    <div class="card"><b id="scoresTotal">–</b><span>Leaderboard scores</span></div>
+    <div class="card"><b id="uPlayers">–</b><span>Players</span></div>
+    <div class="card"><b id="uVisits">–</b><span>Total visits</span></div>
+    <div class="card"><b id="uLevels">–</b><span>Levels finished</span></div>
+    <div class="card"><b id="uScores">–</b><span>Scores submitted</span></div>
+    <div class="card"><b id="uCountries">–</b><span>Countries</span></div>
   </div>
   <section>
-    <h2>Levels finished</h2>
-    <div id="levelBars"><p class="muted">No finished levels recorded yet.</p></div>
+    <h2>🌍 Players by country</h2>
+    <div id="countryBars"><p class="muted">Loading…</p></div>
   </section>
   <section>
-    <h2>Recent visits</h2>
-    <table><thead><tr><th>Time</th><th>IP</th><th>Name</th><th>Device</th></tr></thead><tbody id="visitRows"></tbody></table>
+    <h2>🧱 Levels finished by level</h2>
+    <div id="levelBars"><p class="muted">Loading…</p></div>
   </section>
-  <section>
-    <h2>Recent level finishes</h2>
-    <table><thead><tr><th>Time</th><th>Level</th><th>Mode</th><th>Name</th><th>Score</th></tr></thead><tbody id="levelRows"></tbody></table>
+
+  <!-- Admin view: token required -->
+  <section id="adminBox">
+    <h2>🔐 Admin analytics</h2>
+    <p class="muted">Country stats and player time series are admin-only.</p>
+    <div class="controls">
+      <input id="token" type="password" placeholder="Admin token" aria-label="Admin token" autocomplete="off">
+      <button id="loadAdmin" type="button">Load admin analytics</button>
+    </div>
+    <p class="muted" id="adminStatus"></p>
+    <div id="adminView" hidden>
+      <div class="cards" id="adminCards"></div>
+      <div class="controls" id="rangeControls" role="group" aria-label="Date range">
+        <span class="label">Range:</span>
+      </div>
+      <div class="controls" id="groupControls" role="group" aria-label="Group graph by">
+        <span class="label">Group by:</span>
+      </div>
+      <div id="chartWrap">
+        <canvas id="chart" aria-label="Players over time chart"></canvas>
+        <div id="tooltip"></div>
+      </div>
+      <div class="legend" id="legend"></div>
+      <p class="muted" id="chartNote"></p>
+      <h2 style="margin-top:20px">🌍 Stats by country</h2>
+      <div class="scroll-x">
+        <table>
+          <thead><tr><th>Country</th><th>Players</th><th>Visits</th><th>Levels finished</th>
+          <th>Top level</th><th>Scores</th><th>Avg score</th><th>Best score</th></tr></thead>
+          <tbody id="countryRows"></tbody>
+        </table>
+      </div>
+    </div>
   </section>
-  <p><a href="./?v=65">← Back to the game</a></p>
+  <p><a href="./?v=67">← Back to the game</a></p>
 </main>
-<script src="config.js?v=65"></script>
+<script src="config.js?v=67"></script>
 <script>
   const $ = (id) => document.getElementById(id);
-  const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  const fmt = (iso) => { try { return new Date(iso).toLocaleString(); } catch (e) { return iso || ""; } };
-  function render(data, sourceText) {
-    const visits = data.visits || [];
-    const levels = data.levels || [];
-    $("source").textContent = sourceText;
-    $("visitsTotal").textContent = visits.length;
-    $("uniqueIps").textContent = new Set(visits.map((v) => v.ip).filter(Boolean)).size;
-    $("levelsTotal").textContent = levels.length;
-    $("scoresTotal").textContent = data.scores == null ? "–" : data.scores;
-    const byLevel = {};
-    levels.forEach((l) => { byLevel[l.level] = (byLevel[l.level] || 0) + 1; });
-    const max = Math.max(1, ...Object.values(byLevel));
-    $("levelBars").innerHTML = Object.keys(byLevel).length
-      ? Object.keys(byLevel).sort((a,b)=>a-b).map((level) =>
-          `<div class="bar-row"><span>Level ${esc(level)}</span><div class="bar"><i style="width:${Math.round(byLevel[level]/max*100)}%"></i></div><b>${byLevel[level]}</b></div>`).join("")
-      : '<p class="muted">No finished levels recorded yet.</p>';
-    $("visitRows").innerHTML = visits.slice(-50).reverse().map((v) =>
-      `<tr><td>${esc(fmt(v.at))}</td><td>${esc(v.ip || "unknown")}</td><td>${esc(v.name || "")}</td><td>${esc((v.userAgent || "").slice(0, 90))}</td></tr>`).join("")
-      || '<tr><td colspan="4" class="muted">No visits recorded yet.</td></tr>';
-    $("levelRows").innerHTML = levels.slice(-50).reverse().map((l) =>
-      `<tr><td>${esc(fmt(l.at))}</td><td>${esc(l.level)}</td><td>${esc(l.mode || "")}</td><td>${esc(l.name || "")}</td><td>${esc(l.score == null ? "" : l.score)}</td></tr>`).join("")
-      || '<tr><td colspan="5" class="muted">No finished levels recorded yet.</td></tr>';
+  const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) =>
+    ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+  const num = (n) => (Number(n) || 0).toLocaleString("en-US");
+  const api = (window.LETTER_BREAKER_API || "").replace(/\/$/, "");
+  const flag = (code) => /^[A-Z]{2}$/.test(code || "")
+    ? String.fromCodePoint(...[...code].map((c) => 0x1F1E6 + c.charCodeAt(0) - 65))
+    : "🌍";
+  const countryName = (code) => {
+    if (!/^[A-Z]{2}$/.test(code || "")) return "Unknown";
+    try { return new Intl.DisplayNames(["en"], { type: "region" }).of(code) || code; }
+    catch (e) { return code; }
+  };
+  const COLORS = ["#06d6a0","#ffd23f","#ff6b9d","#4cc9f0","#f77f00","#b388ff",
+    "#80ed99","#ff8fa3","#90e0ef","#e0aaff"];
+
+  function bars(el, rows) {
+    const max = Math.max(1, ...rows.map((r) => r.value));
+    el.innerHTML = rows.length ? rows.map((r) =>
+      `<div class="bar-row"><span>${esc(r.label)}</span>` +
+      `<div class="bar"><i style="width:${Math.round(r.value / max * 100)}%"></i></div>` +
+      `<b>${num(r.value)}</b></div>`).join("")
+      : '<p class="muted">No data yet.</p>';
   }
-  function localData() {
+
+  function renderUserStats(data, sourceText) {
+    const t = data.totals || {};
+    $("source").textContent = sourceText;
+    $("uPlayers").textContent = num(t.players);
+    $("uVisits").textContent = num(t.visits);
+    $("uLevels").textContent = num(t.levelsFinished);
+    $("uScores").textContent = num(t.scores);
+    $("uCountries").textContent = num(t.countries);
+    bars($("countryBars"), (data.topCountries || []).map((c) => ({
+      label: `${flag(c.country)} ${countryName(c.country)}`, value: c.players })));
+    bars($("levelBars"), (data.levelBands || []).map((b) => ({
+      label: `Levels ${b.band}`, value: b.finishes })));
+  }
+
+  // Offline fallback: aggregates from this device only (no IPs, no history).
+  function localStats() {
     let analytics = { visits: [], levels: [] };
     let scores = [];
     try { analytics = JSON.parse(localStorage.getItem("letter-breaker-analytics")) || analytics; } catch (e) {}
     try { scores = JSON.parse(localStorage.getItem("letter-breaker-scores")) || []; } catch (e) {}
-    return { visits: analytics.visits || [], levels: analytics.levels || [], scores: scores.length };
+    const visits = analytics.visits || [];
+    const levels = analytics.levels || [];
+    const bands = [["1-5",5],["6-10",10],["11-25",25],["26-50",50],["51-100",100],["101-200",200]];
+    let prev = 0;
+    return {
+      totals: {
+        players: new Set(visits.map((v) => v.name).filter(Boolean)).size,
+        visits: visits.length, levelsFinished: levels.length,
+        scores: scores.length, countries: 0
+      },
+      topCountries: [],
+      levelBands: bands.map(([band, hi]) => {
+        const finishes = levels.filter((l) => l.level > prev && l.level <= hi).length;
+        prev = hi;
+        return { band, finishes };
+      })
+    };
   }
-  const api = (window.LETTER_BREAKER_API || "").replace(/\/$/, "");
-  render(localData(), api
-    ? "Showing this device's local data. Enter the admin token to load shared analytics from all players."
-    : "Showing this device's local data. Shared backend is connected.");
+
   if (api) {
-    $("remoteBox").hidden = false;
-    $("token").value = sessionStorage.getItem("letter-breaker-admin-token") || "";
-    $("loadRemote").addEventListener("click", async () => {
-      const token = $("token").value.trim();
-      sessionStorage.setItem("letter-breaker-admin-token", token);
-      $("source").textContent = "Loading shared analytics…";
-      try {
-        const res = await fetch(api + "/analytics", { headers: { Authorization: "Bearer " + token } });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        render(await res.json(), "Shared analytics from all players.");
-      } catch (e) {
-        $("source").textContent = "Could not load shared analytics (" + e.message + "). Showing local data.";
-      }
+    fetch(api + "/stats").then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then((d) => renderUserStats(d, "Aggregated stats from all players. No IPs are stored — only country."))
+      .catch(() => renderUserStats(localStats(), "Shared stats unavailable — showing this device's aggregated stats."));
+  } else {
+    renderUserStats(localStats(), "Showing this device's aggregated stats.");
+  }
+
+  // ---------- Admin ----------
+  const RANGES = [7, 14, 30, 60, 90];
+  const GROUPS = [
+    ["players", "Players"],
+    ["country", "Country"],
+    ["level", "Level"],
+    ["score", "Score level"]
+  ];
+  const GROUP_NOTES = {
+    players: "Unique players (by name) and visits per day.",
+    country: "Unique players per day, top countries in range (rest grouped as Other).",
+    level: "Level finishes per day, grouped by level band.",
+    score: "Scores submitted per day, grouped by score band."
+  };
+  let adminData = null;
+  let adminDays = 30;
+  let adminGroup = "players";
+  let chartGeom = null;
+
+  function chipGroup(el, options, current, onPick) {
+    el.querySelectorAll("button").forEach((b) => b.remove());
+    options.forEach(([value, label]) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip";
+      b.textContent = label;
+      b.setAttribute("aria-pressed", String(value === current));
+      b.addEventListener("click", () => onPick(value));
+      el.appendChild(b);
     });
   }
+
+  function currentSeries() {
+    if (!adminData) return [];
+    if (adminGroup === "players") {
+      return [
+        { label: "Players", data: adminData.series.players },
+        { label: "Visits", data: adminData.series.visits }
+      ];
+    }
+    return (adminData.grouped[adminGroup] || []).map((s) => ({
+      label: adminGroup === "country" && /^[A-Z]{2}$/.test(s.label)
+        ? `${flag(s.label)} ${countryName(s.label)}` : s.label,
+      data: s.data
+    }));
+  }
+
+  function drawChart() {
+    const canvas = $("chart");
+    const series = currentSeries();
+    const dates = adminData ? adminData.dates : [];
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const padL = 38, padR = 10, padT = 12, padB = 26;
+    const plotW = w - padL - padR, plotH = h - padT - padB;
+    const maxY = Math.max(1, ...series.flatMap((s) => s.data));
+    const niceMax = Math.pow(10, Math.floor(Math.log10(maxY))) *
+      Math.ceil(maxY / Math.pow(10, Math.floor(Math.log10(maxY))));
+    const x = (i) => padL + (dates.length <= 1 ? plotW / 2 : i / (dates.length - 1) * plotW);
+    const y = (v) => padT + plotH - v / niceMax * plotH;
+    chartGeom = { x, dates, series, padL, plotW };
+
+    ctx.font = "11px system-ui, sans-serif";
+    ctx.strokeStyle = "rgba(255,255,255,.12)";
+    ctx.fillStyle = "#a8d8b9";
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) {
+      const v = niceMax * i / 4, yy = y(v);
+      ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(padL + plotW, yy); ctx.stroke();
+      ctx.textAlign = "right";
+      ctx.fillText(String(Math.round(v)), padL - 6, yy + 4);
+    }
+    const step = Math.max(1, Math.ceil(dates.length / 6));
+    ctx.textAlign = "center";
+    dates.forEach((d, i) => {
+      if (i % step === 0 || i === dates.length - 1) {
+        ctx.fillText(d.slice(5), x(i), h - 8);
+      }
+    });
+
+    series.forEach((s, si) => {
+      const color = COLORS[si % COLORS.length];
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = 2.5;
+      ctx.lineJoin = "round";
+      ctx.beginPath();
+      s.data.forEach((v, i) => { i === 0 ? ctx.moveTo(x(i), y(v)) : ctx.lineTo(x(i), y(v)); });
+      ctx.stroke();
+      if (dates.length <= 31) {
+        s.data.forEach((v, i) => {
+          ctx.beginPath(); ctx.arc(x(i), y(v), 3, 0, Math.PI * 2); ctx.fill();
+        });
+      }
+    });
+
+    $("legend").innerHTML = series.map((s, si) =>
+      `<span><i style="background:${COLORS[si % COLORS.length]}"></i>${esc(s.label)}</span>`).join("");
+    $("chartNote").textContent =
+      `${GROUP_NOTES[adminGroup]} Last ${adminData.days} days (UTC). Tap the chart for values.`;
+  }
+
+  function chartTooltip(event) {
+    const tip = $("tooltip");
+    if (!chartGeom || !adminData) { tip.style.display = "none"; return; }
+    const rect = $("chart").getBoundingClientRect();
+    const px = (event.touches ? event.touches[0].clientX : event.clientX) - rect.left;
+    const { dates, series, padL, plotW } = chartGeom;
+    const i = Math.max(0, Math.min(dates.length - 1,
+      Math.round((px - padL) / plotW * (dates.length - 1))));
+    tip.innerHTML = `<b>${esc(dates[i])}</b><br>` + series.map((s, si) =>
+      `<span style="color:${COLORS[si % COLORS.length]}">●</span> ${esc(s.label)}: <b>${num(s.data[i])}</b>`
+    ).join("<br>");
+    tip.style.display = "block";
+    tip.style.left = Math.min(rect.width - 170, Math.max(0, px + 12)) + "px";
+    tip.style.top = "8px";
+  }
+  $("chart").addEventListener("mousemove", chartTooltip);
+  $("chart").addEventListener("touchstart", chartTooltip, { passive: true });
+  $("chart").addEventListener("mouseleave", () => { $("tooltip").style.display = "none"; });
+  window.addEventListener("resize", () => { if (adminData) drawChart(); });
+
+  function renderAdmin() {
+    const d = adminData;
+    const card = (value, label, allTime) =>
+      `<div class="card"><b>${num(value)}</b><span>${esc(label)} · ${d.days}d</span>` +
+      `<small>All time: ${num(allTime)}</small></div>`;
+    $("adminCards").innerHTML =
+      card(d.summary.players, "Players", d.allTime.players) +
+      card(d.summary.visits, "Visits", d.allTime.visits) +
+      card(d.summary.levelsFinished, "Levels finished", d.allTime.levelsFinished) +
+      card(d.summary.scores, "Scores", d.allTime.scores) +
+      card(d.summary.countries, "Countries", d.allTime.countries);
+    chipGroup($("rangeControls"), RANGES.map((r) => [r, r + " days"]), adminDays,
+      (r) => { adminDays = r; loadAdmin(); });
+    chipGroup($("groupControls"), GROUPS, adminGroup,
+      (g) => { adminGroup = g; renderAdmin(); });
+    $("countryRows").innerHTML = d.byCountry.length ? d.byCountry.map((c) =>
+      `<tr><td>${flag(c.country)} ${esc(countryName(c.country))}${/^[A-Z]{2}$/.test(c.country) ? " (" + esc(c.country) + ")" : ""}</td>` +
+      `<td>${num(c.players)}</td><td>${num(c.visits)}</td><td>${num(c.levelsFinished)}</td>` +
+      `<td>${num(c.topLevel)}</td><td>${num(c.scores)}</td><td>${num(c.avgScore)}</td>` +
+      `<td>${num(c.maxScore)}</td></tr>`).join("")
+      : '<tr><td colspan="8" class="muted">No data in this range yet.</td></tr>';
+    $("adminView").hidden = false;
+    drawChart();
+  }
+
+  async function loadAdmin() {
+    const token = $("token").value.trim();
+    if (!token) { $("adminStatus").textContent = "Enter the admin token first."; return; }
+    sessionStorage.setItem("letter-breaker-admin-token", token);
+    $("adminStatus").textContent = "Loading admin analytics…";
+    try {
+      const res = await fetch(`${api}/analytics?days=${adminDays}`,
+        { headers: { Authorization: "Bearer " + token } });
+      if (res.status === 401) throw new Error("wrong token (401)");
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      adminData = await res.json();
+      $("adminStatus").textContent =
+        `Admin analytics loaded — last ${adminData.days} days. Players counted by name.`;
+      renderAdmin();
+    } catch (e) {
+      $("adminStatus").textContent = "Could not load admin analytics (" + e.message + ").";
+    }
+  }
+  $("loadAdmin").addEventListener("click", loadAdmin);
+  $("token").value = sessionStorage.getItem("letter-breaker-admin-token") || "";
+  if (!api) $("adminStatus").textContent = "Shared backend not configured.";
 </script>
 </body>
 </html>

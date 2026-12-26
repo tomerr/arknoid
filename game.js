@@ -1748,7 +1748,7 @@
 
   // Back to the main menu from anywhere (v37): pause menu in every mode,
   // both end screens, and the continue offer. The start screen DOM is
-  // replaced by the end screens, so returning is a clean reload to ?v=69
+  // replaced by the end screens, so returning is a clean reload to ?v=70
   // (fresh timers/effects/music, exactly like a fresh load) — but the
   // run's fate is settled first:
   //  - Blitz / Ranked / Challenge mid-run: run discarded, autosave
@@ -1796,7 +1796,7 @@
     adOverlay.classList.add("hidden");
     panel.classList.add("hidden");
     pauseBtn.classList.add("hidden");
-    location.href = location.pathname + "?v=69";
+    location.href = location.pathname + "?v=70";
   }
 
 
@@ -2083,7 +2083,7 @@
       seed: String(seed >>> 0),
       kind: kind === "blitz" ? "blitz" : "level"
     });
-    return `${location.origin}${location.pathname}?v=69#${params.toString()}`;
+    return `${location.origin}${location.pathname}?v=70#${params.toString()}`;
   }
   function parseChallenge(hash) {
     try {
@@ -2463,8 +2463,8 @@
   function inventoryHTML() {
     const power = gifts.pendingPower && POWERS[gifts.pendingPower]
       ? `<span class="inv-chip"><span class="inv-icon" aria-hidden="true">🎁</span> Next level: <b>${POWERS[gifts.pendingPower].name}</b></span>` : "";
-    return `<span class="inv-chip${gifts.shield ? "" : " inv-empty"}"><span class="inv-icon" aria-hidden="true">🛡️</span> Shield <b>×${gifts.shield}</b></span>`
-      + `<span class="inv-chip${gifts.tokens ? "" : " inv-empty"}"><span class="inv-icon" aria-hidden="true">🎟️</span> Continue <b>×${gifts.tokens}</b></span>${power}`;
+    return `<span class="inv-chip${gifts.shield ? "" : " inv-empty"}"><span class="inv-icon" aria-hidden="true"><svg viewBox="0 0 48 52" aria-hidden="true"><defs><linearGradient id="sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a3"/><stop offset="1" stop-color="#c9930a"/></linearGradient></defs><path d="M24 3 42 9v15c0 12-8 20-18 25C14 44 6 36 6 24V9Z" fill="url(#sh)" stroke="#8a5f04" stroke-width="2"/><path d="M24 8l13 4v12c0 9-6 15-13 19C17 39 11 33 11 24V12Z" fill="#0f766e"/><circle cx="24" cy="25" r="6" fill="#2ee6a8" stroke="#f5c542" stroke-width="2.4"/><path d="M24 12v5M24 33v5M11 25h5M32 25h5M15 16l3.5 3.5M29.5 30.5 33 34M33 16l-3.5 3.5M18.5 30.5 15 34" stroke="#f5c542" stroke-width="2.4" stroke-linecap="round"/></svg></span> Shield <b>×${gifts.shield}</b></span>`
+      + `<span class="inv-chip${gifts.tokens ? "" : " inv-empty"}"><span class="inv-icon inv-ticket" aria-hidden="true"><svg viewBox="0 0 56 40" aria-hidden="true"><defs><linearGradient id="tk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb25e"/><stop offset="1" stop-color="#e4572e"/></linearGradient></defs><g transform="rotate(-14 28 20)"><path d="M5 8h46v9a6 6 0 0 0 0 6v9H5v-9a6 6 0 0 0 0-6Z" fill="#fb923c" stroke="#9a3412" stroke-width="2"/><path d="M38 9v22" stroke="#fff3d6" stroke-width="2" stroke-dasharray="3 4"/><path d="M21 13l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8Z" fill="#b91c1c" stroke="#fff3d6" stroke-width="1.2"/></g></svg></span> Continue <b>×${gifts.tokens}</b></span>${power}`;
   }
   function refreshInventory() {
     [startInventoryEl, pauseInventoryEl].forEach((el) => {
@@ -7218,7 +7218,7 @@ playSfx("power", x);
         { label: "🔗 Share name level", onClick: async () => {
             const name = cleanNameLevel(document.getElementById("nameLevelInput").value);
             if (name.length < 2) { showToast("Type at least 2 letters (A–Z)"); return; }
-            const url = `${location.origin}${location.pathname}?v=69#name=${name}`;
+            const url = `${location.origin}${location.pathname}?v=70#name=${name}`;
             await shareText("Brick Jungle", `🔤 I made you a Brick Jungle level spelling ${name}! Clear your own name:`, url);
           } }
       ]);
@@ -7285,7 +7285,7 @@ playSfx("power", x);
   });
   refreshResumeUI();
   if (pauseScoresBtn) pauseScoresBtn.addEventListener("click", () => openScores(boardForMode(gameMode)));
-  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=69"; });
+  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=70"; });
   if (playerNameInput) {
     playerNameInput.value = playerName(); // generated name shown, editable
     playerNameInput.addEventListener("change", () => setPlayerName(playerNameInput.value));

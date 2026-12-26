@@ -1018,3 +1018,169 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
 .secondary .row-text small,.secondary .tile-text small{color:#f7ead0}
 .menu-row-primary{box-shadow:inset 0 0 0 2px rgba(245,197,66,.9),0 12px 26px rgba(0,0,0,.4)}
 #panelBody{background:rgba(4,26,16,.55);box-shadow:inset 0 0 0 1.5px rgba(245,197,66,.35)}
+
+/* ---------- v70: exact reference menu with generated artwork ----------
+   Full-bleed jungle temple background + golden carved title logo art,
+   rich stone/wood textures, detailed SVG icons. */
+#overlay{background:
+  linear-gradient(180deg,rgba(4,26,16,.18) 0%,transparent 26%,transparent 52%,rgba(3,20,12,.42) 82%,rgba(2,14,8,.72) 100%),
+  url("menu-bg.webp?v=70") center 42%/cover no-repeat,
+  linear-gradient(180deg,#0d4028,#04170f)}
+#overlay::before{display:none}
+.temple-decor{display:none!important}
+.start-card{padding-left:16px;padding-right:16px}
+.stone-bar{margin-left:-16px;margin-right:-16px;
+  background:
+    radial-gradient(circle 2px at 12% 30%,rgba(60,48,30,.5),transparent 70%),
+    radial-gradient(circle 2.5px at 68% 65%,rgba(60,48,30,.45),transparent 70%),
+    radial-gradient(circle 1.8px at 88% 25%,rgba(255,244,200,.5),transparent 70%),
+    repeating-linear-gradient(90deg,transparent 0 46px,rgba(40,32,20,.55) 46px 49px),
+    repeating-linear-gradient(0deg,transparent 0 22px,rgba(40,32,20,.35) 22px 24px),
+    linear-gradient(180deg,#b3a284,#8a7a5f 52%,#655741);
+  box-shadow:inset 0 -4px 0 rgba(30,24,14,.7),inset 0 2px 0 rgba(255,244,200,.5),0 10px 24px rgba(0,0,0,.55)}
+.stone-icon-btn{border-radius:14px;
+  background:
+    radial-gradient(circle 2px at 30% 25%,rgba(60,48,30,.5),transparent 70%),
+    linear-gradient(180deg,#c2b294,#9a8b74 58%,#77694f);
+  box-shadow:inset 0 2px 0 rgba(255,244,200,.65),inset 0 0 0 2.5px rgba(60,48,30,.75),
+    inset 0 -5px 7px rgba(0,0,0,.4),0 6px 14px rgba(0,0,0,.5)}
+.info-glyph{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;
+  font:italic 1000 1.35rem Georgia,serif;color:#4c4234;
+  background:radial-gradient(circle at 35% 30%,#d8c9a8,#a8977a 65%,#77694f);
+  box-shadow:inset 0 0 0 2.5px rgba(60,48,30,.8),inset 0 -3px 5px rgba(0,0,0,.35)}
+.badge.plaque{position:relative;padding:3px;background:var(--gold-frame);overflow:visible}
+.plaque-inner{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;
+  padding:7px 30px;clip-path:var(--plaque-clip);
+  background:linear-gradient(180deg,#1a8a55,#0d6b3e 55%,#08402a);
+  box-shadow:inset 0 2px 0 rgba(190,255,210,.45)}
+.plaque-leaves{position:absolute;top:-15px;left:50%;transform:translateX(-50%);z-index:2;line-height:0}
+.plaque-leaves svg{width:44px;height:29px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.55))}
+.plaque-text{white-space:nowrap}
+/* Generated golden title logo */
+.game-title-img{flex:0 1 auto;align-self:center;width:min(96%,440px);height:auto;
+  max-height:23.5dvh;object-fit:contain;margin-top:clamp(2px,.8dvh,10px);
+  filter:drop-shadow(0 10px 18px rgba(0,0,0,.55))}
+.game-subtitle{margin-top:0!important;text-shadow:none}
+/* Chamfered stone plaques (reference shape, not arrows) */
+#resumeSavedBtn,#startBtn{clip-path:polygon(22px 0,calc(100% - 22px) 0,100% 22px,100% calc(100% - 22px),calc(100% - 22px) 100%,22px 100%,0 calc(100% - 22px),0 22px)}
+#resumeSavedBtn::before,#startBtn::before{clip-path:polygon(19px 0,calc(100% - 19px) 0,100% 19px,100% calc(100% - 19px),calc(100% - 19px) 100%,19px 100%,0 calc(100% - 19px),0 19px)}
+#resumeSavedBtn::before{background:
+  radial-gradient(120% 90% at 50% 0%,rgba(255,240,190,.65),transparent 55%),
+  repeating-linear-gradient(118deg,transparent 0 54px,rgba(124,45,18,.20) 54px 56px),
+  repeating-linear-gradient(24deg,transparent 0 72px,rgba(255,220,160,.14) 72px 74px),
+  linear-gradient(180deg,#ffb25e,#fb8500 42%,#e36414 78%,#b84a02)}
+#startBtn{width:min(76%,340px)}
+#startBtn::before{background:
+  radial-gradient(120% 90% at 50% 0%,rgba(210,255,220,.5),transparent 55%),
+  repeating-linear-gradient(118deg,transparent 0 54px,rgba(4,47,30,.24) 54px 56px),
+  repeating-linear-gradient(24deg,transparent 0 72px,rgba(190,255,210,.12) 72px 74px),
+  linear-gradient(180deg,#35c978,#149a57 46%,#0d7a45 80%,#07522e)}
+.play-icon{line-height:0}
+.play-icon svg{width:clamp(44px,7dvh,58px);height:auto;filter:drop-shadow(0 4px 5px rgba(0,0,0,.55))}
+/* Inventory plaques with emblem icons */
+.inv-chip{clip-path:polygon(16px 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,16px 100%,0 50%);
+  min-height:50px;font-size:1.02rem}
+.inv-chip::before{clip-path:polygon(14px 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,14px 100%,0 50%);
+  background:
+    radial-gradient(110% 100% at 50% 0%,rgba(255,240,190,.22),transparent 55%),
+    linear-gradient(180deg,#6b5d49,#4a3f30 60%,#352a1e)}
+.inv-icon{line-height:0}
+.inv-icon svg{width:34px;height:37px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.65))}
+.inv-icon.inv-ticket svg{width:46px;height:33px}
+/* Stone tablet cards: warm stone, gold rivets, vine corners, SVG icons */
+.start-card .mode-btn{
+  background:
+    radial-gradient(circle 9px at 17px 17px,#fff0b3 0 3.5px,#f5c542 4.5px 7px,#8a5f04 8px,transparent 9.5px),
+    radial-gradient(circle 9px at calc(100% - 17px) 17px,#fff0b3 0 3.5px,#f5c542 4.5px 7px,#8a5f04 8px,transparent 9.5px),
+    radial-gradient(circle 9px at 17px calc(100% - 17px),#fff0b3 0 3.5px,#f5c542 4.5px 7px,#8a5f04 8px,transparent 9.5px),
+    radial-gradient(circle 9px at calc(100% - 17px) calc(100% - 17px),#fff0b3 0 3.5px,#f5c542 4.5px 7px,#8a5f04 8px,transparent 9.5px),
+    radial-gradient(circle 2px at 30% 70%,rgba(60,48,30,.4),transparent 70%),
+    radial-gradient(circle 2.5px at 74% 34%,rgba(60,48,30,.35),transparent 70%),
+    repeating-linear-gradient(125deg,transparent 0 58px,rgba(60,48,30,.15) 58px 60px),
+    linear-gradient(180deg,#c0af8f,#a8977a 52%,#87765c)}
+.start-card .mode-btn::after{content:"";width:64px;height:44px;top:-4px;left:-4px;transform:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 44'%3E%3Cpath d='M2 42C8 26 22 12 44 6' stroke='%233f7a2e' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Cpath d='M14 27c-7-6-13-6-16-3 3 6 9 8 16 3Z' fill='%2346b455'/%3E%3Cpath d='M28 16c-5-8-12-10-16-8 1 7 7 11 16 8Z' fill='%2357c75e'/%3E%3Cpath d='M42 9c-3-7-9-10-13-9 0 7 5 11 13 9Z' fill='%233f9e57'/%3E%3C/svg%3E") no-repeat center/contain;
+  filter:drop-shadow(0 3px 4px rgba(0,0,0,.45))}
+.start-card .mode-btn:nth-child(2)::after{left:auto;right:-4px;transform:scaleX(-1)}
+.start-card .mode-btn:nth-child(3)::after{top:auto;bottom:-4px;transform:scaleY(-1)}
+.start-card .mode-btn:nth-child(4)::after{left:auto;right:-4px;top:auto;bottom:-4px;transform:scale(-1,-1)}
+.start-card .tile-icon{line-height:0}
+.start-card .tile-icon svg{height:clamp(42px,7dvh,60px);width:auto;max-width:88px;
+  filter:drop-shadow(0 6px 8px rgba(0,0,0,.45))}
+/* Wooden bottom buttons with carved icons */
+.start-card .bottom-row .small-btn{
+  background:
+    radial-gradient(circle 2px at 22% 40%,rgba(70,42,12,.5),transparent 70%),
+    repeating-linear-gradient(0deg,transparent 0 8px,rgba(90,50,16,.32) 8px 10px),
+    repeating-linear-gradient(90deg,transparent 0 64px,rgba(90,50,16,.18) 64px 66px),
+    linear-gradient(180deg,#d69c58,#b57c3a 55%,#8f5c22)}
+.wood-icon{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:5px;
+  font:italic 1000 .95rem Georgia,serif;color:#fff3d6;background:rgba(70,42,12,.55);
+  box-shadow:inset 0 0 0 1.5px rgba(255,230,180,.6);vertical-align:-6px;margin-right:2px}
+.wood-icon.bars{display:inline-flex;align-items:flex-end;gap:2.5px;padding:4px;background:rgba(70,42,12,.55)}
+.wood-icon.bars i{display:block;width:3.5px;border-radius:2px}
+.wood-icon.bars i:nth-child(1){height:7px;background:#e4572e}
+.wood-icon.bars i:nth-child(2){height:11px;background:#ffd23f}
+.wood-icon.bars i:nth-child(3){height:14px;background:#2ee6a8}
+/* Other menus: dimmed artwork behind stone panels */
+#pauseMenu,#panel,#continueMenu{
+  background:linear-gradient(rgba(3,20,12,.72),rgba(3,20,12,.82)),
+    url("menu-bg.webp?v=70") center 42%/cover no-repeat,#06281a}
+@media(max-height:760px){
+  .game-title-img{max-height:16.5dvh;width:min(88%,360px)}
+  .inv-chip{min-height:42px}
+  .inv-icon svg{width:28px;height:31px}
+  .inv-icon.inv-ticket svg{width:38px;height:27px}
+  .start-card .tile-icon svg{height:clamp(34px,5.6dvh,44px)}
+  .start-card .mode-btn::after{width:48px;height:33px}
+  .play-icon svg{width:42px}
+}
+
+/* v70 iteration: match reference proportions, no clipped card text */
+.stone-bar{overflow:visible}
+.badge.plaque{flex:0 1 248px;margin:0 auto;z-index:3}
+.plaque-leaves{top:-13px}
+.plaque-leaves svg{width:40px;height:27px}
+.game-title-img{width:min(93%,408px);max-height:21dvh}
+.game-subtitle{filter:drop-shadow(0 2px 0 rgba(90,45,0,.95)) drop-shadow(0 5px 12px rgba(0,0,0,.7))}
+#resumeSavedBtn,#startBtn{clip-path:polygon(15px 0,calc(100% - 15px) 0,100% 15px,100% calc(100% - 15px),calc(100% - 15px) 100%,15px 100%,0 calc(100% - 15px),0 15px)}
+#resumeSavedBtn::before,#startBtn::before{clip-path:polygon(13px 0,calc(100% - 13px) 0,100% 13px,100% calc(100% - 13px),calc(100% - 13px) 100%,13px 100%,0 calc(100% - 13px),0 13px)}
+.start-card .fs-chip{min-height:40px;font-size:.92rem}
+.start-card .mode-grid{grid-template-rows:repeat(2,minmax(84px,1fr))}
+.start-card .mode-btn{padding:8px 6px!important;gap:2px;overflow:hidden}
+.start-card .tile-icon svg{height:clamp(40px,6dvh,52px)}
+.start-card .tile-text b{font-size:clamp(.9rem,4.7vw,1.16rem);white-space:nowrap}
+.start-card .tile-text small{font-size:clamp(.7rem,3.6vw,.85rem);white-space:nowrap}
+.start-card .bottom-row .small-btn{padding:8px 6px;font-size:.9rem;white-space:nowrap}
+.wood-icon{width:20px;height:20px}
+@media(max-height:760px){
+  .game-title-img{max-height:15.5dvh}
+  .start-card .mode-grid{grid-template-rows:repeat(2,minmax(74px,1fr))}
+  .start-card .tile-icon svg{height:clamp(32px,5dvh,40px)}
+}
+
+/* v70 iteration 2: free vertical space so card subtexts fully show */
+.plaque-leaves{top:-8px}
+.game-title-img{max-height:19.5dvh}
+#resumeSavedBtn{min-height:clamp(58px,7.6dvh,70px);margin-top:9px}
+#startBtn,#startBtn.has-save{min-height:clamp(54px,7.2dvh,64px)}
+.start-card .inventory-row{margin-top:9px}
+.inv-chip{min-height:46px}
+.start-card .fs-chip{margin-top:8px;min-height:38px}
+.start-card .mode-grid{margin-top:9px;gap:10px}
+.start-card .tile-icon svg{height:clamp(38px,5.4dvh,46px)}
+.start-card .tile-text small{font-size:clamp(.68rem,3.4vw,.82rem)}
+.start-card .bottom-row{margin-top:9px}
+.start-card .bottom-row .small-btn{gap:5px}
+.wood-icon{margin-left:3px;flex:0 0 auto}
+@media(max-height:760px){
+  .game-title-img{max-height:14.5dvh}
+  #resumeSavedBtn{min-height:54px}
+  #startBtn,#startBtn.has-save{min-height:50px}
+  .start-card .tile-icon svg{height:clamp(30px,4.6dvh,36px)}
+}
+
+/* v70 iteration 3: subtitle gold, subtext fit, centered card content */
+.game-subtitle{background-image:linear-gradient(180deg,#fff6c9,#ffd23f 52%,#f59e0b)}
+.start-card .mode-btn{justify-content:center!important}
+.start-card .tile-text small{font-size:clamp(.66rem,3.25vw,.8rem)}

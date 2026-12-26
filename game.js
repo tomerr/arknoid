@@ -77,6 +77,11 @@
   const declineBtn = document.getElementById("declineBtn");
   const continueMenuBtn = document.getElementById("continueMenuBtn");
   const wheelCanvas = document.getElementById("wheel");
+  const giftWheelMenu = document.getElementById("giftWheelMenu");
+  const giftWheelCanvas = document.getElementById("giftWheelCanvas");
+  const giftSpinBtn = document.getElementById("giftSpinBtn");
+  const giftWheelResult = document.getElementById("giftWheelResult");
+  const giftWheelContinueBtn = document.getElementById("giftWheelContinueBtn");
   const adOverlay = document.getElementById("adOverlay");
   const adBar = document.getElementById("adBar");
   const adCount = document.getElementById("adCount");
@@ -515,6 +520,7 @@
   let fastBannerSub = "";
   let paddleGhosts = []; // orange afterimages while Fast
   let shieldFxTimer = 0; // v66: shield-save barrier/banner (1.5s)
+  let shieldFxSuper = false; // v81: gold super-shield variant
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let wordCollected = new Set();
   const WORD = "EXTRA";
@@ -1606,6 +1612,21 @@
     ball.vy = Math.sin(angle) * speed;
     ball.y = paddleY() - ballRadius(ball) - 0.002;
     playSfx("launch", paddle.x);
+    // v81: Extra Balls ×3 wheel prize — two golden companions join
+    // the serve, making three balls total.
+    if (gifts.pendingBalls > 0 && gameMode === "normal") {
+      gifts.pendingBalls = 0;
+      saveGifts();
+      refreshInventory();
+      [-0.5, 0.5].forEach((off) => {
+        const a = angle + off;
+        balls.push({ x: ball.x, y: ball.y, vx: Math.cos(a) * speed,
+          vy: Math.sin(a) * speed, r: ball.r, stuck: false, trail: [], golden: true });
+      });
+      ball.golden = true;
+      showMessage("🟡 Extra Balls ×3!", 2);
+      buzz([40, 40, 90]);
+    }
     if (auto) { showMessage("🧲 Glue released!", 0.9); buzz(20); }
     return true;
   }
@@ -1798,7 +1819,7 @@
 
   // Back to the main menu from anywhere (v37): pause menu in every mode,
   // both end screens, and the continue offer. The start screen DOM is
-  // replaced by the end screens, so returning is a clean reload to ?v=80
+  // replaced by the end screens, so returning is a clean reload to ?v=81
   // (fresh timers/effects/music, exactly like a fresh load) — but the
   // run's fate is settled first:
   //  - Blitz / Ranked / Challenge mid-run: run discarded, autosave
@@ -1846,7 +1867,7 @@
     adOverlay.classList.add("hidden");
     panel.classList.add("hidden");
     pauseBtn.classList.add("hidden");
-    location.href = location.pathname + "?v=80";
+    location.href = location.pathname + "?v=81";
   }
 
 
@@ -2133,7 +2154,7 @@
       seed: String(seed >>> 0),
       kind: kind === "blitz" ? "blitz" : "level"
     });
-    return `${location.origin}${location.pathname}?v=80#${params.toString()}`;
+    return `${location.origin}${location.pathname}?v=81#${params.toString()}`;
   }
   function parseChallenge(hash) {
     try {
@@ -2500,11 +2521,14 @@
       const g = JSON.parse(localStorage.getItem("brick-jungle-gifts")) || {};
       return { claimed: g.claimed || [], shield: g.shield || 0,
         tokens: g.tokens || 0, pendingPower: g.pendingPower || null,
+        // v81: Jungle Wheel banked prizes + never-lose pending spin.
+        superShield: g.superShield || 0, skipTokens: g.skipTokens || 0,
+        pendingBalls: g.pendingBalls || 0, pendingWheel: g.pendingWheel || null,
         // v59: a claimed chest whose gift scene hasn't been seen yet.
         // Persisted so reduced-motion / tap-skip / closing the app can
         // never silently eat the gift — it re-shows until seen.
         pendingScene: g.pendingScene || null };
-    } catch (e) { return { claimed: [], shield: 0, tokens: 0, pendingPower: null, pendingScene: null }; }
+    } catch (e) { return { claimed: [], shield: 0, tokens: 0, pendingPower: null, superShield: 0, skipTokens: 0, pendingBalls: 0, pendingWheel: null, pendingScene: null }; }
   })();
   let pendingChest = null;
   function saveGifts() {
@@ -2516,6 +2540,9 @@
     const power = gifts.pendingPower && POWERS[gifts.pendingPower]
       ? `<span class="inv-chip"><span class="inv-icon" aria-hidden="true">🎁</span> Next level: <b>${POWERS[gifts.pendingPower].name}</b></span>` : "";
     return `<span class="inv-chip${gifts.shield ? "" : " inv-empty"}"><span class="inv-icon" aria-hidden="true"><svg viewBox="0 0 48 52" aria-hidden="true"><defs><linearGradient id="sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a3"/><stop offset="1" stop-color="#c9930a"/></linearGradient></defs><path d="M24 3 42 9v15c0 12-8 20-18 25C14 44 6 36 6 24V9Z" fill="url(#sh)" stroke="#8a5f04" stroke-width="2"/><path d="M24 8l13 4v12c0 9-6 15-13 19C17 39 11 33 11 24V12Z" fill="#0f766e"/><circle cx="24" cy="25" r="6" fill="#2ee6a8" stroke="#f5c542" stroke-width="2.4"/><path d="M24 12v5M24 33v5M11 25h5M32 25h5M15 16l3.5 3.5M29.5 30.5 33 34M33 16l-3.5 3.5M18.5 30.5 15 34" stroke="#f5c542" stroke-width="2.4" stroke-linecap="round"/></svg></span> Shield <b>×${gifts.shield}</b></span>`
+      + (gifts.superShield ? `<span class="inv-chip"><span class="inv-icon" aria-hidden="true">🪽🛡️</span> Super Shield <b>×${gifts.superShield}</b></span>` : "")
+      + (gifts.skipTokens ? `<span class="inv-chip"><span class="inv-icon" aria-hidden="true">🧭</span> Skip <b>×${gifts.skipTokens}</b></span>` : "")
+      + (gifts.pendingBalls ? `<span class="inv-chip"><span class="inv-icon" aria-hidden="true">🟡</span> Extra Balls <b>×3</b></span>` : "")
       + `<span class="inv-chip${gifts.tokens ? "" : " inv-empty"}"><span class="inv-icon inv-ticket" aria-hidden="true"><svg viewBox="0 0 56 40" aria-hidden="true"><defs><linearGradient id="tk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb25e"/><stop offset="1" stop-color="#e4572e"/></linearGradient></defs><g transform="rotate(-14 28 20)"><path d="M5 8h46v9a6 6 0 0 0 0 6v9H5v-9a6 6 0 0 0 0-6Z" fill="#fb923c" stroke="#9a3412" stroke-width="2"/><path d="M38 9v22" stroke="#fff3d6" stroke-width="2" stroke-dasharray="3 4"/><path d="M21 13l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.1 5.9-.8Z" fill="#b91c1c" stroke="#fff3d6" stroke-width="1.2"/></g></svg></span> Continue <b>×${gifts.tokens}</b></span>${power}`;
   }
   function refreshInventory() {
@@ -2543,6 +2570,10 @@
     gifts.shield = 0;
     gifts.tokens = 0;
     gifts.pendingPower = null;
+    gifts.superShield = 0;
+    gifts.skipTokens = 0;
+    gifts.pendingBalls = 0;
+    gifts.pendingWheel = null;
     gifts.pendingScene = null;
     pendingChest = null;
     saveGifts();
@@ -2588,17 +2619,24 @@
       apply() { lives += 1; gifts.shield += 1; score += 5000; } };
     if (n % 25 === 0) return { icon: "👑", text: "❤️ +1 Life · 🛡️ Shield · ⭐ +1,500",
       apply() { lives += 1; gifts.shield += 1; score += 1500; } };
-    const roll = ((Math.imul(n, 2654435761) >>> 8) % 100) / 100;
-    if (roll < 0.24) return { icon: "❤️", text: "+1 Extra Life", apply() { lives += 1; } };
-    if (roll < 0.46) return { icon: "🛡️", text: "Shield — saves one fall", apply() { gifts.shield += 1; } };
-    if (roll < 0.66) {
+    // v81: properly mixed hash — old roll clustered (nearly every
+    // chest was +1 life; spin would only appear at levels 60-95).
+    let hash = Math.imul(n ^ 2654435761, 2654435761);
+    hash ^= hash >>> 13; hash = Math.imul(hash, 1274126177); hash ^= hash >>> 16;
+    const roll = ((hash >>> 0) % 100) / 100;
+    if (roll < 0.20) return { icon: "❤️", text: "+1 Extra Life", apply() { lives += 1; } };
+    if (roll < 0.38) return { icon: "🛡️", text: "Shield — saves one fall", apply() { gifts.shield += 1; } };
+    if (roll < 0.54) {
       const letter = ["S", "W", "G"][n / 5 % 3];
       return { icon: letter === "S" ? "🔫" : letter === "W" ? "↔️" : "🧲",
         text: `Start next level with ${POWERS[letter].name}`,
         apply() { gifts.pendingPower = letter; } };
     }
-    if (roll < 0.84) return { icon: "🎟️", text: "Free Continue token", apply() { gifts.tokens += 1; } };
-    return { icon: "⭐", text: "+1,000 points", apply() { score += 1000; } };
+    if (roll < 0.68) return { icon: "🎟️", text: "Free Continue token", apply() { gifts.tokens += 1; } };
+    if (roll < 0.82) return { icon: "⭐", text: "+1,000 points", apply() { score += 1000; } };
+    // v81: spin prize — the wheel itself grants the real prize, once.
+    return { icon: "🎡", text: "🎡 JUNGLE WHEEL SPIN!", spin: true,
+      apply() { gifts.pendingWheel = { level: n, prizeId: null, granted: false }; } };
   }
   function claimChest(n) {
     // v78: only collect a gift the player has actually reached.
@@ -2606,7 +2644,7 @@
     gifts.claimed.push(n);
     const reward = chestReward(n);
     reward.apply(); // granted exactly once, here
-    const chest = { level: n, icon: reward.icon, text: reward.text };
+    const chest = { level: n, icon: reward.icon, text: reward.text, spin: !!reward.spin };
     gifts.pendingScene = chest; // until the scene is actually seen
     saveGifts();
     refreshInventory();
@@ -2626,10 +2664,24 @@
   // restart/reset). Invalid leftovers are cleared, never granted.
   function validPendingScene() {
     const chest = gifts.pendingScene;
-    if (!chest) return null;
+    if (!chest) {
+      if (gifts.pendingWheel && chestClaimed(gifts.pendingWheel.level) &&
+          chestReached(gifts.pendingWheel.level)) {
+        return { level: gifts.pendingWheel.level, icon: "🎡",
+          text: "🎡 JUNGLE WHEEL SPIN!", spin: true };
+      }
+      return null;
+    }
     let deferredReset = false;
     try { deferredReset = localStorage.getItem(PENDING_RESET_KEY) === "1"; } catch (e) { /* ignore */ }
     if (chestClaimed(chest.level) && (chestReached(chest.level) || deferredReset)) return chest;
+    // v81: an unspun/unseen wheel prize re-shows even if its scene
+    // was already seen (app closed on the wheel itself).
+    if (gifts.pendingWheel && chestClaimed(gifts.pendingWheel.level) &&
+        chestReached(gifts.pendingWheel.level)) {
+      return { level: gifts.pendingWheel.level, icon: "🎡",
+        text: "🎡 JUNGLE WHEEL SPIN!", spin: true };
+    }
     gifts.pendingScene = null;
     saveGifts();
     return null;
@@ -2704,6 +2756,14 @@
   }
   function continueGiftScene() {
     if (!giftWaiting) return;
+    // v81: spin prize — gift scene Continue opens the Jungle Wheel;
+    // giftWaiting stays true so transition timers stay paused, and
+    // pendingScene/pendingWheel persist until the prize is seen.
+    if (giftShownChest && giftShownChest.spin && gifts.pendingWheel) {
+      if (giftSceneEl) giftSceneEl.classList.add("hidden");
+      openGiftWheel();
+      return;
+    }
     // Seen at last: clear the persisted pending scene only now
     // (reward was granted once at claim; re-showing never re-grants).
     if (gifts.pendingScene && giftShownChest &&
@@ -2720,6 +2780,7 @@
   if (giftContinueBtn) giftContinueBtn.addEventListener("click", continueGiftScene);
 
   function applyPendingPower() {
+    if (gifts.pendingBalls) showMessage("🟡 Extra Balls ×3 — tap to launch!", 2.2);
     if (!gifts.pendingPower || !POWERS[gifts.pendingPower]) return;
     const letter = gifts.pendingPower;
     gifts.pendingPower = null;
@@ -2734,6 +2795,18 @@
   // countdown -> tap to launch.
   function startNextLevelCountdown() {
     hideGiftScene();
+    // v81: banked Skip Level token auto-skips the next non-boss level
+    // (boss levels are never skipped; token waits past the boss).
+    if (gameMode === "normal" && gifts.skipTokens > 0 && level % 5 !== 0 &&
+        level <= LEVELS.length) {
+      gifts.skipTokens -= 1;
+      saveGifts();
+      refreshInventory();
+      showMessage(`🧭 Skip Level token — skipping Level ${level}!`, 2.2);
+      buzz([50, 50, 120]);
+      nextLevel(true);
+      return;
+    }
     countdownPhase = true;
     mapAdvancePhase = false;
     state = "transition";
@@ -3022,63 +3095,318 @@
   let continueTimer = 0;
   let continueUsed = 0;
   let endConfirmOpen = false; // v66: "No thanks" warning pauses countdown
+  // v81 Jungle Wheel — 8 equal segments like Tomer's reference;
+  // weights are the odds (jackpot rare). Same wheel for the gift
+  // spin and the end-of-game continue spin.
+  const WHEEL = [
+    { id: "lives3", icon: "❤️", lines: ["+3 LIVES"], color: "#d63a2f", color2: "#a31f16", weight: 18 },
+    { id: "shield", icon: "🛡️", lines: ["SHIELD ×1"], color: "#2b6cb0", color2: "#1a4a7a", weight: 18 },
+    { id: "skip", icon: "🧭", lines: ["SKIP LEVEL"], color: "#2f9e44", color2: "#1e6b2e", weight: 10 },
+    { id: "points5k", icon: "⭐", lines: ["5,000", "POINTS"], color: "#e8a812", color2: "#b97a06", weight: 16 },
+    { id: "continues", icon: "🎟️", lines: ["+2 CONTINUES"], color: "#7b3fa0", color2: "#552a73", weight: 12 },
+    { id: "balls", icon: "🟡", lines: ["EXTRA", "BALLS ×3"], color: "#dd7e1f", color2: "#a85a10", weight: 12 },
+    { id: "superShield", icon: "🪽", lines: ["SUPER", "SHIELD"], color: "#14957f", color2: "#0b6656", weight: 10 },
+    { id: "jackpot", icon: "🏆", lines: ["JACKPOT", "10,000 PTS"], color: "#8f1d1d", color2: "#5f1010", weight: 4 }
+  ];
   let wheelAngle = 0;
   let wheelSpinning = false;
-  const WHEEL = [
-    { label: "+1 LIFE", color: "#06d6a0", weight: 30, lives: 1 },
-    { label: "+500", color: "#ffd23f", weight: 20, points: 500 },
-    { label: "NOTHING", color: "#6c757d", weight: 15 },
-    { label: "+2 LIVES", color: "#00bbf9", weight: 12, lives: 2 },
-    { label: "+1000", color: "#fb8500", weight: 10, points: 1000 },
-    { label: "JACKPOT +3", color: "#ff006e", weight: 5, lives: 3 },
-    { label: "+1 LIFE", color: "#06d6a0", weight: 8, lives: 1 }
-  ];
-  function drawWheel() {
-    const wctx = wheelCanvas.getContext("2d");
-    const size = wheelCanvas.width;
-    const cx = size / 2;
-    const cy = size / 2;
-    const radius = size / 2 - 8;
-    const total = WHEEL.reduce((a, s) => a + s.weight, 0);
+  let forcedWheelPrize = null; // test hook
+  function refreshWheelBars() {
+    const livesShown = Math.max(0, lives + 1);
+    const shieldsShown = gifts.shield + gifts.superShield;
+    [["continueWheel", livesShown], ["giftWheel", livesShown]].forEach(([prefix]) => {
+      const set = (suffix, val) => {
+        const el = document.getElementById(prefix + suffix);
+        if (el) el.textContent = val;
+      };
+      set("Lives", livesShown);
+      set("Shields", shieldsShown);
+      set("Tokens", gifts.tokens);
+      set("Score", score.toLocaleString("en-US"));
+    });
+  }
+  // Draw the reference wheel: carved stone glyph rim with green gems
+  // in gold settings, colored segments with icons/labels, golden
+  // sun-face hub, winged gold pointer at the top.
+  function drawWheelOn(canvas, angle) {
+    if (!canvas) return;
+    const wctx = canvas.getContext("2d");
+    const size = canvas.width;
+    const cx = size / 2, cy = size / 2;
+    const R = size / 2 - 6;
+    const rimR = R;                 // outer stone rim
+    const segR = R * 0.845;         // segment outer edge
+    const hubR = R * 0.30;
     wctx.clearRect(0, 0, size, size);
-    let angle = wheelAngle;
-    WHEEL.forEach((seg) => {
-      const sweep = (seg.weight / total) * Math.PI * 2;
-      wctx.beginPath();
-      wctx.moveTo(cx, cy);
-      wctx.arc(cx, cy, radius, angle, angle + sweep);
-      wctx.closePath();
-      wctx.fillStyle = seg.color;
-      wctx.fill();
-      wctx.strokeStyle = "rgba(255,255,255,.85)";
-      wctx.lineWidth = 2;
-      wctx.stroke();
+    // Stone rim base
+    const rimGrad = wctx.createRadialGradient(cx, cy, segR, cx, cy, rimR);
+    rimGrad.addColorStop(0, "#8a7a5f"); rimGrad.addColorStop(0.6, "#a8977a");
+    rimGrad.addColorStop(1, "#6f6353");
+    wctx.beginPath(); wctx.arc(cx, cy, rimR, 0, Math.PI * 2);
+    wctx.fillStyle = rimGrad; wctx.fill();
+    wctx.lineWidth = 5; wctx.strokeStyle = "#4c4234"; wctx.stroke();
+    // Glyph pattern around the rim (rotates with the wheel)
+    wctx.save();
+    wctx.translate(cx, cy); wctx.rotate(angle);
+    for (let i = 0; i < 40; i++) {
+      const a = (i / 40) * Math.PI * 2;
       wctx.save();
-      wctx.translate(cx, cy);
-      wctx.rotate(angle + sweep / 2);
-      wctx.textAlign = "right";
-      wctx.fillStyle = "#10142e";
-      wctx.font = "1000 15px system-ui";
-      wctx.fillText(seg.label, radius - 10, 5);
+      wctx.rotate(a);
+      wctx.translate((segR + rimR) / 2, 0);
+      wctx.rotate(Math.PI / 2);
+      wctx.strokeStyle = "rgba(76,66,52,.85)";
+      wctx.lineWidth = 3;
+      const g = R * 0.035;
+      wctx.beginPath();
+      if (i % 3 === 0) { wctx.moveTo(-g, g); wctx.lineTo(0, -g); wctx.lineTo(g, g); }
+      else if (i % 3 === 1) { wctx.rect(-g * 0.7, -g * 0.7, g * 1.4, g * 1.4); }
+      else { wctx.moveTo(-g, 0); wctx.lineTo(g, 0); wctx.moveTo(0, -g); wctx.lineTo(0, g); }
+      wctx.stroke();
       wctx.restore();
-      angle += sweep;
+    }
+    // Segments (equal 45° each, first centered at top when angle=0)
+    const sweep = Math.PI * 2 / WHEEL.length;
+    WHEEL.forEach((seg, i) => {
+      const a0 = -Math.PI / 2 - sweep / 2 + i * sweep;
+      const grad = wctx.createRadialGradient(0, 0, hubR * 0.6, 0, 0, segR);
+      grad.addColorStop(0, seg.color); grad.addColorStop(1, seg.color2);
+      wctx.beginPath();
+      wctx.moveTo(0, 0);
+      wctx.arc(0, 0, segR, a0, a0 + sweep);
+      wctx.closePath();
+      wctx.fillStyle = grad; wctx.fill();
+      wctx.lineWidth = 4; wctx.strokeStyle = "#c9930a"; wctx.stroke();
+      // Icon + label, upright-ish along the segment
+      const mid = a0 + sweep / 2;
+      wctx.save();
+      // v81: icons/labels stay upright (reference) — never upside down.
+      wctx.translate(Math.cos(mid) * segR * 0.70, Math.sin(mid) * segR * 0.70);
+      wctx.textAlign = "center"; wctx.textBaseline = "middle";
+      wctx.font = `${Math.round(R * 0.20)}px system-ui`;
+      wctx.shadowColor = "rgba(0,0,0,.55)"; wctx.shadowBlur = 6; wctx.shadowOffsetY = 3;
+      wctx.fillText(seg.icon, 0, -R * 0.115);
+      wctx.shadowBlur = 0; wctx.shadowOffsetY = 2;
+      wctx.fillStyle = "#ffffff";
+      wctx.strokeStyle = "rgba(0,0,0,.45)"; wctx.lineWidth = 3;
+      seg.lines.forEach((line, li) => {
+        const fs = line.length > 9 ? R * 0.072 : R * 0.082;
+        wctx.font = `1000 ${Math.round(fs)}px system-ui`;
+        const y = R * 0.045 + li * R * 0.095;
+        wctx.strokeText(line, 0, y);
+        wctx.fillText(line, 0, y);
+      });
+      wctx.restore();
+    });
+    // Green gems in gold settings at segment boundaries on the rim
+    for (let i = 0; i < WHEEL.length; i++) {
+      const a = -Math.PI / 2 - sweep / 2 + i * sweep;
+      const gx = Math.cos(a) * (segR + rimR) / 2;
+      const gy = Math.sin(a) * (segR + rimR) / 2;
+      wctx.save(); wctx.translate(gx, gy); wctx.rotate(a + Math.PI / 4);
+      const gs = R * 0.052;
+      wctx.fillStyle = "#c9930a";
+      wctx.fillRect(-gs, -gs, gs * 2, gs * 2);
+      wctx.fillStyle = "#10b981";
+      wctx.fillRect(-gs * 0.62, -gs * 0.62, gs * 1.24, gs * 1.24);
+      wctx.fillStyle = "rgba(255,255,255,.75)";
+      wctx.fillRect(-gs * 0.4, -gs * 0.5, gs * 0.35, gs * 0.35);
+      wctx.restore();
+    }
+    wctx.restore();
+    // Rim inner gold ring
+    wctx.beginPath(); wctx.arc(cx, cy, segR + 2, 0, Math.PI * 2);
+    wctx.lineWidth = 5; wctx.strokeStyle = "#c9930a"; wctx.stroke();
+    // Golden sun-face hub (static, does not rotate)
+    wctx.save(); wctx.translate(cx, cy);
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2;
+      const long = i % 2 === 0;
+      wctx.save(); wctx.rotate(a);
+      wctx.beginPath();
+      wctx.moveTo(hubR * 0.82, -hubR * 0.13);
+      wctx.lineTo(hubR * (long ? 1.22 : 1.05), 0);
+      wctx.lineTo(hubR * 0.82, hubR * 0.13);
+      wctx.closePath();
+      const rg = wctx.createLinearGradient(hubR * 0.8, 0, hubR * 1.22, 0);
+      rg.addColorStop(0, "#f5c542"); rg.addColorStop(1, "#b97a06");
+      wctx.fillStyle = rg; wctx.fill();
+      wctx.lineWidth = 2; wctx.strokeStyle = "#8a5f04"; wctx.stroke();
+      wctx.restore();
+    }
+    const hubGrad = wctx.createRadialGradient(-hubR * 0.3, -hubR * 0.35, hubR * 0.15, 0, 0, hubR);
+    hubGrad.addColorStop(0, "#fff0b3"); hubGrad.addColorStop(0.55, "#f5c542");
+    hubGrad.addColorStop(1, "#c9930a");
+    wctx.beginPath(); wctx.arc(0, 0, hubR, 0, Math.PI * 2);
+    wctx.fillStyle = hubGrad; wctx.fill();
+    wctx.lineWidth = 4; wctx.strokeStyle = "#8a5f04"; wctx.stroke();
+    // Sun face: closed eyes, nose, open mouth
+    wctx.strokeStyle = "#7a4d03"; wctx.fillStyle = "#7a4d03";
+    wctx.lineWidth = Math.max(3, hubR * 0.07); wctx.lineCap = "round";
+    [-1, 1].forEach((side) => {
+      wctx.beginPath();
+      wctx.arc(side * hubR * 0.38, -hubR * 0.16, hubR * 0.17, Math.PI * 0.15, Math.PI * 0.85);
+      wctx.stroke();
+      wctx.beginPath();
+      wctx.moveTo(side * hubR * 0.58, -hubR * 0.38);
+      wctx.quadraticCurveTo(side * hubR * 0.38, -hubR * 0.5, side * hubR * 0.18, -hubR * 0.38);
+      wctx.stroke();
     });
     wctx.beginPath();
-    wctx.arc(cx, cy, 24, 0, Math.PI * 2);
-    wctx.fillStyle = "#10142e";
-    wctx.fill();
-    wctx.strokeStyle = "#ffd23f";
-    wctx.lineWidth = 3;
-    wctx.stroke();
-    // Pointer at top
+    wctx.moveTo(0, -hubR * 0.22); wctx.lineTo(hubR * 0.13, hubR * 0.14);
+    wctx.lineTo(-hubR * 0.05, hubR * 0.2); wctx.stroke();
     wctx.beginPath();
-    wctx.moveTo(cx - 13, 2);
-    wctx.lineTo(cx + 13, 2);
-    wctx.lineTo(cx, 30);
-    wctx.closePath();
-    wctx.fillStyle = "#ffd23f";
-    wctx.fill();
+    wctx.ellipse(0, hubR * 0.48, hubR * 0.3, hubR * 0.2, 0, 0, Math.PI * 2);
+    wctx.fillStyle = "#8a5f04"; wctx.fill();
+    wctx.fillStyle = "#ffe9a3";
+    wctx.fillRect(-hubR * 0.24, hubR * 0.33, hubR * 0.48, hubR * 0.1);
+    wctx.beginPath();
+    wctx.moveTo(0, -hubR * 0.72); wctx.lineTo(hubR * 0.14, -hubR * 0.52);
+    wctx.lineTo(0, -hubR * 0.34); wctx.lineTo(-hubR * 0.14, -hubR * 0.52);
+    wctx.closePath(); wctx.fillStyle = "#10b981"; wctx.fill();
+    wctx.restore();
+    // Winged gold pointer at the top (static)
+    wctx.save(); wctx.translate(cx, cy - rimR + 10);
+    [-1, 1].forEach((side) => {
+      for (let f = 0; f < 3; f++) {
+        wctx.save(); wctx.scale(side, 1);
+        wctx.beginPath();
+        wctx.ellipse(R * (0.16 + f * 0.07), -R * 0.02 - f * R * 0.036,
+          R * 0.14, R * 0.04, -0.35 - f * 0.22, 0, Math.PI * 2);
+        const wg = wctx.createLinearGradient(0, 0, R * 0.3, 0);
+        wg.addColorStop(0, "#f5c542"); wg.addColorStop(1, "#b97a06");
+        wctx.fillStyle = wg; wctx.fill();
+        wctx.lineWidth = 2; wctx.strokeStyle = "#8a5f04"; wctx.stroke();
+        wctx.restore();
+      }
+    });
+    wctx.beginPath();
+    wctx.moveTo(-R * 0.07, -R * 0.06); wctx.lineTo(R * 0.07, -R * 0.06);
+    wctx.lineTo(0, R * 0.17); wctx.closePath();
+    const pg = wctx.createLinearGradient(0, -R * 0.05, 0, R * 0.14);
+    pg.addColorStop(0, "#fff0b3"); pg.addColorStop(1, "#e8a812");
+    wctx.fillStyle = pg; wctx.fill();
+    wctx.lineWidth = 3; wctx.strokeStyle = "#8a5f04"; wctx.stroke();
+    wctx.beginPath(); wctx.arc(0, -R * 0.055, R * 0.045, 0, Math.PI * 2);
+    wctx.fillStyle = "#f5c542"; wctx.fill(); wctx.stroke();
+    wctx.restore();
   }
+  function drawWheel() { drawWheelOn(wheelCanvas, wheelAngle); }
+  // Shared spin: weighted pick, 6 turns, ease-out, tick sounds.
+  function spinJungleWheel(canvas, onDone) {
+    if (wheelSpinning) return;
+    wheelSpinning = true;
+    const total = WHEEL.reduce((a, seg) => a + seg.weight, 0);
+    let winner = WHEEL.find((seg) => seg.id === forcedWheelPrize) || null;
+    forcedWheelPrize = null;
+    if (!winner) {
+      let roll = Math.random() * total;
+      winner = WHEEL[WHEEL.length - 1];
+      for (const seg of WHEEL) {
+        if (roll < seg.weight) { winner = seg; break; }
+        roll -= seg.weight;
+      }
+    }
+    const idx = WHEEL.indexOf(winner);
+    const sweep = Math.PI * 2 / WHEEL.length;
+    // Segment idx center sits at -PI/2 + idx*sweep + angle; land it
+    // under the top pointer with a little in-segment jitter.
+    const jitter = (Math.random() - 0.5) * sweep * 0.55;
+    const target = -idx * sweep + jitter;
+    const from = wheelAngle;
+    const to = from + Math.PI * 2 * 6 +
+      (((target - from) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+    const started = performance.now();
+    const duration = reducedMotion ? 900 : 3800;
+    let lastTick = 0;
+    function animate(now) {
+      const t = clamp((now - started) / duration, 0, 1);
+      const eased = 1 - Math.pow(1 - t, 4);
+      wheelAngle = from + (to - from) * eased;
+      drawWheelOn(canvas, wheelAngle);
+      if (Math.floor(wheelAngle / (sweep / 2)) !== lastTick) {
+        lastTick = Math.floor(wheelAngle / (sweep / 2));
+        playSfx("wall", 0.5);
+        buzz(6);
+      }
+      if (t < 1) { requestAnimationFrame(animate); return; }
+      wheelSpinning = false;
+      playSfx("power", 0.5);
+      buzz([50, 50, 140]);
+      confettiSplash(false);
+      if (onDone) onDone(winner);
+    }
+    requestAnimationFrame(animate);
+  }
+  // Grant a wheel prize's bonus (gift context). Returns label text.
+  function applyWheelPrize(seg) {
+    switch (seg.id) {
+      case "lives3": lives += 3; spawnHeartPop(); heartPulseTimer = 0.9;
+        return "❤️ +3 LIVES!";
+      case "shield": gifts.shield += 1; return "🛡️ SHIELD ×1 banked!";
+      case "skip": gifts.skipTokens += 1;
+        return "🧭 SKIP LEVEL token — next non-boss level auto-skips!";
+      case "points5k": score += 5000; return "⭐ +5,000 POINTS!";
+      case "continues": gifts.tokens += 2; return "🎟️ +2 CONTINUES banked!";
+      case "balls": gifts.pendingBalls = 3;
+        return "🟡 EXTRA BALLS ×3 on your next launch!";
+      case "superShield": gifts.superShield += 3;
+        return "🪽 SUPER SHIELD — saves your next 3 falls!";
+      case "jackpot": score += 10000; return "🏆 JACKPOT +10,000 PTS!";
+      default: return seg.lines.join(" ");
+    }
+  }
+  // Gift wheel screen: spin once, prize granted exactly once and
+  // persisted before Continue, so closing the app re-shows the
+  // result instead of re-spinning or losing the prize.
+  function openGiftWheel() {
+    if (!giftWheelMenu) return;
+    refreshWheelBars();
+    drawWheelOn(giftWheelCanvas, wheelAngle);
+    const pending = gifts.pendingWheel;
+    if (pending && pending.granted && pending.prizeId) {
+      const seg = WHEEL.find((w) => w.id === pending.prizeId);
+      giftWheelResult.textContent = `🎉 You won ${seg ? seg.lines.join(" ") : "a prize"}!`;
+      giftSpinBtn.classList.add("hidden");
+      giftWheelContinueBtn.classList.remove("hidden");
+    } else {
+      giftWheelResult.textContent = "";
+      giftSpinBtn.disabled = false;
+      giftSpinBtn.classList.remove("hidden");
+      giftWheelContinueBtn.classList.add("hidden");
+    }
+    giftWheelMenu.classList.remove("hidden");
+  }
+  if (giftSpinBtn) giftSpinBtn.addEventListener("click", () => {
+    if (wheelSpinning || !gifts.pendingWheel || gifts.pendingWheel.granted) return;
+    giftSpinBtn.disabled = true;
+    spinJungleWheel(giftWheelCanvas, (winner) => {
+      const label = applyWheelPrize(winner);
+      gifts.pendingWheel.prizeId = winner.id;
+      gifts.pendingWheel.granted = true;
+      saveGifts();
+      refreshInventory();
+      refreshWheelBars();
+      giftWheelResult.textContent = `🎉 ${label}`;
+      giftSpinBtn.classList.add("hidden");
+      giftWheelContinueBtn.classList.remove("hidden");
+      if (giftWheelContinueBtn.focus) giftWheelContinueBtn.focus();
+    });
+  });
+  if (giftWheelContinueBtn) giftWheelContinueBtn.addEventListener("click", () => {
+    if (wheelSpinning) return;
+    // Prize seen: clear pending spin + scene, resume exact flow.
+    gifts.pendingWheel = null;
+    if (gifts.pendingScene && giftShownChest &&
+        gifts.pendingScene.level === giftShownChest.level) {
+      gifts.pendingScene = null;
+    }
+    saveGifts();
+    if (giftWheelMenu) giftWheelMenu.classList.add("hidden");
+    const resume = giftResume;
+    hideGiftScene();
+    if (resume) resume();
+    applyPendingFinishReset();
+  });
   function offerContinue() {
     if (gifts.tokens > 0) {
       gifts.tokens -= 1;
@@ -3112,6 +3440,7 @@
     if (continueResetNote) continueResetNote.classList.toggle("hidden", gameMode !== "normal");
     spinBtn.disabled = false;
     adBtn.disabled = false;
+    refreshWheelBars();
     drawWheel();
     continueMenu.classList.remove("hidden");
     playSfx("lose");
@@ -3147,53 +3476,21 @@
   }
   spinBtn.addEventListener("click", () => {
     if (wheelSpinning || state !== "continue") return;
-    wheelSpinning = true;
     spinBtn.disabled = true;
     adBtn.disabled = true;
     continueTimer = 999; // stop countdown while spinning
-    const total = WHEEL.reduce((a, s) => a + s.weight, 0);
-    let roll = Math.random() * total;
-    let winner = WHEEL[0];
-    let startAngle = 0;
-    for (const seg of WHEEL) {
-      const sweep = (seg.weight / total) * Math.PI * 2;
-      if (roll < seg.weight) { winner = seg; break; }
-      roll -= seg.weight;
-      startAngle += sweep;
-    }
-    const sweep = (winner.weight / total) * Math.PI * 2;
-    const targetMid = startAngle + sweep / 2;
-    const pointerAngle = -Math.PI / 2;
-    const spins = Math.PI * 2 * 6;
-    const from = wheelAngle;
-    const to = from + spins + ((pointerAngle - targetMid - from) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
-    const started = performance.now();
-    const duration = 3400;
-    let lastTick = 0;
-    function animate(now) {
-      const t = clamp((now - started) / duration, 0, 1);
-      const eased = 1 - Math.pow(1 - t, 4);
-      wheelAngle = from + (to - from) * eased;
-      drawWheel();
-      if (Math.floor(wheelAngle / 0.5) !== lastTick) {
-        lastTick = Math.floor(wheelAngle / 0.5);
-        playSfx("wall", 0.5);
-      }
-      if (t < 1) { requestAnimationFrame(animate); return; }
-      wheelSpinning = false;
-      if (winner.lives) {
-        continueResult.textContent = `🎉 You won ${winner.label}!`;
-        setTimeout(() => grantContinue(winner.lives, winner.points || 0, `❤️ Continue! ${winner.label}`), 900);
-      } else if (winner.points) {
-        continueResult.textContent = `🎉 +${winner.points} points — and a continue!`;
-        setTimeout(() => grantContinue(1, winner.points, `❤️ Continue! +${winner.points}`), 900);
-      } else {
-        continueResult.textContent = "😢 Nothing… watch an ad to continue?";
-        adBtn.disabled = false;
-        continueTimer = 8;
-      }
-    }
-    requestAnimationFrame(animate);
+    spinJungleWheel(wheelCanvas, (winner) => {
+      // v81: every segment grants the continue plus its bonus.
+      const bonusLives = winner.id === "lives3" ? 3 : 0;
+      const label = winner.id === "lives3" ? "❤️ +3 LIVES"
+        : applyWheelPrize(winner);
+      saveGifts();
+      refreshInventory();
+      refreshWheelBars();
+      continueResult.textContent = `🎉 ${label} — and a continue!`;
+      setTimeout(() => grantContinue(1 + bonusLives, 0,
+        `❤️ Continue! ${winner.lines.join(" ")}`), 1100);
+    });
   });
   const ADS = [
     { emoji: "🏎️", title: "Turbo Kart Racer", text: "Race, drift and dodge the poop!" },
@@ -3267,8 +3564,26 @@
       resetBall();
       return;
     }
+    if (gifts.superShield > 0) {
+      gifts.superShield -= 1;
+      saveGifts();
+      refreshInventory();
+      shieldFxTimer = 1.5;
+      shieldFxSuper = true;
+      buzz([60, 50, 160]);
+      playSfx("shieldSave", paddle.x);
+      resetCombo();
+      timers = { S: 0, G: 0, P: 0, W: 0, B: 0, R: 0, F: 0 };
+      clearReverseFx();
+      clearFast();
+      showMessage("🪽 Super Shield saved you!", 2.2);
+      shockwaves.push({ x: paddle.x, y: paddleY(), age: 0, life: 0.8, color: "#ffd23f", maxR: 0.34 });
+      resetBall();
+      return;
+    }
     if (gifts.shield > 0) {
       gifts.shield -= 1;
+      shieldFxSuper = false;
       saveGifts();
       refreshInventory();
       shieldFxTimer = 1.5; // barrier flash + banner + chip pulse (v66)
@@ -5531,17 +5846,19 @@
     ctx.strokeStyle = "rgba(2,32,48,.9)";
     ctx.shadowColor = "#4cc9f0";
     ctx.shadowBlur = 26;
-    ctx.strokeText("🛡️ Shield saved you!", 0, 0);
+    ctx.strokeText(shieldFxSuper ? "🪽 Super Shield saved you!" : "🛡️ Shield saved you!", 0, 0);
     const bgrad = ctx.createLinearGradient(-W * 0.3, 0, W * 0.3, 0);
     bgrad.addColorStop(0, "#4cc9f0");
     bgrad.addColorStop(0.5, "#ffffff");
     bgrad.addColorStop(1, "#06d6a0");
     ctx.fillStyle = bgrad;
-    ctx.fillText("🛡️ Shield saved you!", 0, 0);
+    ctx.fillText(shieldFxSuper ? "🪽 Super Shield saved you!" : "🛡️ Shield saved you!", 0, 0);
     ctx.shadowBlur = 0;
     ctx.font = `800 ${Math.round(W * 0.038)}px system-ui`;
     ctx.lineWidth = 5;
-    const sub = gifts.shield > 0 ? `${gifts.shield} shield${gifts.shield === 1 ? "" : "s"} left` : "no shields left";
+    const sub = shieldFxSuper
+      ? `${gifts.superShield} super shield save${gifts.superShield === 1 ? "" : "s"} left`
+      : gifts.shield > 0 ? `${gifts.shield} shield${gifts.shield === 1 ? "" : "s"} left` : "no shields left";
     ctx.strokeText(sub, 0, fontSize * 0.75);
     ctx.fillStyle = "#dff8ff";
     ctx.fillText(sub, 0, fontSize * 0.75);
@@ -5882,7 +6199,9 @@
       timerEntries.push({ letter: "FEVER", secs: feverTimer, color: "#ff5964", total: 8,
         label: `🔥 ${Math.ceil(feverTimer)}s` });
     }
+    if (gifts.superShield > 0) timerEntries.push({ letter: "SUPER", secs: 1, color: "#ffd23f", total: 1, label: `🪽×${gifts.superShield}` });
     if (gifts.shield > 0 || shieldFxTimer > 0) timerEntries.push({ letter: "SHIELD", secs: 1, color: "#4cc9f0", total: 1, label: `🛡️×${gifts.shield}` });
+    if (gifts.skipTokens > 0) timerEntries.push({ letter: "SKIP", secs: 1, color: "#2ee6a8", total: 1, label: `🧭×${gifts.skipTokens}` });
     if (gifts.tokens > 0) timerEntries.push({ letter: "TOKEN", secs: 1, color: "#ffd23f", total: 1, label: `🎟️×${gifts.tokens}` });
     ctx.font = `1000 ${17 * s}px system-ui`;
     const extraText = [...WORD].map((ch) => wordCollected.has(ch) ? ch : "·").join("");
@@ -7581,7 +7900,7 @@
         { label: "🔗 Share name level", onClick: async () => {
             const name = cleanNameLevel(document.getElementById("nameLevelInput").value);
             if (name.length < 2) { showToast("Type at least 2 letters (A–Z)"); return; }
-            const url = `${location.origin}${location.pathname}?v=80#name=${name}`;
+            const url = `${location.origin}${location.pathname}?v=81#name=${name}`;
             await shareText("Brick Jungle", `🔤 I made you a Brick Jungle level spelling ${name}! Clear your own name:`, url);
           } }
       ]);
@@ -7677,7 +7996,7 @@
   });
   refreshResumeUI();
   if (pauseMapBtn) pauseMapBtn.addEventListener("click", () => { if (state === "paused") openMap("pause"); }); // v73
-  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=80"; });
+  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=81"; });
   if (playerNameInput) {
     playerNameInput.value = playerName(); // generated name shown, editable
     playerNameInput.addEventListener("change", () => setPlayerName(playerNameInput.value));
@@ -7869,6 +8188,8 @@
     saveNow: () => saveGame(),
     giftState: () => ({ claimed: [...gifts.claimed], shield: gifts.shield,
       tokens: gifts.tokens, pendingPower: gifts.pendingPower,
+      superShield: gifts.superShield, skipTokens: gifts.skipTokens,
+      pendingBalls: gifts.pendingBalls, pendingWheel: gifts.pendingWheel,
       pendingScene: gifts.pendingScene,
       sceneVisible: !!(giftSceneEl && !giftSceneEl.classList.contains("hidden")),
       giftWaiting,
@@ -7887,6 +8208,13 @@
       heartParticles: particles.filter((p) => p.heart).length,
       extraLifeSfx: extraLifeSfxCount, heartPulse: heartPulseTimer, lives }),
     offerContinue: () => offerContinue(),
+    wheelSegments: () => WHEEL.map((w) => ({ id: w.id, weight: w.weight, lines: w.lines })),
+    forceWheelPrize: (id) => { forcedWheelPrize = id; },
+    wheelState: () => ({ spinning: wheelSpinning, angle: wheelAngle,
+      giftWheelVisible: !!(giftWheelMenu && !giftWheelMenu.classList.contains("hidden")),
+      giftResult: giftWheelResult ? giftWheelResult.textContent : "",
+      continueVisible: !continueMenu.classList.contains("hidden"),
+      continueResult: continueResult.textContent }),
     endContinueOffer: () => endContinueOffer(),
     setRun: (patch) => { if (patch.lives != null) lives = patch.lives;
       if (patch.score != null) score = patch.score;

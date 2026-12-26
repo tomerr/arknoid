@@ -1024,7 +1024,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
    rich stone/wood textures, detailed SVG icons. */
 #overlay{background:
   linear-gradient(180deg,rgba(4,26,16,.18) 0%,transparent 26%,transparent 52%,rgba(3,20,12,.42) 82%,rgba(2,14,8,.72) 100%),
-  url("menu-bg.webp?v=80") center 42%/cover no-repeat,
+  url("menu-bg.webp?v=81") center 42%/cover no-repeat,
   linear-gradient(180deg,#0d4028,#04170f)}
 #overlay::before{display:none}
 .temple-decor{display:none!important}
@@ -1125,7 +1125,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
 /* Other menus: dimmed artwork behind stone panels */
 #pauseMenu,#panel,#continueMenu{
   background:linear-gradient(rgba(3,20,12,.72),rgba(3,20,12,.82)),
-    url("menu-bg.webp?v=80") center 42%/cover no-repeat,#06281a}
+    url("menu-bg.webp?v=81") center 42%/cover no-repeat,#06281a}
 @media(max-height:760px){
   .game-title-img{max-height:16.5dvh;width:min(88%,360px)}
   .inv-chip{min-height:42px}
@@ -1211,7 +1211,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
    emerald primary plaque, stone rows, wooden small buttons. */
 #pauseMenu,#panel,#continueMenu,#adOverlay,.confirm-overlay{
   background:linear-gradient(rgba(3,20,12,.66),rgba(3,20,12,.80)),
-    url("menu-bg.webp?v=80") center 42%/cover no-repeat,#06281a;
+    url("menu-bg.webp?v=81") center 42%/cover no-repeat,#06281a;
   backdrop-filter:none;-webkit-backdrop-filter:none}
 .discard-confirm-overlay{z-index:67}
 #pauseMenu .card,#panel .card,#continueMenu .card,#adOverlay .card,.confirm-card{
@@ -1464,3 +1464,87 @@ button{line-height:1.15}
 .row-chip{font-size:.78rem;letter-spacing:.03em;padding:6px 10px;white-space:nowrap}
 .pause-menu .inv-chip{font-size:.82rem;gap:6px;padding-left:16px;padding-right:20px}
 .pause-menu .inv-icon{font-size:1.25rem}
+
+/* ---------- v81: Jungle Wheel (reference match, all wheels) ---------- */
+.wheel-overlay{padding:0!important;z-index:65;background:
+  linear-gradient(180deg,rgba(3,20,12,.25),transparent 30%,transparent 62%,rgba(2,14,8,.66)),
+  url("menu-bg.webp?v=81") center 38%/cover no-repeat,#06281a;
+  backdrop-filter:none;-webkit-backdrop-filter:none}
+.gift-wheel-overlay{z-index:72}
+.wheel-screen{position:relative;width:min(460px,100%);height:100dvh;max-height:100dvh;margin:0 auto;
+  display:flex;flex-direction:column;align-items:center;overflow:hidden;
+  padding:calc(6px + var(--sat)) 12px calc(8px + var(--sab))}
+.wheel-topbar{width:100%;display:flex;align-items:center;gap:7px;padding:7px 9px;border-radius:0 0 16px 16px;
+  background:repeating-linear-gradient(90deg,transparent 0 52px,rgba(60,48,30,.35) 52px 54px),
+    linear-gradient(180deg,#a8977a,#87765c 60%,#6f6353);
+  box-shadow:inset 0 2px 0 rgba(255,244,200,.55),inset 0 -4px 8px rgba(0,0,0,.3),0 8px 20px rgba(0,0,0,.45)}
+.wheel-x{display:grid;place-items:center;width:38px;height:38px;flex:0 0 auto;border-radius:10px;font-size:1.15rem;font-weight:1000;color:#fff7e0;
+  background:linear-gradient(180deg,#b7a586,#7d6f58);box-shadow:inset 0 0 0 2px rgba(60,48,30,.6),inset 0 2px 0 rgba(255,244,200,.5)}
+.wheel-pill{flex:1;display:flex;align-items:center;justify-content:center;gap:5px;min-height:38px;padding:4px 6px;border-radius:999px;
+  background:rgba(46,38,26,.82);color:#ffe9a3;font-size:1rem;box-shadow:inset 0 0 0 1.5px rgba(245,197,66,.45)}
+.wheel-pill b{color:#fff;font-size:1.02rem}
+.wheel-score-pill{flex:1.35}
+.wheel-title{margin-top:1.2dvh;text-align:center;line-height:.92;
+  font-size:clamp(2.5rem,11.5vw,3.6rem);font-weight:1000;letter-spacing:.01em;text-transform:uppercase}
+.wheel-title span{display:block;background:linear-gradient(180deg,#fff0b3 4%,#ffd23f 34%,#f59e0b 62%,#b45309 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 2px 0 #14532d) drop-shadow(0 4px 0 rgba(20,60,30,.9)) drop-shadow(0 8px 16px rgba(0,0,0,.65))}
+.wheel-sub{margin-top:.7dvh;color:#ffd23f;font-weight:1000;letter-spacing:.06em;text-transform:uppercase;
+  font-size:clamp(.82rem,3.9vw,1.02rem);text-shadow:0 2px 0 rgba(90,45,0,.95),0 4px 12px rgba(0,0,0,.75);text-align:center}
+.wheel-context{margin-top:.8dvh;padding:5px 14px;border-radius:999px;background:rgba(4,26,16,.72);color:#ffe9a3;
+  font-size:.82rem;font-weight:900;letter-spacing:.05em;box-shadow:inset 0 0 0 1.5px rgba(245,197,66,.5);text-align:center}
+.wheel-context strong{color:#fff}
+#continueCount{display:inline-grid;place-items:center;min-width:1.5em;height:1.5em;padding:0 .16em;border-radius:999px;
+  background:linear-gradient(180deg,#ff8a5e,#e4572e);color:#fff;font-weight:1000}
+.continue-reset-note{margin:.6dvh 0 0!important;padding:5px 12px;border-radius:12px;background:rgba(60,10,4,.72);
+  color:#ffb4a2!important;font-size:.8rem!important;font-weight:800;text-align:center}
+.wheel-stage{position:relative;width:min(94vw,400px,52dvh);margin-top:.6dvh;flex:0 1 auto}
+.wheel-canvas{display:block;width:100%;height:auto;aspect-ratio:1;filter:drop-shadow(0 20px 34px rgba(0,0,0,.55))}
+.torch{position:absolute;top:26%;font-size:2rem;z-index:2;filter:drop-shadow(0 0 14px rgba(255,150,40,.95));
+  animation:torchFlicker .5s ease-in-out infinite alternate}
+.torch-l{left:-8px}.torch-r{right:-8px}
+@keyframes torchFlicker{from{transform:scale(1) rotate(-3deg)}to{transform:scale(1.14) rotate(3deg)}}
+.wheel-pedestal{width:76%;height:26px;margin:-14px auto 0;border-radius:6px 6px 12px 12px;
+  background:repeating-linear-gradient(90deg,transparent 0 44px,rgba(60,48,30,.4) 44px 47px),
+    linear-gradient(180deg,#a8977a,#87765c 55%,#5d5142);
+  box-shadow:inset 0 2px 0 rgba(255,244,200,.5),inset 0 0 0 2px rgba(60,48,30,.55),0 12px 22px rgba(0,0,0,.5)}
+.wheel-result{min-height:1.45em;margin-top:.8dvh;text-align:center;color:#ffe9a3!important;
+  text-shadow:0 2px 0 rgba(90,45,0,.9),0 4px 14px rgba(0,0,0,.8)}
+.wheel-spin-btn{position:relative;width:min(78%,320px);min-height:62px;margin-top:.4dvh;padding:10px 30px;
+  font-size:2rem;font-weight:1000;letter-spacing:.08em;color:#fff7e0;text-transform:uppercase;
+  background:linear-gradient(180deg,#ffb25e,#fb8500 48%,#e4572e);
+  clip-path:polygon(18px 0,calc(100% - 18px) 0,100% 18px,100% calc(100% - 18px),calc(100% - 18px) 100%,18px 100%,0 calc(100% - 18px),0 18px);
+  box-shadow:inset 0 0 0 3px rgba(255,233,163,.85),0 16px 34px rgba(0,0,0,.5);
+  text-shadow:0 3px 0 rgba(120,45,0,.85);animation:wheelSpinPulse 1.15s ease-in-out infinite}
+.wheel-spin-btn:disabled{opacity:.55;animation:none}
+.wheel-spin-btn:active{transform:scale(.96)}
+@keyframes wheelSpinPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.14)}}
+.wheel-claim-btn{width:min(78%,320px);min-height:56px;margin-top:.4dvh;font-size:1.25rem}
+.wheel-actions{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:8px;width:100%;margin-top:1dvh}
+.wheel-actions .secondary{min-height:46px;padding:8px 6px;font-size:.82rem;border-radius:14px}
+.wheel-strip{margin-top:auto;width:100%;display:flex;justify-content:space-around;padding:7px 10px;border-radius:14px 14px 0 0;
+  background:repeating-linear-gradient(125deg,transparent 0 48px,rgba(60,48,30,.16) 48px 50px),
+    linear-gradient(180deg,#a8977a,#87765c 60%,#6f6353);
+  box-shadow:inset 0 2px 0 rgba(255,244,200,.5),inset 0 0 0 2px rgba(60,48,30,.5);font-size:1.35rem}
+.wheel-strip span{filter:drop-shadow(0 3px 5px rgba(0,0,0,.5))}
+@media(max-height:760px){
+  .wheel-title{font-size:clamp(2rem,9.5vw,2.7rem);margin-top:.6dvh}
+  .wheel-stage{width:min(92vw,340px,46dvh)}
+  .wheel-spin-btn{min-height:52px;font-size:1.6rem}
+  .wheel-actions .secondary{min-height:42px}
+  .wheel-strip{font-size:1.1rem;padding:5px 10px}
+  .torch{font-size:1.5rem}
+}
+@media(prefers-reduced-motion:reduce){.torch,.wheel-spin-btn{animation:none}}
+
+/* v81 iteration: continue wheel stays big, torches clear of rim */
+#continueMenu .wheel-title{font-size:clamp(2rem,9.5vw,2.9rem);margin-top:.6dvh}
+#continueMenu .wheel-stage{width:min(90vw,372px,47dvh)}
+#continueMenu .wheel-actions .secondary{min-height:48px}
+.torch{top:33%}
+.torch-l{left:-14px}.torch-r{right:-14px}
+@media(max-height:760px){
+  #continueMenu .wheel-title{font-size:clamp(1.7rem,8.5vw,2.3rem)}
+  #continueMenu .wheel-stage{width:min(90vw,340px,45dvh)}
+  .continue-reset-note{font-size:.74rem!important}
+}

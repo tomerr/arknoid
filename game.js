@@ -581,6 +581,8 @@
   let message = "";
   let messageTimer = 0;
   let shake = 0;
+  let finalBoomCount = 0; // v74 test hook
+  let lastFinalExplosionAt = 0;
   let shootCooldown = 0;
   let tiltEnabled = false;
   let tiltNeutral = null;
@@ -1066,6 +1068,24 @@
       [659, 880, 1108, 1318, 1760].forEach((f, i) =>
         tone(f, now + i * 0.055, 0.22, "triangle", 0.065, null, { pan: x, delay: 0.35, reverb: 0.5 }));
       noiseBurst(now, 0.35, 0.025, 7000, { pan: x, filterType: "bandpass", filterSlide: 12000, reverb: 0.5 });
+    },
+    finalExplosion(x) {
+      // v74: last-brick boom — deeper and longer than a normal brick,
+      // pitched down to match the slow-motion moment. Sub thump +
+      // sweeping noise whoomph + crack + debris crackle settling.
+      const now = audioCtx.currentTime;
+      finalBoomCount += 1;
+      tone(130, now, 0.95, "sine", 0.52, 27, { pan: x });
+      tone(64, now, 1.1, "sine", 0.34, 23, { pan: x });
+      tone(210, now, 0.35, "triangle", 0.16, 52, { pan: x });
+      noiseBurst(now, 0.85, 0.42, 6200, { pan: x, filterType: "lowpass", filterSlide: 85, reverb: 0.55 });
+      noiseBurst(now, 0.07, 0.26, 7200, { pan: x, filterType: "highpass" });
+      for (let i = 0; i < 9; i++) {
+        const at = now + 0.09 + Math.random() * 0.65;
+        noiseBurst(at, 0.035, 0.04 + Math.random() * 0.07, 1800 + Math.random() * 3600,
+          { pan: clamp(x + (Math.random() - 0.5) * 0.45, 0, 1), filterType: "bandpass", reverb: 0.35 });
+      }
+      duckMusic(1.1);
     },
     shieldSave(x) {
       // v66: unmissable barrier save — low thump, glassy shield ring,
@@ -1752,7 +1772,7 @@
 
   // Back to the main menu from anywhere (v37): pause menu in every mode,
   // both end screens, and the continue offer. The start screen DOM is
-  // replaced by the end screens, so returning is a clean reload to ?v=73
+  // replaced by the end screens, so returning is a clean reload to ?v=74
   // (fresh timers/effects/music, exactly like a fresh load) — but the
   // run's fate is settled first:
   //  - Blitz / Ranked / Challenge mid-run: run discarded, autosave
@@ -1800,7 +1820,7 @@
     adOverlay.classList.add("hidden");
     panel.classList.add("hidden");
     pauseBtn.classList.add("hidden");
-    location.href = location.pathname + "?v=73";
+    location.href = location.pathname + "?v=74";
   }
 
 
@@ -2087,7 +2107,7 @@
       seed: String(seed >>> 0),
       kind: kind === "blitz" ? "blitz" : "level"
     });
-    return `${location.origin}${location.pathname}?v=73#${params.toString()}`;
+    return `${location.origin}${location.pathname}?v=74#${params.toString()}`;
   }
   function parseChallenge(hash) {
     try {
@@ -3360,6 +3380,66 @@ playSfx("power", x);
     }
   }
 
+  // v74: the last brick explodes TO PIECES — the brick shatters into
+  // a grid of physical shards in its gem color that burst outward,
+  // spin, fall under gravity and bounce off the floor/walls. They
+  // tick in game time, so the slow-mo stretches the shatter, then
+  // they settle during the level-complete scene and clear before
+  // Continue matters. Reduced motion: few pieces, no shake.
+  function shadeColor(hex, f) {
+    const n = parseInt(String(hex).replace("#", ""), 16);
+    if (!Number.isFinite(n)) return hex;
+    const r = clamp(Math.round(((n >> 16) & 255) * f), 0, 255);
+    const gg = clamp(Math.round(((n >> 8) & 255) * f), 0, 255);
+    const b = clamp(Math.round((n & 255) * f), 0, 255);
+    return `rgb(${r},${gg},${b})`;
+  }
+  function brickShards(rect, color) {
+    const cols = reducedMotion ? 3 : 7;
+    const rows = reducedMotion ? 2 : 3;
+    const cx = rect.x + rect.w / 2, cy = rect.y + rect.h / 2;
+    for (let i = 0; i < cols; i++) {
+      for (let j = 0; j < rows; j++) {
+        const px = rect.x + (i + 0.5) * rect.w / cols;
+        const py = rect.y + (j + 0.5) * rect.h / rows;
+        const dx = (px - cx) / Math.max(rect.w, 0.001);
+        const dy = (py - cy) / Math.max(rect.h, 0.001);
+        particles.push({
+          shard: true,
+          x: px * W, y: py * H,
+          w: rect.w * W / cols * (1.8 + Math.random() * 0.7),
+          h: rect.h * H / rows * (1.8 + Math.random() * 0.7),
+          vx: (dx * 1.5 + (Math.random() - 0.5) * 0.45) * W * 0.72,
+          vy: (dy * 0.7 - 0.5 - Math.random() * 0.38) * H * 0.68,
+          life: 2.0 + Math.random() * 0.9, age: 0,
+          size: 4,
+          color: shadeColor(color, 0.62 + Math.random() * 0.42),
+          edge: shadeColor(color, 0.45),
+          rot: Math.random() * Math.PI * 2,
+          vr: (Math.random() - 0.5) * 16,
+          seed: Math.random() * 10
+        });
+      }
+    }
+    // A few extra spark/leaf flecks mixed into the debris.
+    for (let i = 0; i < (reducedMotion ? 4 : 22); i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 0.3 + Math.random() * 1.1;
+      particles.push({
+        x: cx * W, y: cy * H,
+        vx: Math.cos(angle) * W * speed * 0.6,
+        vy: Math.sin(angle) * H * speed * 0.45 - H * 0.18,
+        life: 0.8 + Math.random() * 0.9, age: 0,
+        size: 2.5 + Math.random() * 6,
+        color: i % 3 === 0 ? "#ffffff" : color,
+        spark: Math.random() < 0.5,
+        leaf: Math.random() < 0.3,
+        rot: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 11
+      });
+    }
+  }
+
   function breakBrick(brick) {
     brick.alive = false;
     comboStreak += 1;
@@ -3413,6 +3493,9 @@ playSfx("power", x);
       && !(boss && boss.hp > 0) && gameMode !== "blitz";
     if (isFinalBrick) {
       megaExplosion(cx, cy, brick.color);
+      brickShards(brick, brick.color); // v74: explode to pieces
+      lastFinalExplosionAt = performance.now();
+      if (reducedMotion) shake = 0;
       floaters.push({ x: 0.5, y: 0.34, age: 0, life: 1.5, text: "💥 FINAL BRICK! 💥", color: "#ffd23f", big: true });
     }
     spawnLetter(brick.x + brick.w / 2, brick.y + brick.h / 2);
@@ -3428,7 +3511,10 @@ playSfx("power", x);
       shrinkTimer = 8;
       showMessage("☠️ Cursed! Paddle shrunk!", 1.8);
     }
-    playSfx("brick", brick.x + brick.w / 2, brick.kind);
+    // v74: final brick gets the deep explosion boom instead of the
+    // normal brick pop (one boom, not both).
+    if (isFinalBrick) playSfx("finalExplosion", brick.x + brick.w / 2);
+    else playSfx("brick", brick.x + brick.w / 2, brick.kind);
     checkLevelComplete();
   }
 
@@ -3566,10 +3652,22 @@ playSfx("power", x);
     if (bricksDone && (!boss || boss.hp <= 0)) {
       completingLevel = true;
       score += 200;
-      // Move to the celebration immediately — no delay, ball stops now.
       balls.forEach((b) => { b.vx = 0; b.vy = 0; b.stuck = true; b.glueTimer = 0; });
-      nextLevel(false);
-      completingLevel = false;
+      // v74: brief explosion beat — shards burst in the slow-mo
+      // aftermath before the level-complete scene takes over.
+      // (Skips/reduced-motion: scene immediately, as before.)
+      const exploded = performance.now() - lastFinalExplosionAt < 150;
+      if (exploded && !reducedMotion) {
+        const advance = () => {
+          if (state === "paused") { setTimeout(advance, 250); return; }
+          nextLevel(false);
+          completingLevel = false;
+        };
+        setTimeout(advance, 850);
+      } else {
+        nextLevel(false);
+        completingLevel = false;
+      }
       return true;
     }
     return false;
@@ -3588,6 +3686,15 @@ playSfx("power", x);
       letters.push({ letter, x: boss.x, y: boss.y + 0.05, vy: 0.16, spin: 0 });
     }
     if (boss.hp <= 0) {
+      // v74: boss as the final objective shatters too (one boom —
+      // trumpet still plays, normal brick pop already fired above).
+      if (bricks.every((b) => !b.alive || isFixture(b)) && gameMode !== "blitz") {
+        megaExplosion(boss.x, boss.y, "#c9930a");
+        brickShards({ x: boss.x - boss.w / 2, y: boss.y - boss.h / 2, w: boss.w, h: boss.h }, "#a9742f");
+        lastFinalExplosionAt = performance.now();
+        if (reducedMotion) shake = 0;
+        playSfx("finalExplosion", boss.x);
+      }
       score += 500;
       statAdd("bossesDefeated");
       if (!bossHitTakenThisLevel) missionEvent("bossClean");
@@ -3638,8 +3745,22 @@ playSfx("power", x);
       pt.age += dt;
       pt.x += pt.vx * dt;
       pt.y += pt.vy * dt;
-      pt.vy += H * (pt.leaf ? 0.16 : 0.55) * dt; // leaves flutter down
+      pt.vy += H * (pt.leaf ? 0.16 : pt.shard ? 1.05 : 0.55) * dt; // leaves flutter, shards plummet
       if (pt.leaf) { pt.rot += pt.vr * dt; pt.x += Math.sin(pt.age * 9 + pt.rot) * W * 0.05 * dt; }
+      if (pt.shard) {
+        pt.rot += pt.vr * dt;
+        pt.vx *= Math.max(0, 1 - dt * 0.55); // air drag
+        const floor = H * 0.985;
+        if (pt.y > floor && pt.vy > 0) { // bounce + settle
+          pt.y = floor;
+          pt.vy = -pt.vy * 0.42;
+          pt.vx *= 0.72;
+          pt.vr *= 0.55;
+          if (Math.abs(pt.vy) < H * 0.05) pt.vy = 0;
+        }
+        if (pt.x < 4 && pt.vx < 0) { pt.x = 4; pt.vx = -pt.vx * 0.55; }
+        if (pt.x > W - 4 && pt.vx > 0) { pt.x = W - 4; pt.vx = -pt.vx * 0.55; }
+      }
     });
     particles = particles.filter((pt) => pt.age < pt.life);
     confetti.forEach((c) => {
@@ -4904,7 +5025,29 @@ playSfx("power", x);
     particles.forEach((pt) => {
       ctx.globalAlpha = clamp(1 - pt.age / pt.life, 0, 1);
       ctx.fillStyle = pt.color;
-      if (pt.leaf) {
+      if (pt.shard) {
+        ctx.save();
+        ctx.translate(pt.x, pt.y);
+        ctx.rotate(pt.rot || 0);
+        const w = pt.w || 10, h = pt.h || 6;
+        ctx.fillStyle = pt.color;
+        ctx.strokeStyle = "rgba(255,255,255,.85)";
+        ctx.lineWidth = 1.6;
+        ctx.shadowColor = pt.color;
+        ctx.shadowBlur = 9;
+        ctx.beginPath();
+        ctx.moveTo(-w / 2, -h / 2 + (pt.seed % 3));
+        ctx.lineTo(w / 2 - (pt.seed % 4), -h / 2);
+        ctx.lineTo(w / 2, h / 2 - (pt.seed % 2.5));
+        ctx.lineTo(-w / 2 + (pt.seed % 3.5), h / 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.globalAlpha *= 0.32;
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(-w / 2 + 1.5, -h / 2 + 1.5, w * 0.34, Math.max(1.4, h * 0.16));
+        ctx.restore();
+      } else       if (pt.leaf) {
         ctx.save();
         ctx.translate(pt.x, pt.y);
         ctx.rotate(pt.rot || 0);
@@ -7236,7 +7379,7 @@ playSfx("power", x);
         { label: "🔗 Share name level", onClick: async () => {
             const name = cleanNameLevel(document.getElementById("nameLevelInput").value);
             if (name.length < 2) { showToast("Type at least 2 letters (A–Z)"); return; }
-            const url = `${location.origin}${location.pathname}?v=73#name=${name}`;
+            const url = `${location.origin}${location.pathname}?v=74#name=${name}`;
             await shareText("Brick Jungle", `🔤 I made you a Brick Jungle level spelling ${name}! Clear your own name:`, url);
           } }
       ]);
@@ -7332,7 +7475,7 @@ playSfx("power", x);
   });
   refreshResumeUI();
   if (pauseMapBtn) pauseMapBtn.addEventListener("click", () => { if (state === "paused") openMap("pause"); }); // v73
-  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=73"; });
+  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=74"; });
   if (playerNameInput) {
     playerNameInput.value = playerName(); // generated name shown, editable
     playerNameInput.addEventListener("change", () => setPlayerName(playerNameInput.value));
@@ -7499,6 +7642,23 @@ playSfx("power", x);
     start: (n) => startGame("normal", n),
     openMap: () => openMap(),
     mapTap: (n) => mapTapLevel(n),
+    explosionState: () => ({ shards: particles.filter((p) => p.shard).length,
+      particles: particles.length, booms: finalBoomCount,
+      slowmo: slowmoActive, slowmoScale, state }),
+    finalBrickTest: () => {
+      const alive = bricks.filter((b) => b.alive && !isFixture(b));
+      if (!alive.length) return null;
+      const target = alive[Math.floor(alive.length / 2)];
+      bricks.forEach((b) => { if (b !== target && !isFixture(b)) b.alive = false; });
+      target.hp = 1;
+      lastBrickAnnounced = true;
+      const ball = balls[0] || { r: 0.016, trail: [] };
+      ball.x = target.x + target.w / 2;
+      ball.y = target.y + target.h + 0.16;
+      ball.vx = 0; ball.vy = -0.62; ball.stuck = false;
+      if (!balls.length) balls.push(ball);
+      return { x: target.x + target.w / 2, y: target.y + target.h / 2 };
+    },
     completeLevel: () => nextLevel(false),
     giftState: () => ({ claimed: [...gifts.claimed], shield: gifts.shield,
       tokens: gifts.tokens, pendingPower: gifts.pendingPower,

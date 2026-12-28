@@ -1821,3 +1821,34 @@ button{line-height:1.15}
 #resumeSavedBtn,#discardSavedBtn{text-align:center;justify-content:center}
 .start-card #startBtn.mode-btn{flex-direction:column;align-items:center;justify-content:center;gap:3px}
 .start-card #startBtn.mode-btn .tile-icon svg{height:clamp(38px,6.2dvh,52px);width:auto;max-width:84px}
+
+/* v103: no-save Play primary — same slot, size and green plaque design
+   as the Resume button it replaces when there is no saved run. */
+#playClassicBtn{position:relative;isolation:isolate;flex:0 0 auto;width:100%;
+  min-height:clamp(58px,7.6dvh,70px);margin-top:9px;padding:10px 26px;
+  border:0;border-radius:0;clip-path:polygon(15px 0,calc(100% - 15px) 0,100% 15px,100% calc(100% - 15px),calc(100% - 15px) 100%,15px 100%,0 calc(100% - 15px),0 15px);
+  background:var(--gold-frame);filter:drop-shadow(0 8px 16px rgba(0,0,0,.5));
+  font-size:clamp(1.18rem,3.4dvh,1.55rem);font-weight:1000;letter-spacing:.05em;
+  text-transform:uppercase;text-align:center;justify-content:center;
+  color:#ffe9a3;text-shadow:0 2px 0 rgba(4,47,30,.85)}
+#playClassicBtn::before{content:"";position:absolute;inset:4px;z-index:-1;
+  clip-path:polygon(13px 0,calc(100% - 13px) 0,100% 13px,100% calc(100% - 13px),calc(100% - 13px) 100%,13px 100%,0 calc(100% - 13px),0 13px);
+  background:
+    radial-gradient(120% 90% at 50% 0%,rgba(210,255,220,.5),transparent 55%),
+    repeating-linear-gradient(118deg,transparent 0 54px,rgba(4,47,30,.24) 54px 56px),
+    repeating-linear-gradient(24deg,transparent 0 72px,rgba(190,255,210,.12) 72px 74px),
+    linear-gradient(180deg,#35c978,#149a57 46%,#0d7a45 80%,#07522e)}
+#playClassicBtn small{font-size:clamp(.7rem,3.35vw,.9rem);font-weight:800;white-space:nowrap;
+  text-transform:none;letter-spacing:0;opacity:.96;color:#eaffea}
+#playClassicBtn:active{transform:scale(.975)}
+#overlay.link-intro #playClassicBtn{display:none!important}
+@media(max-height:760px){
+  #playClassicBtn{min-height:52px;margin-top:6px;padding:6px 26px}
+}
+@media(max-height:700px){
+  #playClassicBtn{min-height:50px;font-size:1.08rem}
+  #playClassicBtn small{font-size:.68rem}
+}
+@media(max-height:640px){
+  #playClassicBtn{min-height:48px;margin-top:5px}
+}

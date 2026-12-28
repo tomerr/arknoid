@@ -56,6 +56,7 @@
   const startNameRow = document.getElementById("startNameRow");
   const playerNameSave = document.getElementById("playerNameSave");
   const resumeSavedBtn = document.getElementById("resumeSavedBtn");
+  const playClassicBtn = document.getElementById("playClassicBtn"); // v103: big Play primary when no save
   const infoBtn = document.getElementById("infoBtn");
   const menuBtn = document.getElementById("menuBtn");
   const howToBtn = document.getElementById("howToBtn");
@@ -2459,6 +2460,9 @@
     const show = !!save;
     resumeSavedBtn.classList.toggle("hidden", !show);
     if (discardSavedBtn) discardSavedBtn.classList.toggle("hidden", !show);
+    // v103: no saved run => big green Play primary in Resume's slot,
+    // starts Classic directly. With a save, Resume is the primary.
+    if (playClassicBtn) playClassicBtn.classList.toggle("hidden", show);
     if (startBtn) {
       // v100: Play stays Play even with a save — Restart moved to the
       // bottom row (Analytics' old slot), so there's exactly one
@@ -8337,6 +8341,16 @@
   if (resumeSavedBtn) resumeSavedBtn.addEventListener("click", () => {
     if (playerNameInput && playerNameInput.value.trim()) setPlayerName(playerNameInput.value);
     resumeSavedGame();
+  });
+  // v103: Play (no-save primary) starts a Classic game directly —
+  // same path as Play menu > Classic, incl. the fresh-run warning
+  // if a Classic run is somehow at risk.
+  if (playClassicBtn) playClassicBtn.addEventListener("click", () => {
+    if (overlay.classList.contains("link-intro")) return;
+    if (playerNameInput && playerNameInput.value.trim() && sanitizeName(playerNameInput.value) !== playerName()) {
+      setPlayerName(playerNameInput.value);
+    }
+    warnBeforeFreshClassicRun(0, () => startGame());
   });
   // v72: discarding the saved game asks first — accidental tap shouldn't
   // delete a run. Cancel/backdrop/Escape keep the save untouched.

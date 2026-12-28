@@ -2,7 +2,7 @@
    matching the Brick Jungle logo lettering. Latin subset; Hebrew/other
    glyphs fall through to the rounded system stack. */
 @font-face{font-family:"Luckiest Guy";font-style:normal;font-weight:400;
-  font-display:swap;src:url("luckiest-guy.woff2?v=108") format("woff2")}
+  font-display:swap;src:url("luckiest-guy.woff2?v=109") format("woff2")}
 :root{
   color-scheme:dark;
   --text:#f7f8ff; --muted:#aeb8e8; --accent:#ffd23f; --accent2:#ff7b54;
@@ -236,22 +236,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(56,225,255,.75);
   .mode-btn{padding:11px 13px!important}
 }
 
-/* ---------- v40: full screen suggestion + instructions ---------- */
-.fs-banner{position:relative;z-index:1;display:flex;align-items:center;gap:11px;text-align:left;
-  margin:14px 0 2px;padding:12px 8px 12px 14px;border-radius:19px;cursor:pointer;
-  background:linear-gradient(120deg,rgba(56,225,255,.22),rgba(157,107,255,.22) 55%,rgba(255,77,157,.18));
-  box-shadow:inset 0 0 0 1.5px rgba(56,225,255,.45),0 10px 26px rgba(0,0,0,.28);
-  animation:cardIn .45s cubic-bezier(.2,1.35,.35,1) both}
-.fs-banner:active{transform:scale(.985)}
-.fs-banner-icon{flex:0 0 auto;display:grid;place-items:center;width:40px;height:40px;border-radius:13px;
-  font-size:1.25rem;color:#06202e;background:linear-gradient(145deg,#7df3ff,var(--cyan) 55%,#38bdf8);
-  box-shadow:0 8px 18px rgba(56,189,248,.45),inset 0 1px 0 rgba(255,255,255,.8)}
-.fs-banner-text{flex:1;min-width:0;display:grid;gap:1px}
-.fs-banner-text b{font-size:1rem;letter-spacing:.01em}
-.fs-banner-text small{color:var(--muted);font-size:.8rem;font-weight:700;line-height:1.35}
-.fs-banner-dismiss{flex:0 0 auto;width:36px;height:36px;padding:0;border-radius:50%;color:var(--muted);
-  background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);font-size:.9rem}
-.fs-btn{margin-top:12px}
+/* ---------- full screen instruction sheet ---------- */
 .fs-steps{position:relative;z-index:1;text-align:left;display:grid;gap:10px;margin:16px 0 4px;padding:0;list-style:none}
 .fs-steps li{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:17px;
   background:rgba(255,255,255,.055);box-shadow:inset 0 0 0 1px rgba(255,255,255,.09);
@@ -261,7 +246,6 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(56,225,255,.75);
   color:#2a1600;font-weight:1000;background:linear-gradient(145deg,#ffe45e,var(--accent2));
   box-shadow:0 7px 16px rgba(255,159,28,.4),inset 0 1px 0 rgba(255,255,255,.75)}
 .fs-note{font-size:.85rem}
-@media(prefers-reduced-motion:reduce){.fs-banner{animation:none}}
 
 /* ---------- v42: peach-glass menu design (Tomer's reference) ---------- */
 :root{
@@ -348,17 +332,10 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(255,179,138,.85)
 .mode-btn{min-height:82px;border-radius:26px;padding:16px 18px!important;font-size:1.08rem;align-content:center}
 .mode-btn span{color:var(--subtext);font-size:.8rem;font-weight:650}
 .menu-grid .center-btn{min-height:64px;font-size:1.02rem}
-.fs-btn{margin-top:16px}
 .ghost-link{color:var(--subtext);font-size:.92rem;margin-top:16px}
 .resume-info{color:var(--peach-soft)}
 
-/* Full-screen suggestion banner + instruction sheet: glass, peach accent */
-.fs-banner{border-radius:26px;padding:16px 10px 16px 18px;background:var(--glass-card);
-  box-shadow:inset 0 0 0 1.5px rgba(255,179,138,.5),0 14px 32px rgba(0,0,0,.32),0 0 24px rgba(255,150,110,.16);
-  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-.fs-banner-icon{border-radius:16px;color:var(--ink-on-orange);
-  background:linear-gradient(160deg,#ffc46b,var(--coral));box-shadow:0 9px 20px rgba(255,126,95,.45),inset 0 1px 0 rgba(255,255,255,.7)}
-.fs-banner-text small{color:var(--subtext)}
+/* Full-screen instruction sheet: glass, peach accent */
 .fs-steps li{border-radius:22px;background:var(--glass-card);
   box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.15);color:var(--subtext);
   backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
@@ -434,7 +411,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(255,179,138,.85)
   .legend{font-size:.74rem}
 }
 @media(prefers-reduced-motion:reduce){
-  .card,.toast,.fs-banner,.reward-trophy,.reward-rays,#adEmoji{animation:none}
+  .card,.toast,.reward-trophy,.reward-rays,#adEmoji{animation:none}
   button{transition:none}
 }
 
@@ -482,9 +459,6 @@ button{min-width:0;max-width:100%}
   background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.04)),rgba(52,44,78,.66);color:#ffd9c2;
   box-shadow:inset 0 0 0 1.5px rgba(255,179,138,.65),0 12px 26px rgba(0,0,0,.3);
   backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-.fs-chip{margin:10px 0 0;padding:7px 6px 7px 14px;border-radius:999px;min-height:44px}
-.fs-chip-text{flex:1;min-width:0;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fs-chip .fs-banner-dismiss{width:32px;height:32px}
 .start-card .name-row{margin:10px 0 0;gap:8px}
 .start-card .name-row input{min-height:48px;padding:10px 16px;border-radius:18px;font-size:1rem}
 .start-card .name-row .secondary{min-height:48px;padding:10px 14px;border-radius:18px;font-size:.98rem}
@@ -571,9 +545,8 @@ button{min-width:0;max-width:100%}
 #overlay.link-intro .start-card .primary.has-save{margin-top:0;min-height:58px;font-size:1.12rem;
   background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0) 46%),var(--primary-grad);color:var(--ink-on-orange);
   box-shadow:0 18px 44px rgba(255,126,95,.48),inset 0 2px 2px rgba(255,255,255,.65),inset 0 -3px 6px rgba(160,60,20,.28)}
-/* v43 fit: start screen with save + fs chip inside 700px */
+/* v43 fit: start screen with save inside 700px */
 .start-card .primary.has-save{min-height:50px;padding:8px 18px}
-.fs-chip{margin-top:8px;min-height:42px}
 .start-card .name-row{margin-top:8px}
 .mode-grid{margin-top:8px}
 .bottom-row{margin-top:8px}
@@ -917,10 +890,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
 .inv-icon{font-size:1.45rem;line-height:1;filter:drop-shadow(0 3px 5px rgba(0,0,0,.6))}
 .pause-menu .inventory-row{flex-wrap:wrap}
 .pause-menu .inv-chip{flex:0 1 auto;min-height:42px;padding:7px 20px;font-size:.92rem}
-/* Fullscreen chip + name row as stone plaques */
-.start-card .fs-chip{flex:0 0 auto;margin-top:9px;min-height:42px;border-radius:14px;
-  background:linear-gradient(180deg,rgba(93,81,66,.92),rgba(69,59,45,.92));color:#fff7e0;
-  box-shadow:inset 0 0 0 2px rgba(245,197,66,.55),0 8px 18px rgba(0,0,0,.4)}
+/* Name row as stone plaque */
 .start-card .name-row{flex:0 0 auto;margin-top:9px}
 .start-card .name-row input{min-height:46px;border-radius:14px;color:#fff7e0;
   background:linear-gradient(180deg,rgba(69,59,45,.92),rgba(51,41,29,.92));
@@ -973,7 +943,6 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
   #startBtn,#startBtn.has-save{min-height:52px;margin-top:5px}
   .start-card .inventory-row{margin-top:7px}
   .inv-chip{min-height:40px}
-  .start-card .fs-chip{margin-top:7px;min-height:38px}
   .start-card .name-row{margin-top:7px}
   .start-card .name-row input,.start-card .name-row .secondary{min-height:42px}
   .start-card .mode-grid{margin-top:8px;gap:9px;grid-template-rows:repeat(2,minmax(62px,1fr))}
@@ -1019,7 +988,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
    rich stone/wood textures, detailed SVG icons. */
 #overlay{background:
   linear-gradient(180deg,rgba(4,26,16,.18) 0%,transparent 26%,transparent 52%,rgba(3,20,12,.42) 82%,rgba(2,14,8,.72) 100%),
-  url("menu-bg.webp?v=108") center 42%/cover no-repeat,
+  url("menu-bg.webp?v=109") center 42%/cover no-repeat,
   linear-gradient(180deg,#0d4028,#04170f)}
 #overlay::before{display:none}
 .temple-decor{display:none!important}
@@ -1120,7 +1089,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
 /* Other menus: dimmed artwork behind stone panels */
 #pauseMenu,#panel,#continueMenu{
   background:linear-gradient(rgba(3,20,12,.72),rgba(3,20,12,.82)),
-    url("menu-bg.webp?v=108") center 42%/cover no-repeat,#06281a}
+    url("menu-bg.webp?v=109") center 42%/cover no-repeat,#06281a}
 @media(max-height:760px){
   .game-title-img{max-height:16.5dvh;width:min(88%,360px)}
   .inv-chip{min-height:42px}
@@ -1140,7 +1109,6 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
 .game-subtitle{filter:drop-shadow(0 2px 0 rgba(90,45,0,.95)) drop-shadow(0 5px 12px rgba(0,0,0,.7))}
 #resumeSavedBtn,#startBtn{clip-path:polygon(15px 0,calc(100% - 15px) 0,100% 15px,100% calc(100% - 15px),calc(100% - 15px) 100%,15px 100%,0 calc(100% - 15px),0 15px)}
 #resumeSavedBtn::before,#startBtn::before{clip-path:polygon(13px 0,calc(100% - 13px) 0,100% 13px,100% calc(100% - 13px),calc(100% - 13px) 100%,13px 100%,0 calc(100% - 13px),0 13px)}
-.start-card .fs-chip{min-height:40px;font-size:.92rem}
 .start-card .mode-grid{grid-template-rows:repeat(2,minmax(84px,1fr))}
 .start-card .mode-btn{padding:8px 6px!important;gap:2px;overflow:hidden}
 .start-card .tile-icon svg{height:clamp(40px,6dvh,52px)}
@@ -1161,7 +1129,6 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
 #startBtn,#startBtn.has-save{min-height:clamp(54px,7.2dvh,64px)}
 .start-card .inventory-row{margin-top:9px}
 .inv-chip{min-height:46px}
-.start-card .fs-chip{margin-top:8px;min-height:38px}
 .start-card .mode-grid{margin-top:9px;gap:10px}
 .start-card .tile-icon svg{height:clamp(38px,5.4dvh,46px)}
 .start-card .tile-text small{font-size:clamp(.68rem,3.4vw,.82rem)}
@@ -1206,7 +1173,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
    emerald primary plaque, stone rows, wooden small buttons. */
 #pauseMenu,#panel,#continueMenu,#adOverlay,.confirm-overlay{
   background:linear-gradient(rgba(3,20,12,.66),rgba(3,20,12,.80)),
-    url("menu-bg.webp?v=108") center 42%/cover no-repeat,#06281a;
+    url("menu-bg.webp?v=109") center 42%/cover no-repeat,#06281a;
   backdrop-filter:none;-webkit-backdrop-filter:none}
 #pauseMenu .card,#panel .card,#continueMenu .card,#adOverlay .card,.confirm-card{
   background:
@@ -1427,7 +1394,6 @@ button{line-height:1.15}
 .game-subtitle{font-weight:1000;letter-spacing:.05em;text-transform:uppercase}
 #resumeSavedBtn,#startBtn{font-weight:1000;letter-spacing:.05em;text-transform:uppercase;line-height:1.15}
 .ghost-link{font-size:.92rem;font-weight:800;letter-spacing:.01em;line-height:1.3}
-.fs-chip-text{font-size:.9rem;font-weight:800;line-height:1.3}
 .name-row input{font-size:1rem;font-weight:800;letter-spacing:.01em}
 .settings-name-label{font-size:.95rem;font-weight:900;letter-spacing:.05em;text-transform:uppercase}
 /* Panels: leaderboard / missions / info / reward */
@@ -1463,7 +1429,7 @@ button{line-height:1.15}
 /* ---------- v81: Jungle Wheel (reference match, all wheels) ---------- */
 .wheel-overlay{padding:0!important;z-index:65;background:
   linear-gradient(180deg,rgba(3,20,12,.25),transparent 30%,transparent 62%,rgba(2,14,8,.66)),
-  url("menu-bg.webp?v=108") center 38%/cover no-repeat,#06281a;
+  url("menu-bg.webp?v=109") center 38%/cover no-repeat,#06281a;
   backdrop-filter:none;-webkit-backdrop-filter:none}
 .gift-wheel-overlay{z-index:72}
 .wheel-screen{position:relative;width:min(460px,100%);height:100dvh;max-height:100dvh;margin:0 auto;
@@ -1679,7 +1645,6 @@ button{line-height:1.15}
   .inv-chip{min-height:40px;font-size:.94rem}
   .inv-icon svg{width:26px;height:28px}
   .inv-icon.inv-ticket svg{width:36px;height:26px}
-  .start-card .fs-chip{margin-top:6px;min-height:36px;font-size:.86rem}
   .start-card .name-row{margin-top:6px}
   .start-card .name-row input,.start-card .name-row .secondary{min-height:40px}
   .start-card .mode-grid{margin-top:7px;gap:8px}
@@ -1711,7 +1676,6 @@ button{line-height:1.15}
   #startBtn,#startBtn.has-save{min-height:44px}
   .play-icon svg{width:34px}
   .inv-chip{min-height:36px;font-size:.9rem}
-  .start-card .fs-chip{min-height:34px}
   .start-card .name-row input,.start-card .name-row .secondary{min-height:38px}
   .start-card .mode-grid{gap:7px;margin-top:6px}
   .start-card .tile-icon svg{height:clamp(22px,3.6dvh,28px)}

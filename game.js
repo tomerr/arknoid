@@ -50,8 +50,6 @@
   const nameDiceBtn = document.getElementById("nameDiceBtn");
   const fullscreenBtn = document.getElementById("fullscreenBtn");
   const pauseFullscreenBtn = document.getElementById("pauseFullscreenBtn");
-  const fsBanner = document.getElementById("fsBanner");
-  const fsBannerDismiss = document.getElementById("fsBannerDismiss");
   const toastEl = document.getElementById("toast");
   const playerNameInput = document.getElementById("playerNameInput");
   const startNameRow = document.getElementById("startNameRow");
@@ -293,15 +291,12 @@
   }
 
 
-  // ---------- v40: full screen (PWA install suggestion + Fullscreen API) ----------
+  // ---------- full screen (Fullscreen API; v109: suggestion banner removed) ----------
   // iPhone Safari has no Fullscreen API for web pages: true full screen
   // there is Add to Home Screen (standalone PWA, no browser chrome).
   // Android Chrome / iPad / desktop support requestFullscreen. The
-  // banner only suggests install on iOS browsers (not standalone, not
-  // dismissed, not on an incoming challenge/name link); the Full Screen
-  // buttons always do something useful — API where supported, the
-  // Add-to-Home-Screen instruction sheet where it is not.
-  let fsSuggestSuppressedForLink = false;
+  // Full Screen buttons always do something useful — API where
+  // supported, the Add-to-Home-Screen instruction sheet where not.
   function isStandaloneDisplay() {
     try {
       return navigator.standalone === true
@@ -318,18 +313,9 @@
     const el = document.documentElement;
     return !!(el && (el.requestFullscreen || el.webkitRequestFullscreen));
   }
-  function fsSuggestionDismissed() {
-    try { return localStorage.getItem("letter-breaker-fs-suggest-dismissed") === "1"; }
-    catch (e) { return false; }
-  }
   function refreshFullscreenUI() {
     const standalone = isStandaloneDisplay();
     const inFullscreen = !!(document.fullscreenElement || document.webkitFullscreenElement);
-    if (fsBanner) {
-      const show = isIOSDevice() && !standalone && !fsSuggestionDismissed()
-        && !fsSuggestSuppressedForLink;
-      fsBanner.classList.toggle("hidden", !show);
-    }
     [fullscreenBtn, pauseFullscreenBtn].forEach((btn) => {
       if (!btn) return;
       btn.classList.toggle("hidden", standalone);
@@ -391,18 +377,6 @@
   }
   if (fullscreenBtn) fullscreenBtn.addEventListener("click", toggleFullscreen);
   if (pauseFullscreenBtn) pauseFullscreenBtn.addEventListener("click", toggleFullscreen);
-  if (fsBanner) {
-    fsBanner.addEventListener("click", openFullscreenSheet);
-    fsBanner.addEventListener("keydown", (event) => {
-      if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openFullscreenSheet(); }
-    });
-  }
-  if (fsBannerDismiss) fsBannerDismiss.addEventListener("click", (event) => {
-    event.stopPropagation();
-    try { localStorage.setItem("letter-breaker-fs-suggest-dismissed", "1"); } catch (e) { /* ignore */ }
-    refreshFullscreenUI();
-    showToast("⛶ Full Screen stays in the menu whenever you want it");
-  });
   document.addEventListener("fullscreenchange", () => { refreshFullscreenUI(); setTimeout(resize, 60); });
   document.addEventListener("webkitfullscreenchange", () => { refreshFullscreenUI(); setTimeout(resize, 60); });
 
@@ -8501,9 +8475,6 @@
     warnBeforeFreshClassicRun(0, () => startGame());
   });
 
-  if (incomingChallenge || incomingName || location.hash.startsWith("#custom=")) {
-    fsSuggestSuppressedForLink = true; // never crowd a challenge/name intro
-  }
   refreshFullscreenUI();
   resize();
   buildLevel(1);

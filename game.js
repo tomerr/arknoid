@@ -1913,7 +1913,6 @@
     timers = { S: 0, G: 0, P: 0, W: 0, B: 0, R: 0, F: 0 };
     clearReverseFx();
     clearFast();
-    clearFast();
     paddle.x = paddle.targetX = 0.5;
     pbAtRunStart = personalBest(gameMode);
     clearSavedGame(gameMode);
@@ -5103,8 +5102,6 @@
           statAdd("extraCompleted");
           checkAchievements();
           wordCollected.clear();
-    continueUsed = 0;
-    continueWheelUsed = false; // v87: new game = wheel available again
           showMessage("✨ EXTRA complete! +1000 ✨", 2.6);
           confettiSplash(true);
           playSfx("trumpet");
@@ -8790,8 +8787,13 @@
     setContinueTimer: (s) => { continueTimer = s; continueTickSecond = -1; updateContinueTimerUI(); },
     wheelSegments: () => WHEEL.map((w) => ({ id: w.id, weight: w.weight, lines: w.lines, continueLines: w.continueLines })),
     forceWheelPrize: (id) => { forcedWheelPrize = id; },
-    continueState: () => ({ wheelUsed: continueWheelUsed, lives, score, tokens: gifts.tokens, state,
+    continueState: () => ({ wheelUsed: continueWheelUsed, continueUsed, lives, score, tokens: gifts.tokens, state,
       extraSpins: continueExtraSpins, pendingHearts: continuePendingHearts, pendingSkip: continuePendingSkip, endWheelNote, sadSfx: sadSfxCount }),
+    // v114: stage an EXTRA completion with the wheel already spent,
+    // so checks can prove completing EXTRA doesn't reset the wheel.
+    extraCompleteTest: () => { continueWheelUsed = true; continueUsed = 2;
+      wordCollected = new Set(["E", "X", "T", "R"]);
+      letters.push({ letter: "A", word: true, x: paddle.x, y: paddleY(), vy: 0, spin: 0 }); },
     wheelState: () => ({ spinning: wheelSpinning, angle: wheelAngle,
       giftWheelVisible: !!(giftWheelMenu && !giftWheelMenu.classList.contains("hidden")),
       giftResult: giftWheelResult ? giftWheelResult.textContent : "",

@@ -2,7 +2,7 @@
    matching the Brick Jungle logo lettering. Latin subset; Hebrew/other
    glyphs fall through to the rounded system stack. */
 @font-face{font-family:"Luckiest Guy";font-style:normal;font-weight:400;
-  font-display:swap;src:url("luckiest-guy.woff2?v=109") format("woff2")}
+  font-display:swap;src:url("luckiest-guy.woff2?v=110") format("woff2")}
 :root{
   color-scheme:dark;
   --text:#f7f8ff; --muted:#aeb8e8; --accent:#ffd23f; --accent2:#ff7b54;
@@ -988,7 +988,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
    rich stone/wood textures, detailed SVG icons. */
 #overlay{background:
   linear-gradient(180deg,rgba(4,26,16,.18) 0%,transparent 26%,transparent 52%,rgba(3,20,12,.42) 82%,rgba(2,14,8,.72) 100%),
-  url("menu-bg.webp?v=109") center 42%/cover no-repeat,
+  url("menu-bg.webp?v=110") center 42%/cover no-repeat,
   linear-gradient(180deg,#0d4028,#04170f)}
 #overlay::before{display:none}
 .temple-decor{display:none!important}
@@ -1089,7 +1089,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
 /* Other menus: dimmed artwork behind stone panels */
 #pauseMenu,#panel,#continueMenu{
   background:linear-gradient(rgba(3,20,12,.72),rgba(3,20,12,.82)),
-    url("menu-bg.webp?v=109") center 42%/cover no-repeat,#06281a}
+    url("menu-bg.webp?v=110") center 42%/cover no-repeat,#06281a}
 @media(max-height:760px){
   .game-title-img{max-height:16.5dvh;width:min(88%,360px)}
   .inv-chip{min-height:42px}
@@ -1173,7 +1173,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
    emerald primary plaque, stone rows, wooden small buttons. */
 #pauseMenu,#panel,#continueMenu,#adOverlay,.confirm-overlay{
   background:linear-gradient(rgba(3,20,12,.66),rgba(3,20,12,.80)),
-    url("menu-bg.webp?v=109") center 42%/cover no-repeat,#06281a;
+    url("menu-bg.webp?v=110") center 42%/cover no-repeat,#06281a;
   backdrop-filter:none;-webkit-backdrop-filter:none}
 #pauseMenu .card,#panel .card,#continueMenu .card,#adOverlay .card,.confirm-card{
   background:
@@ -1429,7 +1429,7 @@ button{line-height:1.15}
 /* ---------- v81: Jungle Wheel (reference match, all wheels) ---------- */
 .wheel-overlay{padding:0!important;z-index:65;background:
   linear-gradient(180deg,rgba(3,20,12,.25),transparent 30%,transparent 62%,rgba(2,14,8,.66)),
-  url("menu-bg.webp?v=109") center 38%/cover no-repeat,#06281a;
+  url("menu-bg.webp?v=110") center 38%/cover no-repeat,#06281a;
   backdrop-filter:none;-webkit-backdrop-filter:none}
 .gift-wheel-overlay{z-index:72}
 .wheel-screen{position:relative;width:min(460px,100%);height:100dvh;max-height:100dvh;margin:0 auto;
@@ -1520,7 +1520,7 @@ button{line-height:1.15}
    canvas fills its (now bigger) stage like the gift wheel. */
 #continueMenu #wheel{max-width:none;width:100%;margin:0}
 
-/* v86: Classic highlighted as Play-menu default + 15s auto-start */
+/* v86/v110: Classic highlighted as Game Type default (auto-start countdown removed) */
 #panel .menu-row-default{position:relative;overflow:hidden;color:#fff7e0;
   background:
     radial-gradient(circle 6px at 13px 13px,#fff0b3 0 2.5px,#f5c542 3.5px 5px,#8a5f04 5.5px,transparent 6.5px),
@@ -1540,10 +1540,6 @@ button{line-height:1.15}
 .default-badge{display:inline-block;vertical-align:2px;margin-left:6px;padding:2px 8px;border-radius:999px;
   background:linear-gradient(180deg,#ffd23f,#f59e0b);color:#4a2c04;font-size:.62rem;font-weight:1000;
   letter-spacing:.12em;box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 2px 6px rgba(0,0,0,.4)}
-.play-auto-text{color:#ffe9a3!important;font-weight:900}
-.play-auto-track{position:absolute;left:0;right:0;bottom:0;height:5px;background:rgba(4,26,16,.55);pointer-events:none}
-.play-auto-bar{display:block;height:100%;width:100%;border-radius:0 999px 999px 0;
-  background:linear-gradient(90deg,#ffd23f,#fb8500);box-shadow:0 0 10px rgba(255,210,63,.9)}
 @media(prefers-reduced-motion:reduce){#panel .menu-row-default{animation:none}}
 /* v87: disabled WHEEL USED spin button fits one line */
 .wheel-spin-btn:disabled{font-size:1.35rem;letter-spacing:.04em;white-space:nowrap}

@@ -1,5 +1,10 @@
 (() => {
   "use strict";
+  // v105: load the logo display font for canvas text (non-blocking;
+  // canvas falls back to system-ui until/unless it arrives).
+  if (document.fonts && document.fonts.load) {
+    document.fonts.load('32px "Luckiest Guy"').catch(() => {});
+  }
   const canvas = document.getElementById("game");
   const ctx = canvas.getContext("2d");
   const overlay = document.getElementById("overlay");
@@ -2262,24 +2267,24 @@
     }
     c.globalAlpha = 1;
     c.textAlign = "center";
-    c.font = "220px system-ui";
+    c.font = "220px 'Luckiest Guy',system-ui";
     c.fillText("🏆", 540, 360);
     c.fillStyle = "#dceaff";
-    c.font = "1000 64px system-ui";
+    c.font = "1000 64px 'Luckiest Guy',system-ui";
     c.fillText(title, 540, 500);
     const gold = c.createLinearGradient(0, 540, 0, 700);
     gold.addColorStop(0, "#fff3b0"); gold.addColorStop(0.55, "#ffd23f"); gold.addColorStop(1, "#f59e0b");
     c.fillStyle = gold;
-    c.font = "1000 170px system-ui";
+    c.font = "1000 170px 'Luckiest Guy',system-ui";
     c.fillText(Number(bigScore).toLocaleString("en-US"), 540, 700);
     c.fillStyle = "#aeb8e8";
-    c.font = "800 46px system-ui";
+    c.font = "800 46px 'Luckiest Guy',system-ui";
     c.fillText(subText, 540, 790);
     c.fillStyle = "#ffffff";
-    c.font = "1000 54px system-ui";
+    c.font = "1000 54px 'Luckiest Guy',system-ui";
     c.fillText("🌿 Brick Jungle", 540, 940);
     c.fillStyle = "#8f99c9";
-    c.font = "700 38px system-ui";
+    c.font = "700 38px 'Luckiest Guy',system-ui";
     c.fillText("tomerr.github.io/arknoid", 540, 1000);
     return card;
   }
@@ -3344,7 +3349,7 @@
           wctx.lineWidth = 2; wctx.strokeStyle = "rgba(122,77,3,.8)"; wctx.stroke();
         });
       } else {
-        wctx.font = `${Math.round(R * (segLines.length > 2 ? 0.155 : 0.19))}px system-ui`;
+        wctx.font = `${Math.round(R * (segLines.length > 2 ? 0.155 : 0.19))}px 'Luckiest Guy',system-ui`;
         wctx.fillText(seg.icon, 0, segLines.length > 2 ? -R * 0.145 : -R * 0.12);
       }
       wctx.shadowBlur = 0; wctx.shadowOffsetY = 2;
@@ -3354,12 +3359,12 @@
         // v82: auto-fit each label inside its wedge (chord width at
         // this radius) so nothing clips behind the hub or neighbours.
         let fs = line.length > 9 ? R * 0.068 : R * 0.08;
-        wctx.font = `1000 ${Math.round(fs)}px system-ui`;
+        wctx.font = `1000 ${Math.round(fs)}px 'Luckiest Guy',system-ui`;
         const maxW = R * 0.40;
         const w = wctx.measureText(line).width;
         if (w > maxW) {
           fs *= maxW / w;
-          wctx.font = `1000 ${Math.round(fs)}px system-ui`;
+          wctx.font = `1000 ${Math.round(fs)}px 'Luckiest Guy',system-ui`;
         }
         const y = (segLines.length > 2 ? -R * 0.035 : segLines.length > 1 ? R * 0.012 : R * 0.04) +
           li * R * (segLines.length > 2 ? 0.082 : 0.088);
@@ -4870,7 +4875,7 @@
       roundedRect(bx - bw2 / 2, by - bh2 / 2, bw2, bh2, bh2 * 0.32);
       ctx.fill();
       ctx.restore();
-      ctx.font = `${bh2 * 0.78}px system-ui`;
+      ctx.font = `${bh2 * 0.78}px 'Luckiest Guy',system-ui`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText("🦍", bx, by + 2);
@@ -4885,7 +4890,7 @@
         roundedRect(bx - bw2 / 2 + 2, by - bh2 / 2 - 18, (bw2 - 4) * hpFrac, 8, 4);
         ctx.fill();
       }
-      ctx.font = `900 ${Math.round(13 * W / canvasCssW)}px system-ui`;
+      ctx.font = `900 ${Math.round(13 * W / canvasCssW)}px 'Luckiest Guy',system-ui`;
       ctx.lineWidth = 4;
       ctx.strokeStyle = "rgba(8,10,32,.9)";
       ctx.strokeText(`BOSS ${boss.hp}/${boss.maxHp}`, bx, by - bh2 / 2 - 26);
@@ -4998,7 +5003,7 @@
       ctx.fillStyle = "rgba(5,8,28,.45)";
       ctx.fillRect(0, 0, W, H);
       ctx.textAlign = "center";
-      ctx.font = `1000 ${Math.round(W * 0.085)}px system-ui`;
+      ctx.font = `1000 ${Math.round(W * 0.085)}px 'Luckiest Guy',system-ui`;
       ctx.lineWidth = 8;
       ctx.strokeStyle = "rgba(8,10,32,.85)";
       ctx.strokeText(transitionLabel, W / 2, H * (celebrating ? 0.50 : 0.44));
@@ -5008,7 +5013,7 @@
         const progress = transitionDuration > 0
           ? clamp(1 - Math.max(0, transitionTimer) / transitionDuration, 0, 1) : 1;
         const bounce = Math.abs(Math.sin(progress * Math.PI * 5)) * H * 0.018;
-        ctx.font = `${Math.round(W * 0.17)}px system-ui`;
+        ctx.font = `${Math.round(W * 0.17)}px 'Luckiest Guy',system-ui`;
         ctx.fillText("🏆", W / 2, H * 0.40 - bounce);
         // progress bar fills exactly with the Victory Chime
         const barW = W * 0.62;
@@ -5023,12 +5028,12 @@
       }
       if (!celebrating) { // countdown lives on the next level now (v49)
         const count = Math.max(1, Math.ceil(transitionTimer));
-        ctx.font = `1000 ${Math.round(W * 0.16)}px system-ui`;
+        ctx.font = `1000 ${Math.round(W * 0.16)}px 'Luckiest Guy',system-ui`;
         ctx.fillStyle = "#ffd23f";
         ctx.strokeText(String(count), W / 2, H * (celebrating ? 0.665 : 0.58));
         ctx.fillText(String(count), W / 2, H * (celebrating ? 0.665 : 0.58));
       }
-      ctx.font = `700 ${Math.round(W * 0.04)}px system-ui`;
+      ctx.font = `700 ${Math.round(W * 0.04)}px 'Luckiest Guy',system-ui`;
       ctx.fillStyle = "rgba(255,255,255,.85)";
       ctx.fillText(transitionSubLabel || "Get ready…", W / 2, H * (celebrating ? 0.725 : 0.64));
       ctx.restore();
@@ -5041,7 +5046,7 @@
       ctx.globalAlpha = clamp(1 - Math.max(0, t - 0.55) / 0.45, 0, 1);
       ctx.translate(f.x * W, f.y * H);
       ctx.scale(scale, scale);
-      ctx.font = `1000 ${f.big ? 34 : 24}px system-ui`;
+      ctx.font = `1000 ${f.big ? 34 : 24}px 'Luckiest Guy',system-ui`;
       ctx.textAlign = "center";
       ctx.lineWidth = 6;
       ctx.strokeStyle = "rgba(8,10,32,.85)";
@@ -5067,12 +5072,12 @@
       ctx.scale(scale, scale);
       ctx.shadowColor = "rgba(255,45,85,.85)";
       ctx.shadowBlur = 26;
-      ctx.font = `${Math.round(W * 0.17)}px system-ui`;
+      ctx.font = `${Math.round(W * 0.17)}px 'Luckiest Guy',system-ui`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText("❤️", 0, 0);
       ctx.shadowBlur = 10;
-      ctx.font = `1000 ${Math.round(W * 0.045)}px system-ui`;
+      ctx.font = `1000 ${Math.round(W * 0.045)}px 'Luckiest Guy',system-ui`;
       ctx.lineWidth = 6;
       ctx.strokeStyle = "rgba(90,8,32,.9)";
       ctx.strokeText("+1 LIFE", 0, W * 0.115);
@@ -5101,7 +5106,7 @@
         -Math.PI / 2 + Math.PI * 2 * clamp(ball.glueTimer / GLUE_STICK_SECONDS, 0, 1));
       ctx.stroke();
       ctx.fillStyle = "#ffffff";
-      ctx.font = `900 ${Math.round(13 * W / canvasCssW)}px system-ui`;
+      ctx.font = `900 ${Math.round(13 * W / canvasCssW)}px 'Luckiest Guy',system-ui`;
       ctx.textAlign = "center";
       ctx.fillText(String(Math.ceil(ball.glueTimer)), x, y - r - 12);
       ctx.restore();
@@ -5592,7 +5597,7 @@
         ctx.shadowOffsetY = 1;
         ctx.fillStyle = brick.kind === "gold" ? "#8a5a00"
           : brick.kind === "silver" ? "#2b3852" : "rgba(20,24,40,.8)";
-        ctx.font = `1000 ${h * 0.62}px system-ui`;
+        ctx.font = `1000 ${h * 0.62}px 'Luckiest Guy',system-ui`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(icons[brick.kind] || String(brick.hp), x + w / 2, y + h / 2 + 1);
@@ -5618,7 +5623,7 @@
       roundedRect(bx - bw2 / 2, by - bh2 / 2, bw2, bh2, bh2 * 0.32);
       ctx.fill();
       ctx.restore();
-      ctx.font = `${bh2 * 0.78}px system-ui`;
+      ctx.font = `${bh2 * 0.78}px 'Luckiest Guy',system-ui`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText("👾", bx, by + 2);
@@ -5633,7 +5638,7 @@
         roundedRect(bx - bw2 / 2 + 2, by - bh2 / 2 - 18, (bw2 - 4) * hpFrac, 8, 4);
         ctx.fill();
       }
-      ctx.font = `900 ${Math.round(13 * W / canvasCssW)}px system-ui`;
+      ctx.font = `900 ${Math.round(13 * W / canvasCssW)}px 'Luckiest Guy',system-ui`;
       ctx.lineWidth = 4;
       ctx.strokeStyle = "rgba(8,10,32,.9)";
       ctx.strokeText(`BOSS ${boss.hp}/${boss.maxHp}`, bx, by - bh2 / 2 - 26);
@@ -5730,7 +5735,7 @@
         ctx.shadowColor = "rgba(60,0,80,.9)";
         ctx.shadowBlur = 4;
       }
-      ctx.font = `1000 ${size * 0.66}px system-ui`;
+      ctx.font = `1000 ${size * 0.66}px 'Luckiest Guy',system-ui`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(item.letter, 0, size * 0.04);
@@ -5796,7 +5801,7 @@
         ctx.save();
         ctx.translate(pt.x, pt.y);
         ctx.rotate(pt.rot || 0);
-        ctx.font = `${Math.round(pt.size)}px system-ui`;
+        ctx.font = `${Math.round(pt.size)}px 'Luckiest Guy',system-ui`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText("❤️", 0, 0);
@@ -5940,10 +5945,10 @@
       ctx.shadowColor = "#e879f9";
       ctx.shadowBlur = 12;
       ctx.fillStyle = "#f5d0fe";
-      ctx.font = `1000 ${Math.max(17, W * 0.045)}px system-ui`;
+      ctx.font = `1000 ${Math.max(17, W * 0.045)}px 'Luckiest Guy',system-ui`;
       ctx.textAlign = "center";
       ctx.fillText("⟲", px, py - 10 + bob);
-      ctx.font = `1000 ${Math.max(14, W * 0.036)}px system-ui`;
+      ctx.font = `1000 ${Math.max(14, W * 0.036)}px 'Luckiest Guy',system-ui`;
       ctx.fillText("◀", px - pw / 2 - W * 0.028, py + ph * 0.85);
       ctx.fillText("▶", px + pw / 2 + W * 0.028, py + ph * 0.85);
       ctx.restore();
@@ -6046,7 +6051,7 @@
         ctx.scale(Math.max(0.08, Math.abs(flip)) * Math.sign(flip || 1), 1);
       }
       const fontSize = Math.round(W * 0.082);
-      ctx.font = `1000 ${fontSize}px system-ui`;
+      ctx.font = `1000 ${fontSize}px 'Luckiest Guy',system-ui`;
       ctx.textAlign = "center";
       ctx.lineWidth = 8;
       ctx.strokeStyle = "rgba(40,4,54,.88)";
@@ -6060,7 +6065,7 @@
       ctx.fillStyle = bgrad;
       ctx.fillText(reverseBannerText, 0, 0);
       ctx.shadowBlur = 0;
-      ctx.font = `800 ${Math.round(W * 0.038)}px system-ui`;
+      ctx.font = `800 ${Math.round(W * 0.038)}px 'Luckiest Guy',system-ui`;
       ctx.lineWidth = 5;
       ctx.strokeText(reverseBannerSub, 0, fontSize * 0.72);
       ctx.fillStyle = "#f5d0fe";
@@ -6115,7 +6120,7 @@
     const pop = reducedMotion ? 1 : 0.7 + 0.3 * inP;
     ctx.scale(pop, pop);
     const fontSize = Math.round(W * 0.078);
-    ctx.font = `1000 ${fontSize}px system-ui`;
+    ctx.font = `1000 ${fontSize}px 'Luckiest Guy',system-ui`;
     ctx.textAlign = "center";
     ctx.lineWidth = 8;
     ctx.strokeStyle = "rgba(2,32,48,.9)";
@@ -6129,7 +6134,7 @@
     ctx.fillStyle = bgrad;
     ctx.fillText(shieldFxSuper ? "🪽 Super Shield saved you!" : "🛡️ Shield saved you!", 0, 0);
     ctx.shadowBlur = 0;
-    ctx.font = `800 ${Math.round(W * 0.038)}px system-ui`;
+    ctx.font = `800 ${Math.round(W * 0.038)}px 'Luckiest Guy',system-ui`;
     ctx.lineWidth = 5;
     const sub = shieldFxSuper
       ? `${gifts.superShield} super shield save${gifts.superShield === 1 ? "" : "s"} left`
@@ -6170,7 +6175,7 @@
       ctx.globalAlpha = Math.min(inP * 1.6, 1) * outP;
       ctx.translate(W / 2 + (reducedMotion ? 0 : (1 - inP) * -W * 0.25), H * 0.40);
       const fontSize = Math.round(W * 0.082);
-      ctx.font = `1000 ${fontSize}px system-ui`;
+      ctx.font = `1000 ${fontSize}px 'Luckiest Guy',system-ui`;
       ctx.textAlign = "center";
       ctx.lineWidth = 8;
       ctx.strokeStyle = "rgba(54,24,0,.88)";
@@ -6184,7 +6189,7 @@
       ctx.fillStyle = fgrad;
       ctx.fillText(fastBannerText, 0, 0);
       ctx.shadowBlur = 0;
-      ctx.font = `800 ${Math.round(W * 0.038)}px system-ui`;
+      ctx.font = `800 ${Math.round(W * 0.038)}px 'Luckiest Guy',system-ui`;
       ctx.lineWidth = 5;
       ctx.strokeText(fastBannerSub, 0, fontSize * 0.72);
       ctx.fillStyle = "#ffe8c2";
@@ -6235,17 +6240,17 @@
     ctx.textBaseline = "alphabetic";
     try { ctx.letterSpacing = `${3 * s}px`; } catch (e) { /* older canvas */ }
     ctx.fillStyle = "rgba(205,245,220,.92)";
-    ctx.font = `800 ${21 * s}px system-ui`;
+    ctx.font = `800 ${21 * s}px 'Luckiest Guy',system-ui`;
     ctx.fillText("SCORE", barX + 22 * s, barY + 34 * s);
     try { ctx.letterSpacing = "0px"; } catch (e) { /* ignore */ }
     const scoreText = score.toLocaleString("en-US");
     let scoreFont = 46 * s;
-    ctx.font = `1000 ${scoreFont}px system-ui`;
+    ctx.font = `1000 ${scoreFont}px 'Luckiest Guy',system-ui`;
     const scoreMaxW = w * 0.27;
     const scoreW = ctx.measureText(scoreText).width;
     if (scoreW > scoreMaxW) {
       scoreFont = Math.max(24 * s, scoreFont * scoreMaxW / scoreW);
-      ctx.font = `1000 ${scoreFont}px system-ui`;
+      ctx.font = `1000 ${scoreFont}px 'Luckiest Guy',system-ui`;
     }
     ctx.save();
     ctx.shadowColor = "rgba(255,190,40,.75)";
@@ -6280,7 +6285,7 @@
     ctx.lineWidth = 2 * s;
     roundedRect(tabX, tabY, tabW, tabH, 14 * s);
     ctx.stroke();
-    ctx.font = `1000 ${27 * s}px system-ui`;
+    ctx.font = `1000 ${27 * s}px 'Luckiest Guy',system-ui`;
     ctx.textAlign = "left";
     ctx.fillStyle = mult > 1 ? "#ffffff" : "rgba(215,245,225,.55)";
     ctx.fillText("COMBO", tabX + 16 * s, tabY + 33 * s);
@@ -6346,7 +6351,7 @@
       : gameMode === "name" ? `🔤 ${nameLevelName}`
       : gameMode === "challenge" ? `🎯 LEVEL ${Math.min(level, LEVELS.length)}`
       : `LEVEL ${Math.min(level, LEVELS.length)}`;
-    ctx.font = `1000 ${(badgeTitle.length > 13 ? 21 : badgeTitle.length > 10 ? 26 : 34) * s}px system-ui`;
+    ctx.font = `1000 ${(badgeTitle.length > 13 ? 21 : badgeTitle.length > 10 ? 26 : 34) * s}px 'Luckiest Guy',system-ui`;
     if (isBlitz() && blitzTime <= 10) ctx.fillStyle = Math.floor(performance.now() / 250) % 2 ? "#ff5964" : "#ffffff";
     ctx.fillText(badgeTitle, w / 2, badgeY + 44 * s);
     try { ctx.letterSpacing = "0px"; } catch (e) { /* ignore */ }
@@ -6388,11 +6393,11 @@
     const earnedStars = gameMode === "normal" ? (starsMap()[level] || 0) : 0;
     const shownStars = Math.max(earnedStars, state === "playing" || state === "paused" || state === "transition" ? liveStars : earnedStars);
     if (isBlitz()) {
-      ctx.font = `1000 ${25 * s}px system-ui`;
+      ctx.font = `1000 ${25 * s}px 'Luckiest Guy',system-ui`;
       ctx.fillStyle = "#ffd23f";
       ctx.fillText(`FIELD ${blitzFields + 1}`, w / 2, badgeY + 120 * s);
     }
-    ctx.font = `${36 * s}px system-ui`;
+    ctx.font = `${36 * s}px 'Luckiest Guy',system-ui`;
     for (let i = 0; i < (isBlitz() ? 0 : 3); i++) {
       const sx = w / 2 + (i - 1) * 46 * s;
       if (i < shownStars) {
@@ -6418,7 +6423,7 @@
       ? 1 + 0.38 * Math.sin((1 - heartPulseTimer / 0.9) * Math.PI) : 1;
     ctx.shadowColor = "rgba(255,60,80,.65)";
     ctx.shadowBlur = (heartPulseTimer > 0 ? 22 : 10) * s;
-    ctx.font = `${31 * s * heartPulse}px system-ui`;
+    ctx.font = `${31 * s * heartPulse}px 'Luckiest Guy',system-ui`;
     ctx.fillStyle = "#ff4757";
     // Collapse to ❤️×N whenever the full row would reach the center badge
     // (badge right edge is w/2 + 114*s) — 5-6 hearts used to overlap it.
@@ -6435,7 +6440,7 @@
       const parts = messageTimer > 0 ? [] : [rivalTickerText(), pbPaceText()].filter(Boolean); // message owns the gap while shown
       if (parts.length) {
         const tickerText = parts.join("  ·  ");
-        ctx.font = `800 ${21 * s}px system-ui`;
+        ctx.font = `800 ${21 * s}px 'Luckiest Guy',system-ui`;
         const textW = ctx.measureText(tickerText).width;
         const pillW = Math.min(w - 24 * s, textW + 36 * s);
         const pillX = w / 2 - pillW / 2;
@@ -6478,7 +6483,7 @@
     if (gifts.shield > 0 || shieldFxTimer > 0) timerEntries.push({ letter: "SHIELD", secs: 1, color: "#4cc9f0", total: 1, label: `🛡️×${gifts.shield}` });
     if (gifts.skipTokens > 0) timerEntries.push({ letter: "SKIP", secs: 1, color: "#2ee6a8", total: 1, label: `🧭×${gifts.skipTokens}` });
     if (gifts.tokens > 0) timerEntries.push({ letter: "TOKEN", secs: 1, color: "#ffd23f", total: 1, label: `🎟️×${gifts.tokens}` });
-    ctx.font = `1000 ${17 * s}px system-ui`;
+    ctx.font = `1000 ${17 * s}px 'Luckiest Guy',system-ui`;
     const extraText = [...WORD].map((ch) => wordCollected.has(ch) ? ch : "·").join("");
     const extraW = ctx.measureText(extraText).width;
     const chipsAvail = w - 18 * s - (extraW + 30 * s); // left margin + EXTRA zone
@@ -6512,7 +6517,7 @@
         ctx.stroke();
       }
       ctx.fillStyle = warnFlash ? "#ffd23f" : entry.color;
-      ctx.font = `1000 ${Math.round(17 * s * chipScale)}px system-ui`;
+      ctx.font = `1000 ${Math.round(17 * s * chipScale)}px 'Luckiest Guy',system-ui`;
       ctx.textAlign = "left";
       ctx.fillText(entry.label, tx + 12 * s * chipScale, timerY + 21 * s);
       ctx.fillStyle = "rgba(255,255,255,.25)";
@@ -6525,12 +6530,12 @@
 
     // EXTRA word progress, bottom-right on the timer line.
     ctx.textAlign = "right";
-    ctx.font = `1000 ${17 * s}px system-ui`;
+    ctx.font = `1000 ${17 * s}px 'Luckiest Guy',system-ui`;
     ctx.fillStyle = "#ffd23f";
     ctx.fillText(extraText, w - 18 * s, timerY + 21 * s);
     if (messageTimer > 0 && message) {
       ctx.textAlign = "center";
-      ctx.font = `1000 ${34 * s}px system-ui`;
+      ctx.font = `1000 ${34 * s}px 'Luckiest Guy',system-ui`;
       ctx.lineWidth = 7;
       ctx.strokeStyle = "rgba(8,10,32,.8)";
       let msgY = 256 * s + safeTopCss / Math.max(cssPerLogical, 0.01);
@@ -6555,7 +6560,7 @@
       ctx.beginPath();
       ctx.arc(w / 2 + tiltFiltered * (barW / 2 - 10), by + 7, 6, 0, Math.PI * 2);
       ctx.fill();
-      ctx.font = `700 ${11 * s}px system-ui`;
+      ctx.font = `700 ${11 * s}px 'Luckiest Guy',system-ui`;
       ctx.textAlign = "center";
       ctx.fillStyle = "rgba(255,255,255,.75)";
       ctx.fillText("◀ tilt ▶", w / 2, by - 5);
@@ -7630,7 +7635,7 @@
     c.save(); c.translate(x, y);
     c.fillStyle = "#7c4a21"; c.fillRect(-4, -6, 8, 40);
     const label = `${world.icon} ${world.name}`;
-    c.font = "900 15px system-ui";
+    c.font = "900 15px 'Luckiest Guy',system-ui";
     const w = c.measureText(label).width + 26;
     const bx = flip ? -w + 6 : -6;
     c.fillStyle = "#9a6535";
@@ -7765,9 +7770,9 @@
     if (mapPickup && lift > 0) {
       // chest held overhead, sparkles bursting (v60)
       const cy = -58 - lift * 40 + Math.sin(time * 6) * 1.5;
-      c.font = "34px system-ui"; c.textAlign = "center"; c.textBaseline = "middle";
+      c.font = "34px 'Luckiest Guy',system-ui"; c.textAlign = "center"; c.textBaseline = "middle";
       c.fillText("🎁", 0, cy);
-      c.font = "15px system-ui";
+      c.font = "15px 'Luckiest Guy',system-ui";
       for (let i = 0; i < 6; i++) {
         const a = i / 6 * Math.PI * 2 + time * 2.4;
         const rr = 24 + Math.sin(time * 5 + i * 1.7) * 6;
@@ -7835,7 +7840,7 @@
       }
     }
     c.fillStyle = locked ? "#5c666d" : "#8a5200";
-    c.font = `1000 ${n >= 100 ? 21 : 25}px system-ui`;
+    c.font = `1000 ${n >= 100 ? 21 : 25}px 'Luckiest Guy',system-ui`;
     c.textAlign = "center"; c.textBaseline = "middle";
     c.fillText(String(n), x, y + 1);
     if (bossNode) {
@@ -7843,7 +7848,7 @@
       c.beginPath(); c.arc(x - r * 0.88, y - r * 0.72, 14, 0, 7); c.fill();
       c.strokeStyle = "#b87700"; c.lineWidth = 2;
       c.beginPath(); c.arc(x - r * 0.88, y - r * 0.72, 14, 0, 7); c.stroke();
-      c.font = "19px system-ui";
+      c.font = "19px 'Luckiest Guy',system-ui";
       c.fillText("🦍", x - r * 0.88, y - r * 0.72 + 1);
     }
     if (done) {
@@ -7872,7 +7877,7 @@
     if (current) {
       const bounce = reducedMotion ? 0 : Math.sin(time * 3.6) * 3;
       const by = y - r - 34 + bounce;
-      c.font = "1000 14px system-ui";
+      c.font = "1000 14px 'Luckiest Guy',system-ui";
       const w = c.measureText("NEXT").width + 24;
       c.fillStyle = "#fff7e0";
       c.beginPath(); c.roundRect(x - w / 2, by - 14, w, 27, 9); c.fill();
@@ -7908,7 +7913,7 @@
       c.beginPath(); c.arc(cp.x, y, 48, 0, 7); c.fill();
     }
     c.globalAlpha = claimed ? 0.4 : claimable ? 1 : 0.6;
-    c.font = `${bossLevel % 25 === 0 ? 42 : 35}px system-ui`;
+    c.font = `${bossLevel % 25 === 0 ? 42 : 35}px 'Luckiest Guy',system-ui`;
     c.textAlign = "center"; c.textBaseline = "middle";
     const bob = claimable && !reducedMotion ? Math.sin(time * 4.5) * 3 : 0;
     const crouchDip = (mapPickup && mapPickup.boss === bossLevel)
@@ -8104,7 +8109,7 @@
     if (mapPickup && mapPickup.t < 0.42) {
       // chest in front of his feet while he crouches to grab it (v60)
       c.save();
-      c.font = "35px system-ui"; c.textAlign = "center"; c.textBaseline = "middle";
+      c.font = "35px 'Luckiest Guy',system-ui"; c.textAlign = "center"; c.textBaseline = "middle";
       c.fillText("🎁", figP.x + figOffsetX, figP.y - mapScroll + 8);
       c.restore();
     }

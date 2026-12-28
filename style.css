@@ -1023,7 +1023,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
    rich stone/wood textures, detailed SVG icons. */
 #overlay{background:
   linear-gradient(180deg,rgba(4,26,16,.18) 0%,transparent 26%,transparent 52%,rgba(3,20,12,.42) 82%,rgba(2,14,8,.72) 100%),
-  url("menu-bg.webp?v=101") center 42%/cover no-repeat,
+  url("menu-bg.webp?v=102") center 42%/cover no-repeat,
   linear-gradient(180deg,#0d4028,#04170f)}
 #overlay::before{display:none}
 .temple-decor{display:none!important}
@@ -1124,7 +1124,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
 /* Other menus: dimmed artwork behind stone panels */
 #pauseMenu,#panel,#continueMenu{
   background:linear-gradient(rgba(3,20,12,.72),rgba(3,20,12,.82)),
-    url("menu-bg.webp?v=101") center 42%/cover no-repeat,#06281a}
+    url("menu-bg.webp?v=102") center 42%/cover no-repeat,#06281a}
 @media(max-height:760px){
   .game-title-img{max-height:16.5dvh;width:min(88%,360px)}
   .inv-chip{min-height:42px}
@@ -1210,7 +1210,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
    emerald primary plaque, stone rows, wooden small buttons. */
 #pauseMenu,#panel,#continueMenu,#adOverlay,.confirm-overlay{
   background:linear-gradient(rgba(3,20,12,.66),rgba(3,20,12,.80)),
-    url("menu-bg.webp?v=101") center 42%/cover no-repeat,#06281a;
+    url("menu-bg.webp?v=102") center 42%/cover no-repeat,#06281a;
   backdrop-filter:none;-webkit-backdrop-filter:none}
 .discard-confirm-overlay{z-index:67}
 #pauseMenu .card,#panel .card,#continueMenu .card,#adOverlay .card,.confirm-card{
@@ -1467,7 +1467,7 @@ button{line-height:1.15}
 /* ---------- v81: Jungle Wheel (reference match, all wheels) ---------- */
 .wheel-overlay{padding:0!important;z-index:65;background:
   linear-gradient(180deg,rgba(3,20,12,.25),transparent 30%,transparent 62%,rgba(2,14,8,.66)),
-  url("menu-bg.webp?v=101") center 38%/cover no-repeat,#06281a;
+  url("menu-bg.webp?v=102") center 38%/cover no-repeat,#06281a;
   backdrop-filter:none;-webkit-backdrop-filter:none}
 .gift-wheel-overlay{z-index:72}
 .wheel-screen{position:relative;width:min(460px,100%);height:100dvh;max-height:100dvh;margin:0 auto;
@@ -1779,3 +1779,45 @@ button{line-height:1.15}
    Settings tile slot. Missions and game types unmoved. */
 .start-card .mode-btn.wide-tile{grid-column:1/-1}
 .start-card .mode-btn.wide-tile::after{top:auto;bottom:-4px;left:-4px;transform:scaleY(-1)}
+
+/* v102: Game Type tile beside Leaderboards — Play moved into the 2x2
+   stone-tile grid with the same design as the other tiles, labelled
+   GAME TYPE. Reset the old green plaque (#startBtn) styling. */
+.start-card #startBtn.mode-btn{width:auto;align-self:stretch;flex:none;
+  margin-top:0;padding:10px 8px!important;clip-path:none;filter:none;
+  font-size:1rem;font-weight:800;letter-spacing:normal;text-transform:none;
+  color:#fff7e0;text-shadow:none;
+  background:
+    radial-gradient(circle 9px at 17px 17px,#fff0b3 0 3.5px,#f5c542 4.5px 7px,#8a5f04 8px,transparent 9.5px),
+    radial-gradient(circle 9px at calc(100% - 17px) 17px,#fff0b3 0 3.5px,#f5c542 4.5px 7px,#8a5f04 8px,transparent 9.5px),
+    radial-gradient(circle 9px at 17px calc(100% - 17px),#fff0b3 0 3.5px,#f5c542 4.5px 7px,#8a5f04 8px,transparent 9.5px),
+    radial-gradient(circle 9px at calc(100% - 17px) calc(100% - 17px),#fff0b3 0 3.5px,#f5c542 4.5px 7px,#8a5f04 8px,transparent 9.5px),
+    radial-gradient(circle 2px at 30% 70%,rgba(60,48,30,.4),transparent 70%),
+    radial-gradient(circle 2.5px at 74% 34%,rgba(60,48,30,.35),transparent 70%),
+    repeating-linear-gradient(125deg,transparent 0 58px,rgba(60,48,30,.15) 58px 60px),
+    linear-gradient(180deg,#c0af8f,#a8977a 52%,#87765c)}
+.start-card #startBtn.mode-btn::before{content:none;background:none}
+/* Link intro (challenge/name/shared level): the same button carries a
+   long label — keep it a full-width prominent first row of the grid. */
+#overlay.link-intro .start-card #startBtn.mode-btn{grid-column:1/-1;order:-1;
+  min-height:clamp(56px,8dvh,72px);padding:10px 24px!important;
+  font-size:clamp(1.05rem,3dvh,1.35rem);font-weight:1000;letter-spacing:.02em;
+  text-transform:uppercase;color:#ffe9a3;text-shadow:0 2px 0 rgba(4,47,30,.85);
+  clip-path:var(--plaque-clip);background:var(--gold-frame);
+  filter:drop-shadow(0 8px 16px rgba(0,0,0,.5))}
+#overlay.link-intro .start-card #startBtn.mode-btn::before{content:"";position:absolute;inset:4px;z-index:-1;
+  clip-path:var(--plaque-clip);
+  background:repeating-linear-gradient(115deg,transparent 0 46px,rgba(4,47,30,.20) 46px 48px),
+    linear-gradient(180deg,#2fbf71,#149a57 48%,#0d7a45 80%,#095c34)}
+
+/* v102: center all main-menu button text — icon+label centered as a
+   unit in each tile, labels dead-center, bottom row centered too. */
+.start-card .mode-btn{align-items:center;justify-content:center;text-align:center}
+.start-card .tile-icon{margin-inline:auto}
+.start-card .tile-text{align-items:center;justify-content:center;text-align:center;width:100%}
+.start-card .tile-text b,.start-card .tile-text small{text-align:center;margin-inline:auto}
+.start-card .bottom-row .small-btn{justify-content:center;text-align:center}
+.start-card .legal-links{text-align:center}
+#resumeSavedBtn,#discardSavedBtn{text-align:center;justify-content:center}
+.start-card #startBtn.mode-btn{flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.start-card #startBtn.mode-btn .tile-icon svg{height:clamp(38px,6.2dvh,52px);width:auto;max-width:84px}

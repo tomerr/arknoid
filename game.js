@@ -51,6 +51,8 @@
   const fullscreenBtn = document.getElementById("fullscreenBtn");
   const pauseFullscreenBtn = document.getElementById("pauseFullscreenBtn");
   const toastEl = document.getElementById("toast");
+  const incognitoBanner = document.getElementById("incognitoBanner"); // v112
+  const incognitoDismiss = document.getElementById("incognitoDismiss");
   const playerNameInput = document.getElementById("playerNameInput");
   const startNameRow = document.getElementById("startNameRow");
   const playerNameSave = document.getElementById("playerNameSave");
@@ -352,6 +354,92 @@
     toastTimer = setTimeout(nextToast, item.secs * 1000);
   }
 
+
+  // ---------- v112: incognito / ephemeral-storage warning ----------
+  // Tomer: "Warn about playing in incognito, refresh page loses the
+  // progress." There is no official private-mode API, so detection
+  // combines strong storage signals and stays conservative — normal
+  // players must never see this:
+  //  - localStorage write/read test fails (Safari private on older
+  //    iOS throws QuotaExceededError; blocked-storage browsers too):
+  //    progress literally cannot save -> warn.
+  //  - navigator.storage.estimate() quota is tiny (< 200 MiB):
+  //    Chrome incognito caps quota around ~120 MiB and Safari
+  //    private reports a similarly small quota, while normal-mode
+  //    quotas are a large fraction of disk (GBs even on small
+  //    phones), so a sub-200MiB quota is a strong private signal
+  //    with no realistic low-storage false positive.
+  // persisted()===false alone is NOT a signal (most normal origins
+  // are not persisted) and is never used by itself. Native app and
+  // installed-PWA (standalone) storage persists, so never warn
+  // there. Dismissal is in-memory only: it hides the banner for
+  // this page load, and it reappears next load — exactly the
+  // refresh-loses-progress situation being warned about.
+  const EPHEMERAL_QUOTA_BYTES = 200 * 1024 * 1024;
+  function classifyEphemeralStorage(signals) {
+    const s = signals || {};
+    if (s.native || s.standalone) return false;
+    if (s.localStorageOk === false) return true;
+    if (Number.isFinite(s.quota) && s.quota > 0 && s.quota < EPHEMERAL_QUOTA_BYTES) return true;
+    return false;
+  }
+  let ephemeralStorage = false;
+  let incognitoDismissed = false;
+  let incognitoStartWarned = false;
+  function isNativeApp() {
+    try {
+      return window.BRICK_JUNGLE_NATIVE === true
+        || !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === "function"
+          && window.Capacitor.isNativePlatform());
+    } catch (e) { return false; }
+  }
+  function localStorageWritable() {
+    try {
+      const k = "brick-jungle-storage-test";
+      localStorage.setItem(k, "1");
+      const ok = localStorage.getItem(k) === "1";
+      localStorage.removeItem(k);
+      return ok;
+    } catch (e) { return false; }
+  }
+  function refreshIncognitoBanner() {
+    if (!incognitoBanner) return;
+    incognitoBanner.classList.toggle("hidden", !ephemeralStorage || incognitoDismissed);
+  }
+  function detectEphemeralStorage() {
+    const base = {
+      native: isNativeApp(),
+      standalone: typeof isStandaloneDisplay === "function" && isStandaloneDisplay(),
+      localStorageOk: localStorageWritable(),
+      quota: null,
+      persisted: null
+    };
+    ephemeralStorage = classifyEphemeralStorage(base);
+    refreshIncognitoBanner();
+    try {
+      if (navigator.storage && typeof navigator.storage.estimate === "function") {
+        navigator.storage.estimate().then((est) => {
+          base.quota = est && Number.isFinite(est.quota) ? est.quota : null;
+          ephemeralStorage = classifyEphemeralStorage(base);
+          refreshIncognitoBanner();
+        }).catch(() => {});
+      }
+      if (navigator.storage && typeof navigator.storage.persisted === "function") {
+        navigator.storage.persisted().then((p) => { base.persisted = p === true; }).catch(() => {});
+      }
+    } catch (e) { /* storage API unavailable: sync signals already applied */ }
+  }
+  if (incognitoDismiss) incognitoDismiss.addEventListener("click", () => {
+    incognitoDismissed = true;
+    refreshIncognitoBanner();
+  });
+  // One extra nudge at the moment it matters — first game start in
+  // an ephemeral session — unless the banner was already dismissed.
+  function warnIncognitoOnStart() {
+    if (!ephemeralStorage || incognitoDismissed || incognitoStartWarned) return;
+    incognitoStartWarned = true;
+    showToast("⚠️ Incognito: progress won't save — refresh loses your game!", 2.6);
+  }
 
   // ---------- full screen (Fullscreen API; v109: suggestion banner removed) ----------
   // iPhone Safari has no Fullscreen API for web pages: true full screen
@@ -1764,6 +1852,7 @@
 
   function startGame(mode, startLevel, pattern, opts = {}) {
     markHasPlayed(); // v110: main-menu name row is fresh-players only
+    warnIncognitoOnStart(); // v112: one toast if storage is ephemeral
     gameMode = mode || "normal";
     if (gameMode !== "challenge") challenge = null;
     if (gameMode !== "name") nameLevelName = "";
@@ -8537,6 +8626,7 @@
   });
 
   refreshFullscreenUI();
+  detectEphemeralStorage(); // v112: incognito warning banner if needed
   resize();
   buildLevel(1);
   checkAchievements(); // baseline: no toast spam for old unlocks
@@ -8562,6 +8652,7 @@
     hashSeed, LETTER_PATTERNS, LEVELS, POWERS, POWER_POOL,
     rayRectHitTime, clutchImminentTime,
     isStandaloneDisplay, isIOSDevice, fullscreenApiSupported, refreshFullscreenUI,
+    classifyEphemeralStorage, // v112 incognito detection (pure)
     loadConsent, consentAllows, saveConsent, POLICY_VERSION,
     slowmoState: () => ({ active: slowmoActive, scale: slowmoScale, cooldown: slowmoCooldown }),
     rngSequence(seed, n) {
@@ -8623,6 +8714,8 @@
     openMap: () => openMap(),
     mapTap: (n) => mapTapLevel(n),
     vibrationState: () => ({ on: vibrationOn, supported: !!navigator.vibrate }),
+    incognitoState: () => ({ ephemeral: ephemeralStorage, dismissed: incognitoDismissed,
+      bannerVisible: !!(incognitoBanner && !incognitoBanner.classList.contains("hidden")) }),
     playAutoState: () => ({ open: playMenuOpen, msLeft: 0 }), // v110: countdown removed
     openPlayMenu: () => openPlayMenu(),
     explosionState: () => ({ shards: particles.filter((p) => p.shard).length,

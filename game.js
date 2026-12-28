@@ -538,6 +538,7 @@
   let heartPops = []; // v80: big heart popup when L letter grants a life
   let heartPulseTimer = 0; // v80: HUD hearts pulse after extra life
   let extraLifeSfxCount = 0; // v80 test hook
+  let sadSfxCount = 0; // v111 test hook: sad game-over sting plays
   let hitFlash = 0;
   let boss = null;
   let enemyShots = [];
@@ -1219,6 +1220,29 @@
       });
       noiseBurst(now, 0.45, 0.07, 1400, { filterType: "lowpass", filterSlide: 220, reverb: 0.4 });
       tone(70, now, 0.5, "sine", 0.22, 34, {});
+    },
+    gameOverSad() {
+      // v111 (Tomer): sad trombone on the final fall — wah, wah,
+      // wah, waaah. Chromatic descent (Bb-A-Ab-G), each note sagging
+      // in pitch, last one long and drooping. Music is paused by the
+      // continue offer; duck anyway for ranked/challenge game over.
+      sadSfxCount += 1;
+      const now = audioCtx.currentTime;
+      duckMusic(2.0);
+      const notes = [
+        { f: 233.08, at: 0.00, dur: 0.30 },  // Bb3
+        { f: 220.00, at: 0.32, dur: 0.30 },  // A3
+        { f: 207.65, at: 0.64, dur: 0.30 },  // Ab3
+        { f: 196.00, at: 0.96, dur: 0.85 },  // G3, long droop
+      ];
+      notes.forEach(({ f, at, dur }) => {
+        // brassy lead + soft octave below, pitch sags ~6% per note
+        tone(f, now + at, dur, "sawtooth", 0.085, f * 0.94, { attack: 0.03, reverb: 0.55 });
+        tone(f * 1.003, now + at, dur, "square", 0.030, f * 0.943, { attack: 0.03, reverb: 0.4 });
+        tone(f / 2, now + at, dur, "sine", 0.10, f * 0.47, { attack: 0.02 });
+      });
+      noiseBurst(now, 0.5, 0.05, 900, { filterType: "lowpass", filterSlide: 180, reverb: 0.4 });
+      tone(65, now + 0.96, 0.9, "sine", 0.16, 40, { reverb: 0.4 });
     },
 
     trumpet() {
@@ -3585,7 +3609,9 @@
       giftWheelResult.textContent = `🎉 You won ${seg ? seg.lines.join(" ") : "a prize"}!`;
       giftSpinBtn.classList.add("hidden");
       giftWheelContinueBtn.classList.remove("hidden");
+      giftWheelMenu.classList.add("wheel-spent"); // v111: greyed, out of spins
     } else {
+      giftWheelMenu.classList.remove("wheel-spent");
       giftWheelResult.textContent = "";
       giftSpinBtn.disabled = false;
       giftSpinBtn.classList.remove("hidden");
@@ -3604,6 +3630,7 @@
       refreshInventory();
       refreshWheelBars();
       giftWheelResult.textContent = `🎉 ${label}`;
+      giftWheelMenu.classList.add("wheel-spent"); // v111: greyed, out of spins
       giftSpinBtn.classList.add("hidden");
       giftWheelContinueBtn.classList.remove("hidden");
       if (giftWheelContinueBtn.focus) giftWheelContinueBtn.focus();
@@ -3634,6 +3661,7 @@
       gifts.tokens -= 1;
       saveGifts();
       refreshInventory();
+      playSfx("lose"); // token saved the run — no sad sting (v111)
       grantContinue(0, 0, "🎟️ Continue token used — last ball, keep going!");
       return;
     }
@@ -3681,7 +3709,7 @@
     refreshWheelBars();
     drawWheel();
     continueMenu.classList.remove("hidden");
-    playSfx("lose");
+    playSfx("gameOverSad"); // v111: sad sting as the offer appears
   }
   function endContinueOffer() {
     continueMenu.classList.add("hidden");
@@ -3747,6 +3775,7 @@
         saveGifts();
         refreshInventory();
         refreshWheelBars();
+        continueMenu.classList.add("wheel-used"); // v111: greyed, out of spins
         continueResult.textContent = `🎉 ${applied} No extra life — game over!`;
         const wheelSub = document.getElementById("continueWheelSub");
         if (wheelSub) wheelSub.textContent = "⭐ +5,000 POINTS — GAME OVER!";
@@ -3787,6 +3816,7 @@
           `🎉 🎟️ SPIN AGAIN! One more round at ❤️×${continuePendingHearts} — no heart`;
         const wheelSub = document.getElementById("continueWheelSub");
         if (wheelSub) wheelSub.textContent = "🎡 SPIN AGAIN — 5,000 POINTS ENDS THE GAME!";
+        continueMenu.classList.remove("wheel-used"); // v111: spin again = full color
         spinBtn.disabled = false;
         spinBtn.textContent = "🎡 SPIN AGAIN!";
         if (spinBtn.focus) spinBtn.focus();
@@ -3797,6 +3827,7 @@
       continuePendingHearts = 0;
       continueExtraSpins = 0;
       continuePendingSkip = false;
+      continueMenu.classList.add("wheel-used"); // v111: greyed, out of spins
       continueResult.textContent = skipNow
         ? `🎉 ${bonus} — one more round at ❤️×${totalHearts}, next level!`
         : totalHearts > 0
@@ -3919,7 +3950,10 @@
     // including ❤️1 -> ❤️0 last ball. Only failing AT ❤️0 ends.
     livesLostThisLevel += 1;
     buzz([70, 40, 70]);
-    playSfx("lose"); resetCombo();
+    // v111: final fall at ❤️0 gets the sad sting (offerContinue, or
+    // ranked/challenge below) instead of the plain lose sound.
+    if (lives > 0) playSfx("lose");
+    resetCombo();
     timers = { S: 0, G: 0, P: 0, W: 0, B: 0, R: 0, F: 0 };
     clearReverseFx();
     clearFast();
@@ -3930,6 +3964,7 @@
     } else {
       // Ranked and Challenge are single-attempt: no wheel, no ad continue.
       if (gameMode === "ranked" || gameMode === "challenge") {
+        playSfx("gameOverSad"); // v111: no continue offer in these modes
         state = "over";
         stopMusic();
         pauseBtn.classList.add("hidden");
@@ -8637,7 +8672,7 @@
     wheelSegments: () => WHEEL.map((w) => ({ id: w.id, weight: w.weight, lines: w.lines, continueLines: w.continueLines })),
     forceWheelPrize: (id) => { forcedWheelPrize = id; },
     continueState: () => ({ wheelUsed: continueWheelUsed, lives, score, tokens: gifts.tokens, state,
-      extraSpins: continueExtraSpins, pendingHearts: continuePendingHearts, pendingSkip: continuePendingSkip, endWheelNote }),
+      extraSpins: continueExtraSpins, pendingHearts: continuePendingHearts, pendingSkip: continuePendingSkip, endWheelNote, sadSfx: sadSfxCount }),
     wheelState: () => ({ spinning: wheelSpinning, angle: wheelAngle,
       giftWheelVisible: !!(giftWheelMenu && !giftWheelMenu.classList.contains("hidden")),
       giftResult: giftWheelResult ? giftWheelResult.textContent : "",

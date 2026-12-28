@@ -2,7 +2,7 @@
    matching the Brick Jungle logo lettering. Latin subset; Hebrew/other
    glyphs fall through to the rounded system stack. */
 @font-face{font-family:"Luckiest Guy";font-style:normal;font-weight:400;
-  font-display:swap;src:url("luckiest-guy.woff2?v=105") format("woff2")}
+  font-display:swap;src:url("luckiest-guy.woff2?v=106") format("woff2")}
 :root{
   color-scheme:dark;
   --text:#f7f8ff; --muted:#aeb8e8; --accent:#ffd23f; --accent2:#ff7b54;
@@ -1019,7 +1019,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
    rich stone/wood textures, detailed SVG icons. */
 #overlay{background:
   linear-gradient(180deg,rgba(4,26,16,.18) 0%,transparent 26%,transparent 52%,rgba(3,20,12,.42) 82%,rgba(2,14,8,.72) 100%),
-  url("menu-bg.webp?v=105") center 42%/cover no-repeat,
+  url("menu-bg.webp?v=106") center 42%/cover no-repeat,
   linear-gradient(180deg,#0d4028,#04170f)}
 #overlay::before{display:none}
 .temple-decor{display:none!important}
@@ -1120,7 +1120,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
 /* Other menus: dimmed artwork behind stone panels */
 #pauseMenu,#panel,#continueMenu{
   background:linear-gradient(rgba(3,20,12,.72),rgba(3,20,12,.82)),
-    url("menu-bg.webp?v=105") center 42%/cover no-repeat,#06281a}
+    url("menu-bg.webp?v=106") center 42%/cover no-repeat,#06281a}
 @media(max-height:760px){
   .game-title-img{max-height:16.5dvh;width:min(88%,360px)}
   .inv-chip{min-height:42px}
@@ -1206,7 +1206,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
    emerald primary plaque, stone rows, wooden small buttons. */
 #pauseMenu,#panel,#continueMenu,#adOverlay,.confirm-overlay{
   background:linear-gradient(rgba(3,20,12,.66),rgba(3,20,12,.80)),
-    url("menu-bg.webp?v=105") center 42%/cover no-repeat,#06281a;
+    url("menu-bg.webp?v=106") center 42%/cover no-repeat,#06281a;
   backdrop-filter:none;-webkit-backdrop-filter:none}
 #pauseMenu .card,#panel .card,#continueMenu .card,#adOverlay .card,.confirm-card{
   background:
@@ -1463,7 +1463,7 @@ button{line-height:1.15}
 /* ---------- v81: Jungle Wheel (reference match, all wheels) ---------- */
 .wheel-overlay{padding:0!important;z-index:65;background:
   linear-gradient(180deg,rgba(3,20,12,.25),transparent 30%,transparent 62%,rgba(2,14,8,.66)),
-  url("menu-bg.webp?v=105") center 38%/cover no-repeat,#06281a;
+  url("menu-bg.webp?v=106") center 38%/cover no-repeat,#06281a;
   backdrop-filter:none;-webkit-backdrop-filter:none}
 .gift-wheel-overlay{z-index:72}
 .wheel-screen{position:relative;width:min(460px,100%);height:100dvh;max-height:100dvh;margin:0 auto;
@@ -1854,3 +1854,64 @@ button{line-height:1.15}
 .card p,.confirm-text,.info-body p,.info-body ul,.consent-text,
 .consent-row-text small,.pause-legend,header p{font-family:var(--font-body)}
 button,.badge,.card h2,.compact-title{letter-spacing:.03em}
+
+/* v106: fonts + icons fill their buttons (Tomer: tiles looked empty).
+   Responsive vw/dvh sizing so content scales with the tile: tile icon
+   ~2x on short screens, LEADERBOARDS spans ~85% of tile width, and
+   primary/chips/bottom row/panel rows scaled up to match. */
+:root{--fs-badge:.85rem;--fs-btn:1.14rem;--fs-btn-sm:.96rem;
+  --fs-row:1.1rem;--fs-row-sub:.88rem;--fs-chip:.93rem}
+.plaque-inner{padding:7px 18px;gap:6px}
+.plaque-text{font-size:clamp(18px,5.4vw,22px);letter-spacing:.05em}
+/* Play / Resume primary */
+#resumeSavedBtn,#playClassicBtn{font-size:clamp(21px,5.9vw,28px)}
+#resumeSavedBtn small,#playClassicBtn small{font-size:clamp(11.5px,3.4vw,14.5px)}
+.resume-main{gap:10px}
+.resume-main .play-icon svg,#playClassicBtn .play-icon svg{width:clamp(44px,12vw,58px)}
+/* Shield / Continue chips */
+.inv-chip{font-size:clamp(15px,4.3vw,18.5px);gap:7px}
+.inv-icon svg{width:clamp(30px,8.5vw,40px);height:auto}
+.inv-icon.inv-ticket svg{width:clamp(42px,12vw,56px);height:auto}
+/* Stone tiles */
+.start-card .mode-btn{gap:3px;padding:6px!important}
+.start-card .tile-icon{width:100%;display:flex;justify-content:center}
+.start-card .tile-icon svg{width:clamp(72px,min(23vw,12dvh),100px);
+  height:auto;max-width:72%}
+.start-card #startBtn.mode-btn .tile-icon svg{
+  width:clamp(66px,min(20vw,10.5dvh),88px);height:auto;max-width:72%}
+.start-card .tile-text b{font-size:clamp(19px,5.6vw,24px);
+  line-height:1.05;letter-spacing:.02em}
+.start-card .tile-text small{font-size:clamp(11.5px,3.05vw,13.5px);
+  line-height:1.1;letter-spacing:0}
+/* Name row hidden (returning player): tiles are taller, icons grow
+   further to fill them. :has() fallback = base size above. */
+.start-card:has(#startNameRow.hidden) .tile-icon svg{
+  width:clamp(88px,min(28vw,16dvh),132px);height:auto}
+.start-card:has(#startNameRow.hidden) #startBtn.mode-btn .tile-icon svg{
+  width:clamp(80px,min(24.5vw,14dvh),116px);height:auto}
+/* Bottom wooden row */
+.start-card .bottom-row .small-btn{font-size:clamp(12.3px,3.45vw,14.5px);
+  letter-spacing:0;gap:4px;padding:6px 2px;min-height:44px}
+.start-card .bottom-row .wood-icon{width:21px;height:21px;font-size:1.05rem}
+/* Panels / pause rows */
+#pauseMenu .row-icon,#panel .row-icon{width:48px;height:48px;flex-basis:48px}
+#pauseMenu .row-icon svg,#panel .row-icon svg{width:38px;height:auto}
+.lb-row,.score-row,.mission-head{font-size:1.06rem}
+@media(max-height:760px){
+  #resumeSavedBtn,#playClassicBtn{font-size:clamp(20px,5.6vw,23px)}
+  #resumeSavedBtn small,#playClassicBtn small{font-size:clamp(11px,3.3vw,13px)}
+  .resume-main .play-icon svg,#playClassicBtn .play-icon svg{width:42px}
+  .inv-icon svg{width:32px;height:auto}
+  .inv-icon.inv-ticket svg{width:46px;height:auto}
+  #pauseMenu .row-icon,#panel .row-icon{width:44px;height:44px;flex-basis:44px}
+  #pauseMenu .row-icon svg,#panel .row-icon svg{width:34px}
+}
+@media(max-height:640px){
+  #resumeSavedBtn,#playClassicBtn{font-size:20px}
+  .resume-main .play-icon svg,#playClassicBtn .play-icon svg{width:38px}
+  .start-card .bottom-row .small-btn{min-height:42px}
+}
+@media(min-height:761px){
+  .start-card:has(#startNameRow.hidden) .tile-icon svg{width:clamp(110px,15dvh,140px)}
+  .start-card:has(#startNameRow.hidden) #startBtn.mode-btn .tile-icon svg{width:clamp(96px,13dvh,122px)}
+}

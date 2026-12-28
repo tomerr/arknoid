@@ -77,8 +77,7 @@
   const continueResult = document.getElementById("continueResult");
   const spinBtn = document.getElementById("spinBtn");
   const adBtn = document.getElementById("adBtn");
-  const declineBtn = document.getElementById("declineBtn");
-  const continueMenuBtn = document.getElementById("continueMenuBtn");
+  const endGameBtn = document.getElementById("endGameBtn");
   const wheelCanvas = document.getElementById("wheel");
   const giftWheelMenu = document.getElementById("giftWheelMenu");
   const giftWheelCanvas = document.getElementById("giftWheelCanvas");
@@ -2808,8 +2807,10 @@
         // v59: a claimed chest whose gift scene hasn't been seen yet.
         // Persisted so reduced-motion / tap-skip / closing the app can
         // never silently eat the gift — it re-shows until seen.
-        pendingScene: g.pendingScene || null };
-    } catch (e) { return { claimed: [], shield: 0, tokens: 0, pendingPower: null, superShield: 0, skipTokens: 0, pendingBalls: 0, pendingWheel: null, pendingScene: null }; }
+        pendingScene: g.pendingScene || null,
+        // v115: rolled reward per opened chest (no re-roll on re-show).
+        opened: g.opened || {} };
+    } catch (e) { return { claimed: [], shield: 0, tokens: 0, pendingPower: null, superShield: 0, skipTokens: 0, pendingBalls: 0, pendingWheel: null, pendingScene: null, opened: {} }; }
   })();
   let pendingChest = null;
   function saveGifts() {
@@ -2856,6 +2857,7 @@
     gifts.pendingBalls = 0;
     gifts.pendingWheel = null;
     gifts.pendingScene = null;
+    gifts.opened = {};
     pendingChest = null;
     saveGifts();
     Object.values(SAVE_KEYS).forEach((key) => {
@@ -2893,22 +2895,23 @@
     return true;
   }
   function chestClaimed(n) { return gifts.claimed.includes(n); }
-  // Deterministic reward for a boss level; apply() grants it (once).
-  function chestReward(n) {
+  // v115: random reward rolled at claim time (Tomer: level 5 always
+  // gave the same reward — it was a deterministic hash of the level).
+  // Weights: +1 life 20%, shield 18%, pending power 16%, continue
+  // token 14%, +1,000 points 14%, Jungle Wheel spin 18%. World gates
+  // (25/50/.../175) keep their guaranteed bundle; 200 = Monkey Trophy.
+  // apply() grants it exactly once; the rolled result is persisted in
+  // gifts.opened so re-showing never re-rolls.
+  function chestReward(n, roll = Math.random()) {
     if (n === 200) return { icon: "🐵🏆",
       text: "Monkey Trophy — Champion of the Jungle! ❤️ +1 · 🛡️ Shield · ⭐ +5,000",
       apply() { lives += 1; gifts.shield += 1; score += 5000; } };
     if (n % 25 === 0) return { icon: "👑", text: "❤️ +1 Life · 🛡️ Shield · ⭐ +1,500",
       apply() { lives += 1; gifts.shield += 1; score += 1500; } };
-    // v81: properly mixed hash — old roll clustered (nearly every
-    // chest was +1 life; spin would only appear at levels 60-95).
-    let hash = Math.imul(n ^ 2654435761, 2654435761);
-    hash ^= hash >>> 13; hash = Math.imul(hash, 1274126177); hash ^= hash >>> 16;
-    const roll = ((hash >>> 0) % 100) / 100;
     if (roll < 0.20) return { icon: "❤️", text: "+1 Extra Life", apply() { lives += 1; } };
     if (roll < 0.38) return { icon: "🛡️", text: "Shield — saves one fall", apply() { gifts.shield += 1; } };
     if (roll < 0.54) {
-      const letter = ["S", "W", "G"][n / 5 % 3];
+      const letter = ["S", "W", "G"][Math.min(2, Math.floor(((roll - 0.38) / 0.16) * 3))];
       return { icon: letter === "S" ? "🔫" : letter === "W" ? "↔️" : "🧲",
         text: `Start next level with ${POWERS[letter].name}`,
         apply() { gifts.pendingPower = letter; } };
@@ -2926,6 +2929,7 @@
     const reward = chestReward(n);
     reward.apply(); // granted exactly once, here
     const chest = { level: n, icon: reward.icon, text: reward.text, spin: !!reward.spin };
+    gifts.opened[n] = { icon: chest.icon, text: chest.text, spin: chest.spin };
     gifts.pendingScene = chest; // until the scene is actually seen
     saveGifts();
     refreshInventory();
@@ -3408,7 +3412,7 @@
   let continuePendingHearts = 0; // v89: hearts banked across chained spins
   let continuePendingSkip = false; // v90: wheel SKIP skips the CURRENT level on continue
   let endWheelNote = ""; // v89: 5,000-points prize shown on end screen
-  let endConfirmOpen = false; // v66: "No thanks" warning pauses countdown
+  let endConfirmOpen = false; // v66/v115: END GAME warning pauses countdown
   // v81 Jungle Wheel — 8 equal segments like Tomer's reference;
   // weights are the odds (jackpot rare). Same wheel for the gift
   // spin and the end-of-game continue spin. v99 continue rules:
@@ -3444,72 +3448,75 @@
       set("Score", score.toLocaleString("en-US"));
     });
   }
-  // Draw the reference wheel: carved stone glyph rim with green gems
-  // in gold settings, colored segments with icons/labels, golden
-  // sun-face hub, winged gold pointer at the top.
-  function drawWheelOn(canvas, angle, context = "gift") {
-    if (!canvas) return;
-    const wctx = canvas.getContext("2d");
-    const size = canvas.width;
+  // v115: wheel rendering is pre-rendered into layers (rotating base,
+  // upright label sprites, static hub) so each animation frame is a
+  // handful of drawImage calls instead of hundreds of gradient /
+  // shadow / text operations — the spin now holds the display's full
+  // refresh rate (60/120Hz) with no stepping.
+  let wheelLayers = null; // { size, base, hub, labels: {gift, continue} }
+  let wheelPointerFlap = 0; // radians; kicked as segment pegs pass
+  function makeLayerCanvas(size) {
+    const c = document.createElement("canvas");
+    c.width = size; c.height = size;
+    return c;
+  }
+  function buildWheelLayers(size) {
     const cx = size / 2, cy = size / 2;
     const R = size / 2 - 6;
-    const rimR = R;                 // outer stone rim
-    const segR = R * 0.845;         // segment outer edge
-    const hubR = R * 0.30;
-    wctx.clearRect(0, 0, size, size);
-    // Stone rim base
-    const rimGrad = wctx.createRadialGradient(cx, cy, segR, cx, cy, rimR);
+    const rimR = R, segR = R * 0.845, hubR = R * 0.30;
+    const sweep = Math.PI * 2 / WHEEL.length;
+    const base = makeLayerCanvas(size);
+    const b = base.getContext("2d");
+    const rimGrad = b.createRadialGradient(cx, cy, segR, cx, cy, rimR);
     rimGrad.addColorStop(0, "#8a7a5f"); rimGrad.addColorStop(0.6, "#a8977a");
     rimGrad.addColorStop(1, "#6f6353");
-    wctx.beginPath(); wctx.arc(cx, cy, rimR, 0, Math.PI * 2);
-    wctx.fillStyle = rimGrad; wctx.fill();
-    wctx.lineWidth = 5; wctx.strokeStyle = "#4c4234"; wctx.stroke();
-    // Glyph pattern around the rim (rotates with the wheel)
-    wctx.save();
-    wctx.translate(cx, cy); wctx.rotate(angle);
+    b.beginPath(); b.arc(cx, cy, rimR, 0, Math.PI * 2);
+    b.fillStyle = rimGrad; b.fill();
+    b.lineWidth = 5; b.strokeStyle = "#4c4234"; b.stroke();
+    b.save(); b.translate(cx, cy);
     for (let i = 0; i < 40; i++) {
       const a = (i / 40) * Math.PI * 2;
-      wctx.save();
-      wctx.rotate(a);
-      wctx.translate((segR + rimR) / 2, 0);
-      wctx.rotate(Math.PI / 2);
-      wctx.strokeStyle = "rgba(76,66,52,.85)";
-      wctx.lineWidth = 3;
+      b.save(); b.rotate(a); b.translate((segR + rimR) / 2, 0); b.rotate(Math.PI / 2);
+      b.strokeStyle = "rgba(76,66,52,.85)"; b.lineWidth = 3;
       const g = R * 0.035;
-      wctx.beginPath();
-      if (i % 3 === 0) { wctx.moveTo(-g, g); wctx.lineTo(0, -g); wctx.lineTo(g, g); }
-      else if (i % 3 === 1) { wctx.rect(-g * 0.7, -g * 0.7, g * 1.4, g * 1.4); }
-      else { wctx.moveTo(-g, 0); wctx.lineTo(g, 0); wctx.moveTo(0, -g); wctx.lineTo(0, g); }
-      wctx.stroke();
-      wctx.restore();
+      b.beginPath();
+      if (i % 3 === 0) { b.moveTo(-g, g); b.lineTo(0, -g); b.lineTo(g, g); }
+      else if (i % 3 === 1) { b.rect(-g * 0.7, -g * 0.7, g * 1.4, g * 1.4); }
+      else { b.moveTo(-g, 0); b.lineTo(g, 0); b.moveTo(0, -g); b.lineTo(0, g); }
+      b.stroke(); b.restore();
     }
-    // Segments (equal 45° each, first centered at top when angle=0)
-    const sweep = Math.PI * 2 / WHEEL.length;
     WHEEL.forEach((seg, i) => {
       const a0 = -Math.PI / 2 - sweep / 2 + i * sweep;
-      const grad = wctx.createRadialGradient(0, 0, hubR * 0.6, 0, 0, segR);
+      const grad = b.createRadialGradient(0, 0, hubR * 0.6, 0, 0, segR);
       grad.addColorStop(0, seg.color); grad.addColorStop(1, seg.color2);
-      wctx.beginPath();
-      wctx.moveTo(0, 0);
-      wctx.arc(0, 0, segR, a0, a0 + sweep);
-      wctx.closePath();
-      wctx.fillStyle = grad; wctx.fill();
-      wctx.lineWidth = 4; wctx.strokeStyle = "#c9930a"; wctx.stroke();
-      // Icon + label, upright-ish along the segment
-      const mid = a0 + sweep / 2;
-      wctx.save();
-      // v83: counter-rotate by the wheel angle so icons/labels are
-      // ALWAYS upright/readable (rest, spinning, landed) — v81 only
-      // positioned them inside the rotated context, so bottom
-      // segments ended up upside down after a spin.
-      wctx.translate(Math.cos(mid) * segR * 0.715, Math.sin(mid) * segR * 0.715);
-      wctx.rotate(-angle);
+      b.beginPath(); b.moveTo(0, 0); b.arc(0, 0, segR, a0, a0 + sweep); b.closePath();
+      b.fillStyle = grad; b.fill();
+      b.lineWidth = 4; b.strokeStyle = "#c9930a"; b.stroke();
+    });
+    for (let i = 0; i < WHEEL.length; i++) {
+      const a = -Math.PI / 2 - sweep / 2 + i * sweep;
+      const gx = Math.cos(a) * (segR + rimR) / 2;
+      const gy = Math.sin(a) * (segR + rimR) / 2;
+      b.save(); b.translate(gx, gy); b.rotate(a + Math.PI / 4);
+      const gs = R * 0.052;
+      b.fillStyle = "#c9930a"; b.fillRect(-gs, -gs, gs * 2, gs * 2);
+      b.fillStyle = "#10b981"; b.fillRect(-gs * 0.62, -gs * 0.62, gs * 1.24, gs * 1.24);
+      b.fillStyle = "rgba(255,255,255,.75)"; b.fillRect(-gs * 0.4, -gs * 0.5, gs * 0.35, gs * 0.35);
+      b.restore();
+    }
+    b.restore();
+    b.beginPath(); b.arc(cx, cy, segR + 2, 0, Math.PI * 2);
+    b.lineWidth = 5; b.strokeStyle = "#c9930a"; b.stroke();
+    const spriteSize = Math.ceil(R * 0.58);
+    function labelSprite(seg, context) {
+      const c = makeLayerCanvas(spriteSize);
+      const wctx = c.getContext("2d");
+      wctx.translate(spriteSize / 2, spriteSize / 2);
       wctx.textAlign = "center"; wctx.textBaseline = "middle";
       wctx.shadowColor = "rgba(0,0,0,.55)"; wctx.shadowBlur = 6; wctx.shadowOffsetY = 3;
       const segLines = context === "continue" && seg.continueLines ? seg.continueLines : seg.lines;
       if (seg.id === "balls") {
-        // v82: three golden balls like the reference, not one emoji.
-        [[ -0.085, segLines.length > 2 ? -0.125 : -0.085, 0.052], [0.085, segLines.length > 2 ? -0.125 : -0.085, 0.052], [0, segLines.length > 2 ? -0.18 : -0.145, 0.06]].forEach(([bx, by, br]) => {
+        [[-0.085, segLines.length > 2 ? -0.125 : -0.085, 0.052], [0.085, segLines.length > 2 ? -0.125 : -0.085, 0.052], [0, segLines.length > 2 ? -0.18 : -0.145, 0.06]].forEach(([bx, by, br]) => {
           const bg = wctx.createRadialGradient(bx * R - br * R * 0.35, by * R - br * R * 0.4, br * R * 0.15, bx * R, by * R, br * R);
           bg.addColorStop(0, "#fff3b0"); bg.addColorStop(0.55, "#f5c542"); bg.addColorStop(1, "#b97a06");
           wctx.beginPath(); wctx.arc(bx * R, by * R, br * R, 0, Math.PI * 2);
@@ -3521,11 +3528,8 @@
         wctx.fillText(seg.icon, 0, segLines.length > 2 ? -R * 0.145 : -R * 0.12);
       }
       wctx.shadowBlur = 0; wctx.shadowOffsetY = 2;
-      wctx.fillStyle = "#ffffff";
       wctx.strokeStyle = "rgba(0,0,0,.45)"; wctx.lineWidth = 3;
       segLines.forEach((line, li) => {
-        // v82: auto-fit each label inside its wedge (chord width at
-        // this radius) so nothing clips behind the hub or neighbours.
         let fs = line.length > 9 ? R * 0.068 : R * 0.08;
         wctx.font = `1000 ${Math.round(fs)}px 'Luckiest Guy',system-ui`;
         const maxW = R * 0.40;
@@ -3541,77 +3545,70 @@
         wctx.strokeText(line, 0, y);
         wctx.fillText(line, 0, y);
       });
-      wctx.restore();
-    });
-    // Green gems in gold settings at segment boundaries on the rim
-    for (let i = 0; i < WHEEL.length; i++) {
-      const a = -Math.PI / 2 - sweep / 2 + i * sweep;
-      const gx = Math.cos(a) * (segR + rimR) / 2;
-      const gy = Math.sin(a) * (segR + rimR) / 2;
-      wctx.save(); wctx.translate(gx, gy); wctx.rotate(a + Math.PI / 4);
-      const gs = R * 0.052;
-      wctx.fillStyle = "#c9930a";
-      wctx.fillRect(-gs, -gs, gs * 2, gs * 2);
-      wctx.fillStyle = "#10b981";
-      wctx.fillRect(-gs * 0.62, -gs * 0.62, gs * 1.24, gs * 1.24);
-      wctx.fillStyle = "rgba(255,255,255,.75)";
-      wctx.fillRect(-gs * 0.4, -gs * 0.5, gs * 0.35, gs * 0.35);
-      wctx.restore();
+      return c;
     }
-    wctx.restore();
-    // Rim inner gold ring
-    wctx.beginPath(); wctx.arc(cx, cy, segR + 2, 0, Math.PI * 2);
-    wctx.lineWidth = 5; wctx.strokeStyle = "#c9930a"; wctx.stroke();
-    // Golden sun-face hub (static, does not rotate)
-    wctx.save(); wctx.translate(cx, cy);
+    const hub = makeLayerCanvas(size);
+    const h = hub.getContext("2d");
+    h.save(); h.translate(cx, cy);
     for (let i = 0; i < 16; i++) {
       const a = (i / 16) * Math.PI * 2;
       const long = i % 2 === 0;
-      wctx.save(); wctx.rotate(a);
-      wctx.beginPath();
-      wctx.moveTo(hubR * 0.82, -hubR * 0.13);
-      wctx.lineTo(hubR * (long ? 1.22 : 1.05), 0);
-      wctx.lineTo(hubR * 0.82, hubR * 0.13);
-      wctx.closePath();
-      const rg = wctx.createLinearGradient(hubR * 0.8, 0, hubR * 1.22, 0);
+      h.save(); h.rotate(a);
+      h.beginPath();
+      h.moveTo(hubR * 0.82, -hubR * 0.13);
+      h.lineTo(hubR * (long ? 1.22 : 1.05), 0);
+      h.lineTo(hubR * 0.82, hubR * 0.13);
+      h.closePath();
+      const rg = h.createLinearGradient(hubR * 0.8, 0, hubR * 1.22, 0);
       rg.addColorStop(0, "#f5c542"); rg.addColorStop(1, "#b97a06");
-      wctx.fillStyle = rg; wctx.fill();
-      wctx.lineWidth = 2; wctx.strokeStyle = "#8a5f04"; wctx.stroke();
-      wctx.restore();
+      h.fillStyle = rg; h.fill();
+      h.lineWidth = 2; h.strokeStyle = "#8a5f04"; h.stroke();
+      h.restore();
     }
-    const hubGrad = wctx.createRadialGradient(-hubR * 0.3, -hubR * 0.35, hubR * 0.15, 0, 0, hubR);
+    const hubGrad = h.createRadialGradient(-hubR * 0.3, -hubR * 0.35, hubR * 0.15, 0, 0, hubR);
     hubGrad.addColorStop(0, "#fff0b3"); hubGrad.addColorStop(0.55, "#f5c542");
     hubGrad.addColorStop(1, "#c9930a");
-    wctx.beginPath(); wctx.arc(0, 0, hubR, 0, Math.PI * 2);
-    wctx.fillStyle = hubGrad; wctx.fill();
-    wctx.lineWidth = 4; wctx.strokeStyle = "#8a5f04"; wctx.stroke();
-    // Sun face: closed eyes, nose, open mouth
-    wctx.strokeStyle = "#7a4d03"; wctx.fillStyle = "#7a4d03";
-    wctx.lineWidth = Math.max(3, hubR * 0.07); wctx.lineCap = "round";
+    h.beginPath(); h.arc(0, 0, hubR, 0, Math.PI * 2);
+    h.fillStyle = hubGrad; h.fill();
+    h.lineWidth = 4; h.strokeStyle = "#8a5f04"; h.stroke();
+    h.strokeStyle = "#7a4d03"; h.fillStyle = "#7a4d03";
+    h.lineWidth = Math.max(3, hubR * 0.07); h.lineCap = "round";
     [-1, 1].forEach((side) => {
-      wctx.beginPath();
-      wctx.arc(side * hubR * 0.38, -hubR * 0.16, hubR * 0.17, Math.PI * 0.15, Math.PI * 0.85);
-      wctx.stroke();
-      wctx.beginPath();
-      wctx.moveTo(side * hubR * 0.58, -hubR * 0.38);
-      wctx.quadraticCurveTo(side * hubR * 0.38, -hubR * 0.5, side * hubR * 0.18, -hubR * 0.38);
-      wctx.stroke();
+      h.beginPath();
+      h.arc(side * hubR * 0.38, -hubR * 0.16, hubR * 0.17, Math.PI * 0.15, Math.PI * 0.85);
+      h.stroke();
+      h.beginPath();
+      h.moveTo(side * hubR * 0.58, -hubR * 0.38);
+      h.quadraticCurveTo(side * hubR * 0.38, -hubR * 0.5, side * hubR * 0.18, -hubR * 0.38);
+      h.stroke();
     });
-    wctx.beginPath();
-    wctx.moveTo(0, -hubR * 0.22); wctx.lineTo(hubR * 0.13, hubR * 0.14);
-    wctx.lineTo(-hubR * 0.05, hubR * 0.2); wctx.stroke();
-    wctx.beginPath();
-    wctx.ellipse(0, hubR * 0.48, hubR * 0.3, hubR * 0.2, 0, 0, Math.PI * 2);
-    wctx.fillStyle = "#8a5f04"; wctx.fill();
-    wctx.fillStyle = "#ffe9a3";
-    wctx.fillRect(-hubR * 0.24, hubR * 0.33, hubR * 0.48, hubR * 0.1);
-    wctx.beginPath();
-    wctx.moveTo(0, -hubR * 0.72); wctx.lineTo(hubR * 0.14, -hubR * 0.52);
-    wctx.lineTo(0, -hubR * 0.34); wctx.lineTo(-hubR * 0.14, -hubR * 0.52);
-    wctx.closePath(); wctx.fillStyle = "#10b981"; wctx.fill();
-    wctx.restore();
-    // Winged gold pointer at the top (static)
-    wctx.save(); wctx.translate(cx, cy - rimR + 10);
+    h.beginPath();
+    h.moveTo(0, -hubR * 0.22); h.lineTo(hubR * 0.13, hubR * 0.14);
+    h.lineTo(-hubR * 0.05, hubR * 0.2); h.stroke();
+    h.beginPath();
+    h.ellipse(0, hubR * 0.48, hubR * 0.3, hubR * 0.2, 0, 0, Math.PI * 2);
+    h.fillStyle = "#8a5f04"; h.fill();
+    h.fillStyle = "#ffe9a3";
+    h.fillRect(-hubR * 0.24, hubR * 0.33, hubR * 0.48, hubR * 0.1);
+    h.beginPath();
+    h.moveTo(0, -hubR * 0.72); h.lineTo(hubR * 0.14, -hubR * 0.52);
+    h.lineTo(0, -hubR * 0.34); h.lineTo(-hubR * 0.14, -hubR * 0.52);
+    h.closePath(); h.fillStyle = "#10b981"; h.fill();
+    h.restore();
+    return {
+      size, base, hub, spriteSize,
+      labels: {
+        gift: WHEEL.map((seg) => labelSprite(seg, "gift")),
+        continue: WHEEL.map((seg) => labelSprite(seg, "continue"))
+      }
+    };
+  }
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => { wheelLayers = null; });
+  }
+  function drawWheelPointer(wctx, cx, cy, R) {
+    wctx.save(); wctx.translate(cx, cy - R + 10);
+    wctx.rotate(wheelPointerFlap); // v115: peg flap while spinning
     [-1, 1].forEach((side) => {
       for (let f = 0; f < 3; f++) {
         wctx.save(); wctx.scale(side, 1);
@@ -3636,8 +3633,57 @@
     wctx.fillStyle = "#f5c542"; wctx.fill(); wctx.stroke();
     wctx.restore();
   }
+  function drawWheelOn(canvas, angle, context = "gift") {
+    if (!canvas) return;
+    const wctx = canvas.getContext("2d");
+    const size = canvas.width;
+    if (!wheelLayers || wheelLayers.size !== size) wheelLayers = buildWheelLayers(size);
+    const cx = size / 2, cy = size / 2;
+    const R = size / 2 - 6;
+    const segR = R * 0.845;
+    const sweep = Math.PI * 2 / WHEEL.length;
+    wctx.clearRect(0, 0, size, size);
+    wctx.save(); wctx.translate(cx, cy); wctx.rotate(angle);
+    wctx.drawImage(wheelLayers.base, -cx, -cy);
+    wctx.restore();
+    const sprites = wheelLayers.labels[context] || wheelLayers.labels.gift;
+    const half = wheelLayers.spriteSize / 2;
+    for (let i = 0; i < WHEEL.length; i++) {
+      const mid = -Math.PI / 2 + i * sweep + angle;
+      const x = cx + Math.cos(mid) * segR * 0.715;
+      const y = cy + Math.sin(mid) * segR * 0.715;
+      wctx.drawImage(sprites[i], x - half, y - half);
+    }
+    wctx.drawImage(wheelLayers.hub, 0, 0);
+    drawWheelPointer(wctx, cx, cy, R);
+  }
   function drawWheel() { drawWheelOn(wheelCanvas, wheelAngle, "continue"); }
-  // Shared spin: weighted pick, 6 turns, ease-out, tick sounds.
+  // v115 spin profile: a real flick — quick ramp-up (~150ms) to peak
+  // speed, then a long friction decay to a gentle stop. Built by
+  // integrating a velocity curve into a lookup table, so motion is
+  // smooth at any refresh rate and lands exactly on the prize.
+  const WHEEL_SPIN_TABLE = (() => {
+    const steps = 960, table = new Float64Array(steps + 1);
+    let acc = 0;
+    for (let i = 1; i <= steps; i++) {
+      const u = (i - 0.5) / steps;
+      const rampT = Math.min(1, u / 0.035);
+      const ramp = rampT * rampT * (3 - 2 * rampT); // smoothstep flick
+      acc += Math.pow(1 - u, 2.4) * ramp / steps;
+      table[i] = acc;
+    }
+    for (let i = 0; i <= steps; i++) table[i] /= acc;
+    return table;
+  })();
+  function wheelSpinEase(t) {
+    const x = clamp(t, 0, 1) * (WHEEL_SPIN_TABLE.length - 1);
+    const i = Math.floor(x), frac = x - i;
+    const a = WHEEL_SPIN_TABLE[i];
+    const b = WHEEL_SPIN_TABLE[Math.min(i + 1, WHEEL_SPIN_TABLE.length - 1)];
+    return a + (b - a) * frac;
+  }
+  // Shared spin: weighted pick (odds unchanged), ~4.8s natural spin,
+  // pointer peg flap + tick as segment boundaries pass.
   function spinJungleWheel(canvas, onDone, context = "gift") {
     if (wheelSpinning) return;
     wheelSpinning = true;
@@ -3659,22 +3705,42 @@
     const jitter = (Math.random() - 0.5) * sweep * 0.55;
     const target = -idx * sweep + jitter;
     const from = wheelAngle;
-    const to = from + Math.PI * 2 * 6 +
+    const turns = reducedMotion ? 2 : 7;
+    const to = from + Math.PI * 2 * turns +
       (((target - from) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-    const started = performance.now();
-    const duration = reducedMotion ? 900 : 3800;
-    let lastTick = 0;
+    const duration = reducedMotion ? 900 : 4800;
+    let started = null, lastNow = null, lastAngle = from;
+    let lastPeg = Math.floor(from / sweep);
+    let lastTickAt = 0, flapVel = 0, settleUntil = 0;
+    wheelPointerFlap = 0;
     function animate(now) {
+      if (started === null) { started = now; lastNow = now; }
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
+      lastNow = now;
       const t = clamp((now - started) / duration, 0, 1);
-      const eased = 1 - Math.pow(1 - t, 4);
-      wheelAngle = from + (to - from) * eased;
-      drawWheelOn(canvas, wheelAngle, context);
-      if (Math.floor(wheelAngle / (sweep / 2)) !== lastTick) {
-        lastTick = Math.floor(wheelAngle / (sweep / 2));
-        playSfx("wall", 0.5);
-        buzz(6);
+      wheelAngle = from + (to - from) * wheelSpinEase(t);
+      const speed = Math.abs(wheelAngle - lastAngle) / dt; // rad/s
+      lastAngle = wheelAngle;
+      const peg = Math.floor(wheelAngle / sweep);
+      if (peg !== lastPeg) {
+        lastPeg = peg;
+        // Peg kicks the pointer; tick sound throttled so fast spins
+        // don't stack oscillators (a jank source).
+        flapVel -= Math.min(2.2, 0.35 + speed * 0.09);
+        if (now - lastTickAt > 55) { lastTickAt = now; playSfx("wall", 0.5); }
       }
+      // Pointer spring back to rest.
+      flapVel += (-260 * wheelPointerFlap - 16 * flapVel) * dt;
+      wheelPointerFlap += flapVel * dt;
+      drawWheelOn(canvas, wheelAngle, context);
       if (t < 1) { requestAnimationFrame(animate); return; }
+      if (!settleUntil) settleUntil = now + 450;
+      if (now < settleUntil && Math.abs(wheelPointerFlap) > 0.002) {
+        requestAnimationFrame(animate); return;
+      }
+      wheelPointerFlap = 0;
+      wheelAngle = to;
+      drawWheelOn(canvas, wheelAngle, context);
       wheelSpinning = false;
       playSfx("power", 0.5);
       buzz([50, 50, 140]);
@@ -3761,7 +3827,7 @@
     // has been spun, later offers show Watch-ad only (ad = another round at ❤️0, no heart,
     // repeatable — Tomer: "Leave the option for ads to get more
     // life"). Token auto-use below keeps its existing behavior and
-    // runs first; No thanks still ends + resets.
+    // runs first; END GAME still ends + resets.
     if (gifts.tokens > 0) {
       gifts.tokens -= 1;
       saveGifts();
@@ -3974,7 +4040,7 @@
     }
     requestAnimationFrame(tick);
   });
-  // v66: "No thanks" (and Main Menu on the offer) asks first — ending
+  // v66/v115: END GAME asks first — ending
   // submits the score and, in Classic, resets ALL progress. The
   // countdown pauses while the warning is open and resumes on cancel.
   function openEndGameConfirm() {
@@ -3990,8 +4056,7 @@
     endConfirmOpen = false;
     if (endGameConfirm) endGameConfirm.classList.add("hidden");
   }
-  declineBtn.addEventListener("click", openEndGameConfirm);
-  if (continueMenuBtn) continueMenuBtn.addEventListener("click", openEndGameConfirm);
+  if (endGameBtn) endGameBtn.addEventListener("click", openEndGameConfirm);
   if (endGameCancelBtn) endGameCancelBtn.addEventListener("click", closeEndGameConfirm);
   if (endGameYesBtn) endGameYesBtn.addEventListener("click", () => {
     closeEndGameConfirm();
@@ -7022,7 +7087,9 @@
           Gold and portal bricks are fixtures: they never block finishing.
           The 🗺️ level map shows your journey — the path only goes
           <b>forward</b>: finish levels to advance, and tap gift chests
-          on the path to claim them.</p></section>
+          on the path to claim them — each chest holds a
+          <b>random surprise</b>: a life, shield, power, continue token,
+          points, or a Jungle Wheel spin!</p></section>
         <section><h3>🔤 Power letters</h3>
           <p>Catch falling letters with the paddle:</p>
           <div class="info-letters">
@@ -7550,7 +7617,8 @@
         }
         mapBanner.classList.add("hidden");
         if (chestClaimed(bossLevel)) {
-          const r = chestReward(bossLevel);
+          const r = gifts.opened[bossLevel] ||
+            { icon: "📦", text: "Gift already claimed" };
           showGiftScene({ level: bossLevel, icon: r.icon,
             text: `Already opened: ${r.text}` });
         } else if (reducedMotion) {
@@ -8785,6 +8853,8 @@
       extraLifeSfx: extraLifeSfxCount, heartPulse: heartPulseTimer, lives }),
     offerContinue: () => offerContinue(),
     setContinueTimer: (s) => { continueTimer = s; continueTickSecond = -1; updateContinueTimerUI(); },
+    wheelSpinEase: (t) => wheelSpinEase(t),
+    chestRewardText: (n, roll) => chestReward(n, roll).text,
     wheelSegments: () => WHEEL.map((w) => ({ id: w.id, weight: w.weight, lines: w.lines, continueLines: w.continueLines })),
     forceWheelPrize: (id) => { forcedWheelPrize = id; },
     continueState: () => ({ wheelUsed: continueWheelUsed, continueUsed, lives, score, tokens: gifts.tokens, state,

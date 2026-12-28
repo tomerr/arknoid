@@ -4875,11 +4875,7 @@
       roundedRect(bx - bw2 / 2, by - bh2 / 2, bw2, bh2, bh2 * 0.32);
       ctx.fill();
       ctx.restore();
-      ctx.font = `${bh2 * 0.78}px 'Luckiest Guy',system-ui`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("🦍", bx, by + 2);
-      ctx.textBaseline = "alphabetic";
+      drawBossFace(bx, by, bh2, boss.flash > 0);
       // Health bar
       const hpFrac = clamp(boss.hp / boss.maxHp, 0, 1);
       ctx.fillStyle = "rgba(10,14,38,.8)";
@@ -4969,6 +4965,71 @@
     });
 
     bricks.forEach((b) => { b.flash = Math.max(0, b.flash - dt); });
+  }
+
+
+  // Boss figure: drawn gorilla face (v107). The old emoji was tinted by
+  // the leftover dark-red gradient fillStyle on Android (monochrome emoji
+  // font), making it almost invisible inside the boss body. Canvas paths
+  // with explicit high-contrast colors render identically everywhere.
+  function drawBossFace(bx, by, bh2, flash) {
+    const u = bh2; // unit = boss body height
+    ctx.save();
+    ctx.translate(bx, by);
+    ctx.lineJoin = "round";
+    const ell = (x, y, rx, ry, fill, stroke, lw) => {
+      ctx.beginPath();
+      ctx.ellipse(x * u, y * u, rx * u, ry * u, 0, 0, Math.PI * 2);
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = (lw || 0.04) * u; ctx.stroke(); }
+    };
+    // Golden glow halo so the face pops off the dark-red body
+    ell(0, 0, 0.72, 0.52, "rgba(255,210,63,.28)");
+    // Ears
+    ell(-0.54, -0.04, 0.19, 0.19, "#2b2118", "#ffd23f", 0.035);
+    ell(0.54, -0.04, 0.19, 0.19, "#2b2118", "#ffd23f", 0.035);
+    ell(-0.54, -0.04, 0.09, 0.09, "#e8c39a");
+    ell(0.54, -0.04, 0.09, 0.09, "#e8c39a");
+    // Head
+    ell(0, 0, 0.56, 0.49, "#3a2a1e", "#ffd23f", 0.045);
+    // Cream face mask
+    ell(0, 0.05, 0.41, 0.37, "#e8c39a");
+    // Heavy brow ridge
+    ell(0, -0.19, 0.39, 0.16, "#2b2118");
+    // Eyes (white + dark pupil, glaring down at the paddle)
+    ell(-0.17, -0.08, 0.09, 0.105, "#ffffff", "#2b2118", 0.025);
+    ell(0.17, -0.08, 0.09, 0.105, "#ffffff", "#2b2118", 0.025);
+    ell(-0.17, -0.045, 0.045, 0.055, "#14100c");
+    ell(0.17, -0.045, 0.045, 0.055, "#14100c");
+    // Angry brow slashes
+    ctx.strokeStyle = "#ffd23f";
+    ctx.lineWidth = 0.05 * u;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(-0.30 * u, -0.24 * u); ctx.lineTo(-0.06 * u, -0.155 * u);
+    ctx.moveTo(0.30 * u, -0.24 * u); ctx.lineTo(0.06 * u, -0.155 * u);
+    ctx.stroke();
+    // Muzzle + nostrils
+    ell(0, 0.23, 0.27, 0.185, "#f4d7ae", "#8a5a33", 0.03);
+    ell(-0.09, 0.165, 0.04, 0.055, "#4a2f1a");
+    ell(0.09, 0.165, 0.04, 0.055, "#4a2f1a");
+    // Mouth + fangs
+    ctx.strokeStyle = "#4a2f1a";
+    ctx.lineWidth = 0.04 * u;
+    ctx.beginPath();
+    ctx.arc(0, 0.24 * u, 0.15 * u, Math.PI * 0.15, Math.PI * 0.85);
+    ctx.stroke();
+    ctx.fillStyle = "#ffffff";
+    [-0.13, 0.13].forEach((fx) => {
+      ctx.beginPath();
+      ctx.moveTo((fx - 0.045) * u, 0.315 * u);
+      ctx.lineTo((fx + 0.045) * u, 0.315 * u);
+      ctx.lineTo(fx * u, 0.425 * u);
+      ctx.closePath();
+      ctx.fill();
+    });
+    if (flash) ell(0, 0, 0.56, 0.49, "rgba(255,255,255,.45)");
+    ctx.restore();
   }
 
   function roundedRect(x, y, w, h, r) {
@@ -5623,11 +5684,7 @@
       roundedRect(bx - bw2 / 2, by - bh2 / 2, bw2, bh2, bh2 * 0.32);
       ctx.fill();
       ctx.restore();
-      ctx.font = `${bh2 * 0.78}px 'Luckiest Guy',system-ui`;
-      ctx.textAlign = "center";
-      ctx.textBaseline = "middle";
-      ctx.fillText("👾", bx, by + 2);
-      ctx.textBaseline = "alphabetic";
+      drawBossFace(bx, by, bh2, boss.flash > 0);
       // Health bar
       const hpFrac = clamp(boss.hp / boss.maxHp, 0, 1);
       ctx.fillStyle = "rgba(10,14,38,.8)";

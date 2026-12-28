@@ -3430,15 +3430,16 @@
   // weights are the odds (jackpot rare). Same wheel for the gift
   // spin and the end-of-game continue spin. v99 continue rules:
   // segments give the bonus + another round at ❤️0, NO heart —
-  // except +3 LIVES (3 spare hearts) and 5,000 POINTS (game
-  // ENDS). +2 CONTINUES grants another spin (chainable, bonuses
+  // except +3 LIVES (3 spare hearts) and 5,000 POINTS (points
+  // only — v117: offer stays open, watch an ad to continue).
+  // +2 CONTINUES grants another spin (chainable, bonuses
   // accumulate, hearts stay 0 unless +3 lands). Gift wheel
   // unchanged: prize only, points never end anything.
   const WHEEL = [
     { id: "lives3", icon: "❤️", lines: ["+3 LIVES"], continueLines: ["+3 LIVES"], color: "#d63a2f", color2: "#a31f16", weight: 18 },
     { id: "shield", icon: "🛡️", lines: ["SHIELD ×1"], continueLines: ["SHIELD ×1", "+1 LIFE"], color: "#2b6cb0", color2: "#1a4a7a", weight: 18 },
     { id: "skip", icon: "🧭", lines: ["SKIP LEVEL"], continueLines: ["SKIP LEVEL", "+1 LIFE"], color: "#2f9e44", color2: "#1e6b2e", weight: 10 },
-    { id: "points5k", icon: "⭐", lines: ["5,000", "POINTS"], continueLines: ["5,000 POINTS", "GAME ENDS"], color: "#e8a812", color2: "#b97a06", weight: 16 },
+    { id: "points5k", icon: "⭐", lines: ["5,000", "POINTS"], continueLines: ["5,000 POINTS", "WATCH AD", "TO CONTINUE"], color: "#e8a812", color2: "#b97a06", weight: 16 },
     { id: "continues", icon: "🎟️", lines: ["+2", "CONTINUES"], continueLines: ["+2 CONTINUES", "+1 LIFE", "SPIN AGAIN"], color: "#7b3fa0", color2: "#552a73", weight: 12 },
     { id: "balls", icon: "🟡", lines: ["EXTRA", "BALLS ×3"], continueLines: ["EXTRA BALLS ×3", "+1 LIFE"], color: "#dd7e1f", color2: "#a85a10", weight: 12 },
     { id: "superShield", icon: "🪽", lines: ["SUPER", "SHIELD"], continueLines: ["SUPER SHIELD", "+1 LIFE"], color: "#14957f", color2: "#0b6656", weight: 10 },
@@ -3557,7 +3558,7 @@
         }
         const y = (segLines.length > 2 ? -R * 0.035 : segLines.length > 1 ? R * 0.012 : R * 0.04) +
           li * R * (segLines.length > 2 ? 0.082 : 0.088);
-        wctx.fillStyle = line === "GAME ENDS" ? "#ffb3ab"
+        wctx.fillStyle = line === "WATCH AD" || line === "TO CONTINUE" ? "#ffe9a3"
           : line.includes("+1 LIFE") || line === "SPIN AGAIN" ? "#ffe9a3" : "#ffffff";
         wctx.strokeText(line, 0, y);
         wctx.fillText(line, 0, y);
@@ -3886,7 +3887,7 @@
     spinBtn.textContent = continueWheelUsed ? "🎡 WHEEL USED" : "SPIN!";
     const wheelSub = document.getElementById("continueWheelSub");
     if (wheelSub) wheelSub.textContent = continueWheelUsed
-      ? "WHEEL USED — WATCH AD FOR ONE MORE ROUND!" : "ONE SPIN — ONE MORE ROUND! 5,000 POINTS ENDS THE GAME!";
+      ? "WHEEL USED — WATCH AD FOR ONE MORE ROUND!" : "ONE SPIN — ONE MORE ROUND! 5,000 POINTS = WATCH AD TO CONTINUE!";
     // v96: wheel used up => the ad IS the continue chance. Make it
     // the big primary action (CSS .wheel-used), always enabled and
     // visible — never hidden/disabled on a game-over offer.
@@ -3910,6 +3911,7 @@
     // v78: successful continue revives the run — clear the dead-run
     // flag and resume saving (saveGame at the end of this function).
     try { localStorage.removeItem(DEAD_RUN_KEY); } catch (e) { /* ignore */ }
+    endWheelNote = ""; // v117: revived run — points note no longer an end note
     lives = Math.max(0, heartsWon); // v85: spare hearts; ❤️0 + served ball is playable
     if (pointsWon) score += pointsWon;
     continueMenu.classList.add("hidden");
@@ -3954,8 +3956,8 @@
     continueTimer = 999; // v88/v89: countdown paused while spinning/deciding chain
     updateContinueTimerUI();
     spinJungleWheel(wheelCanvas, (winner) => {
-      // v89: 5,000 POINTS = points, NO life, game ends finally —
-      // but v116: only with nothing banked. In a chain (e.g. +2
+      // v117: 5,000 POINTS = points, NO life — offer stays open,
+      // watch an ad to continue. In a chain (e.g. +2
       // CONTINUES +1 LIFE, then points) the banked life/continues
       // are kept: points granted AND the player continues with
       // what they banked (Tomer lost a won life this way).
@@ -3969,6 +3971,7 @@
         continueExtraSpins = 0;
         continuePendingSkip = false;
         continueChainPrizes = 0;
+        continueScore.textContent = score; // v117: header shows points at once
         saveGifts();
         refreshInventory();
         continueMenu.classList.add("wheel-used"); // v111: greyed, out of spins
@@ -3984,11 +3987,31 @@
               : `🎡 Continue! ⭐ +5,000 — ❤️×${bankedHearts} hearts`, bankedSkip), 1100);
           return;
         }
-        endWheelNote = "🎡 Wheel prize: ⭐ +5,000 POINTS — no extra life, game ended.";
+        // v117: base 5,000 POINTS no longer ends the game on the
+        // spot — points are banked and the offer stays open with
+        // Watch Ad as the big primary way to keep progress (wheel
+        // spent/greyed, END GAME muted, fresh 40s to decide).
+        endWheelNote = "🎡 Wheel prize: ⭐ +5,000 POINTS — included in your score.";
+        // Closing the app during this offer settles as declining:
+        // the dead-run record must carry the points exactly once.
+        if (gameMode === "normal") {
+          try {
+            localStorage.setItem(DEAD_RUN_KEY,
+              JSON.stringify({ score, level: Math.min(level, LEVELS.length) }));
+          } catch (e) { /* ignore */ }
+        }
         refreshWheelBars();
-        continueResult.textContent = `🎉 ${applied} No extra life — game over!`;
-        if (wheelSub) wheelSub.textContent = "⭐ +5,000 POINTS — GAME OVER!";
-        setTimeout(() => { if (state === "continue") endContinueOffer(); }, 1600);
+        continueResult.textContent = `🎉 ${applied} Watch an ad to keep your progress!`;
+        if (wheelSub) wheelSub.textContent = "⭐ +5,000 POINTS — WATCH AD TO CONTINUE!";
+        spinBtn.disabled = true;
+        spinBtn.textContent = "🎡 WHEEL USED";
+        adBtn.disabled = false;
+        adBtn.classList.remove("hidden");
+        adBtn.textContent = "📺 WATCH AD — CONTINUE";
+        continueTimer = CONTINUE_OFFER_SECONDS;
+        continueTickSecond = -1;
+        updateContinueTimerUI();
+        if (adBtn.focus) adBtn.focus();
         return;
       }
       continueChainPrizes += 1;
@@ -7155,7 +7178,7 @@
           17+ <b>x5</b> — any paddle touch resets the streak.</p></section>
         <section><h3>🏆 Modes</h3>
           <ul>
-            <li><b>Classic</b> — 200 levels across 8 jungle worlds, boss every 5, continues allowed: one game-over wheel spin per game (prizes give <b>one more round at ❤️0</b>, no heart — except +3 LIVES; 5,000 POINTS ends the game), or watch an ad for one more round at ❤️0 (repeatable).</li>
+            <li><b>Classic</b> — 200 levels across 8 jungle worlds, boss every 5, continues allowed: one game-over wheel spin per game (prizes give <b>one more round at ❤️0</b>, no heart — except +3 LIVES; 5,000 POINTS keeps the offer open — watch an ad to continue), or watch an ad for one more round at ❤️0 (repeatable).</li>
             <li><b>Ranked</b> — same letter drops for everyone this week, no continues. Fair fight!</li>
             <li><b>Blitz 60s</b> — endless brick fields against the clock; losing the ball costs 3s.</li>
             <li><b>Daily</b> — today's seeded level, same for everyone.</li>

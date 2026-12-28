@@ -149,7 +149,6 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(56,225,255,.75);
 /* ---------- Resume + reward scene ---------- */
 .hidden{display:none!important}
 .resume-info{margin:9px 0 2px!important;font-size:.92rem;font-weight:750}
-#discardSavedBtn{margin-top:9px}
 .reward-card{overflow:hidden}
 .reward-rays{position:absolute;inset:-45%;pointer-events:none;opacity:.55;
   background:repeating-conic-gradient(from 0deg at 50% 34%,rgba(255,210,63,.16) 0deg 7deg,transparent 7deg 16deg);
@@ -347,7 +346,6 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(255,179,138,.85)
 .fs-btn{margin-top:16px}
 .ghost-link{color:var(--subtext);font-size:.92rem;margin-top:16px}
 .resume-info{color:var(--peach-soft)}
-#discardSavedBtn{margin-top:13px}
 
 /* Full-screen suggestion banner + instruction sheet: glass, peach accent */
 .fs-banner{border-radius:26px;padding:16px 10px 16px 18px;background:var(--glass-card);
@@ -479,8 +477,6 @@ button{min-width:0;max-width:100%}
   background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.04)),rgba(52,44,78,.66);color:#ffd9c2;
   box-shadow:inset 0 0 0 1.5px rgba(255,179,138,.65),0 12px 26px rgba(0,0,0,.3);
   backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-.discard-link{align-self:center;min-height:36px;margin-top:2px;padding:6px 14px;background:none;
-  color:var(--subtext);font-size:.86rem;font-weight:700;text-decoration:underline;text-underline-offset:3px}
 .fs-chip{margin:10px 0 0;padding:7px 6px 7px 14px;border-radius:999px;min-height:44px}
 .fs-chip-text{flex:1;min-width:0;font-size:.9rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .fs-chip .fs-banner-dismiss{width:32px;height:32px}
@@ -566,13 +562,12 @@ button{min-width:0;max-width:100%}
   .pause-menu .secondary{min-height:52px}
   .pause-menu .primary{min-height:56px}
 }
-#overlay.link-intro #resumeSavedBtn,#overlay.link-intro #discardSavedBtn{display:none!important}
+#overlay.link-intro #resumeSavedBtn{display:none!important}
 #overlay.link-intro .start-card .primary.has-save{margin-top:0;min-height:58px;font-size:1.12rem;
   background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0) 46%),var(--primary-grad);color:var(--ink-on-orange);
   box-shadow:0 18px 44px rgba(255,126,95,.48),inset 0 2px 2px rgba(255,255,255,.65),inset 0 -3px 6px rgba(160,60,20,.28)}
 /* v43 fit: start screen with save + fs chip inside 700px */
 .start-card .primary.has-save{min-height:50px;padding:8px 18px}
-.discard-link{min-height:32px;margin-top:0;padding:4px 14px}
 .fs-chip{margin-top:8px;min-height:42px}
 .start-card .name-row{margin-top:8px}
 .mode-grid{margin-top:8px}
@@ -904,9 +899,6 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
 #overlay.link-intro .start-card #startBtn{width:100%;font-size:clamp(1.05rem,3dvh,1.35rem);
   background:var(--gold-frame);color:#ffe9a3;box-shadow:none}
 #resumeSavedBtn:active,#startBtn:active{transform:scale(.975)}
-.discard-link{flex:0 0 auto;align-self:center;min-height:34px;margin-top:3px;padding:5px 16px;
-  color:#f2fff6;font-size:.95rem;font-weight:800;text-decoration:underline;
-  text-underline-offset:4px;text-shadow:0 2px 8px rgba(0,0,0,.75)}
 /* Inventory stone plaques */
 .start-card .inventory-row{flex:0 0 auto;flex-wrap:nowrap;gap:10px;margin-top:clamp(8px,1.5dvh,14px)}
 .inv-chip{position:relative;isolation:isolate;flex:1 1 0;justify-content:center;gap:7px;
@@ -973,7 +965,6 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
   .game-title{margin-top:2px}
   .game-subtitle{font-size:17px!important;margin-top:2px!important}
   #resumeSavedBtn{min-height:56px;margin-top:7px;padding:7px 30px}
-  .discard-link{min-height:28px;padding:3px 14px}
   #startBtn,#startBtn.has-save{min-height:52px;margin-top:5px}
   .start-card .inventory-row{margin-top:7px}
   .inv-chip{min-height:40px}
@@ -1023,7 +1014,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
    rich stone/wood textures, detailed SVG icons. */
 #overlay{background:
   linear-gradient(180deg,rgba(4,26,16,.18) 0%,transparent 26%,transparent 52%,rgba(3,20,12,.42) 82%,rgba(2,14,8,.72) 100%),
-  url("menu-bg.webp?v=102") center 42%/cover no-repeat,
+  url("menu-bg.webp?v=104") center 42%/cover no-repeat,
   linear-gradient(180deg,#0d4028,#04170f)}
 #overlay::before{display:none}
 .temple-decor{display:none!important}
@@ -1124,7 +1115,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
 /* Other menus: dimmed artwork behind stone panels */
 #pauseMenu,#panel,#continueMenu{
   background:linear-gradient(rgba(3,20,12,.72),rgba(3,20,12,.82)),
-    url("menu-bg.webp?v=102") center 42%/cover no-repeat,#06281a}
+    url("menu-bg.webp?v=104") center 42%/cover no-repeat,#06281a}
 @media(max-height:760px){
   .game-title-img{max-height:16.5dvh;width:min(88%,360px)}
   .inv-chip{min-height:42px}
@@ -1210,9 +1201,8 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
    emerald primary plaque, stone rows, wooden small buttons. */
 #pauseMenu,#panel,#continueMenu,#adOverlay,.confirm-overlay{
   background:linear-gradient(rgba(3,20,12,.66),rgba(3,20,12,.80)),
-    url("menu-bg.webp?v=102") center 42%/cover no-repeat,#06281a;
+    url("menu-bg.webp?v=104") center 42%/cover no-repeat,#06281a;
   backdrop-filter:none;-webkit-backdrop-filter:none}
-.discard-confirm-overlay{z-index:67}
 #pauseMenu .card,#panel .card,#continueMenu .card,#adOverlay .card,.confirm-card{
   background:
     radial-gradient(circle 9px at 17px 17px,#fff0b3 0 3.5px,#f5c542 4.5px 7px,#8a5f04 8px,transparent 9.5px),
@@ -1430,7 +1420,7 @@ button{line-height:1.15}
 .plaque-text{font-weight:1000;letter-spacing:.08em;text-transform:uppercase}
 .game-subtitle{font-weight:1000;letter-spacing:.05em;text-transform:uppercase}
 #resumeSavedBtn,#startBtn{font-weight:1000;letter-spacing:.05em;text-transform:uppercase;line-height:1.15}
-#discardSavedBtn,.ghost-link{font-size:.92rem;font-weight:800;letter-spacing:.01em;line-height:1.3}
+.ghost-link{font-size:.92rem;font-weight:800;letter-spacing:.01em;line-height:1.3}
 .fs-chip-text{font-size:.9rem;font-weight:800;line-height:1.3}
 .name-row input{font-size:1rem;font-weight:800;letter-spacing:.01em}
 .settings-name-label{font-size:.95rem;font-weight:900;letter-spacing:.05em;text-transform:uppercase}
@@ -1467,7 +1457,7 @@ button{line-height:1.15}
 /* ---------- v81: Jungle Wheel (reference match, all wheels) ---------- */
 .wheel-overlay{padding:0!important;z-index:65;background:
   linear-gradient(180deg,rgba(3,20,12,.25),transparent 30%,transparent 62%,rgba(2,14,8,.66)),
-  url("menu-bg.webp?v=102") center 38%/cover no-repeat,#06281a;
+  url("menu-bg.webp?v=104") center 38%/cover no-repeat,#06281a;
   backdrop-filter:none;-webkit-backdrop-filter:none}
 .gift-wheel-overlay{z-index:72}
 .wheel-screen{position:relative;width:min(460px,100%);height:100dvh;max-height:100dvh;margin:0 auto;
@@ -1662,7 +1652,7 @@ button{line-height:1.15}
 .legal-doc a{color:#7ee2a8}
 
 /* v94: start menu fits short Safari viewports (browser bars) with
-   Resume+Discard+inventory+tiles+wooden row+Privacy/Terms footer.
+   Resume+inventory+tiles+wooden row+Privacy/Terms footer.
    Root cause of wooden row overlapping tiles: mode-grid rows had a
    74-84px minimum, so on short screens the grid box shrank below its
    rows and the overflowing tiles slid under the wooden row. Rows now
@@ -1677,7 +1667,6 @@ button{line-height:1.15}
   .game-title-img{max-height:13dvh;width:min(84%,340px)}
   .game-subtitle{font-size:16px!important}
   #resumeSavedBtn{min-height:52px;margin-top:6px;padding:6px 26px}
-  .discard-link{min-height:26px;margin-top:1px;padding:2px 14px;font-size:.88rem}
   #startBtn,#startBtn.has-save{min-height:48px;margin-top:4px}
   .play-icon svg{width:38px}
   .start-card .inventory-row{margin-top:6px;gap:8px}
@@ -1713,7 +1702,6 @@ button{line-height:1.15}
   .game-title-img{max-height:9.5dvh;width:min(72%,280px)}
   .game-subtitle{display:none}
   #resumeSavedBtn{min-height:48px;margin-top:5px}
-  .discard-link{min-height:24px;font-size:.84rem}
   #startBtn,#startBtn.has-save{min-height:44px}
   .play-icon svg{width:34px}
   .inv-chip{min-height:36px;font-size:.9rem}
@@ -1818,7 +1806,7 @@ button{line-height:1.15}
 .start-card .tile-text b,.start-card .tile-text small{text-align:center;margin-inline:auto}
 .start-card .bottom-row .small-btn{justify-content:center;text-align:center}
 .start-card .legal-links{text-align:center}
-#resumeSavedBtn,#discardSavedBtn{text-align:center;justify-content:center}
+#resumeSavedBtn{text-align:center;justify-content:center}
 .start-card #startBtn.mode-btn{flex-direction:column;align-items:center;justify-content:center;gap:3px}
 .start-card #startBtn.mode-btn .tile-icon svg{height:clamp(38px,6.2dvh,52px);width:auto;max-width:84px}
 

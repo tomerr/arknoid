@@ -24,10 +24,6 @@
   const endGameText = document.getElementById("endGameText");
   const endGameCancelBtn = document.getElementById("endGameCancelBtn");
   const endGameYesBtn = document.getElementById("endGameYesBtn");
-  const discardConfirm = document.getElementById("discardConfirm");
-  const discardConfirmText = document.getElementById("discardConfirmText");
-  const discardCancelBtn = document.getElementById("discardCancelBtn");
-  const discardYesBtn = document.getElementById("discardYesBtn");
   const startInventoryEl = document.getElementById("startInventory");
   const pauseInventoryEl = document.getElementById("pauseInventory");
   const continueResetNote = document.getElementById("continueResetNote");
@@ -61,7 +57,6 @@
   const menuBtn = document.getElementById("menuBtn");
   const howToBtn = document.getElementById("howToBtn");
   const pauseInfoBtn = document.getElementById("pauseInfoBtn");
-  const discardSavedBtn = document.getElementById("discardSavedBtn");
   const panel = document.getElementById("panel");
   const panelBadge = document.getElementById("panelBadge");
   const panelTitle = document.getElementById("panelTitle");
@@ -2459,7 +2454,6 @@
     const save = latest ? latest.save : null;
     const show = !!save;
     resumeSavedBtn.classList.toggle("hidden", !show);
-    if (discardSavedBtn) discardSavedBtn.classList.toggle("hidden", !show);
     // v103: no saved run => big green Play primary in Resume's slot,
     // starts Classic directly. With a save, Resume is the primary.
     if (playClassicBtn) playClassicBtn.classList.toggle("hidden", show);
@@ -6627,8 +6621,7 @@
     else if (event.code === "ArrowRight" || event.code === "KeyD") { keys.right = true; event.preventDefault(); }
     else if (event.code === "Space") { event.preventDefault(); if (giftWaiting) continueGiftScene(); else if (celebrating && state === "transition") continueFromCelebration(); else action(); }
     else if (event.code === "KeyP" || event.code === "Escape") {
-      if (discardConfirmOpen()) closeDiscardConfirm(); // v72: Escape cancels, save intact
-      else if (endConfirmOpen) closeEndGameConfirm(); // v66: Escape cancels, back to offer
+      if (endConfirmOpen) closeEndGameConfirm(); // v66: Escape cancels, back to offer
       else if (freshRunConfirmOpen()) closeFreshRunConfirm(); // v64: Escape cancels, nothing reset
       else if (restartConfirmOpen()) closeRestartConfirm(); // v61: Escape cancels, stays paused
       else if (playMenuOpen) closePanel(); // v86: Escape = Back, cancels auto-start
@@ -8352,41 +8345,7 @@
     }
     warnBeforeFreshClassicRun(0, () => startGame());
   });
-  // v72: discarding the saved game asks first — accidental tap shouldn't
-  // delete a run. Cancel/backdrop/Escape keep the save untouched.
-  function discardConfirmOpen() {
-    return discardConfirm && !discardConfirm.classList.contains("hidden");
-  }
-  function openDiscardConfirm() {
-    const latest = latestSavedGame();
-    if (!latest) { refreshResumeUI(); return; }
-    if (!discardConfirm) return;
-    const save = latest.save;
-    if (discardConfirmText) {
-      const runText = save.mode === "blitz"
-        ? `Blitz run (${Math.ceil(save.blitzTime || 0)}s left) · Score ${(save.score || 0).toLocaleString("en-US")}`
-        : `Level ${save.level} · Score ${(save.score || 0).toLocaleString("en-US")}`;
-      discardConfirmText.textContent =
-        `Your saved run (${runText}) will be deleted. Stars, unlocked levels and gifts are kept.`;
-    }
-    discardConfirm.classList.remove("hidden");
-    if (discardCancelBtn && discardCancelBtn.focus) discardCancelBtn.focus();
-  }
-  function closeDiscardConfirm() {
-    if (discardConfirm) discardConfirm.classList.add("hidden");
-  }
-  if (discardSavedBtn) discardSavedBtn.addEventListener("click", openDiscardConfirm);
-  if (discardCancelBtn) discardCancelBtn.addEventListener("click", closeDiscardConfirm);
-  if (discardYesBtn) discardYesBtn.addEventListener("click", () => {
-    const latest = latestSavedGame();
-    closeDiscardConfirm();
-    if (latest) { try { localStorage.removeItem(latest.key); } catch (e) { /* ignore */ } }
-    refreshResumeUI();
-    showMessage("🗑 Saved game discarded", 1.4);
-  });
-  if (discardConfirm) discardConfirm.addEventListener("click", (event) => {
-    if (event.target === discardConfirm) closeDiscardConfirm(); // backdrop tap cancels
-  });
+  // v104: Discard removed — Restart (bottom row) covers abandoning a run.
   refreshResumeUI();
   if (pauseMapBtn) pauseMapBtn.addEventListener("click", () => { if (state === "paused") openMap("pause"); }); // v73
   if (playerNameInput) {

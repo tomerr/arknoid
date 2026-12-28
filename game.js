@@ -42,9 +42,8 @@
   const mapBanner = document.getElementById("mapBanner");
   const scoresBtn = document.getElementById("scoresBtn");
   const pauseMapBtn = document.getElementById("pauseMapBtn");
-  const analyticsBtn = document.getElementById("analyticsBtn");
   const missionsBtn = document.getElementById("missionsBtn");
-  const settingsBtn = document.getElementById("settingsBtn");
+  const menuRestartBtn = document.getElementById("menuRestartBtn"); // v100: Restart in Analytics' old slot
   const pauseSettingsBtn = document.getElementById("pauseSettingsBtn");
   const missionsSub = document.getElementById("missionsSub");
   const nameDiceBtn = document.getElementById("nameDiceBtn");
@@ -2461,12 +2460,12 @@
     resumeSavedBtn.classList.toggle("hidden", !show);
     if (discardSavedBtn) discardSavedBtn.classList.toggle("hidden", !show);
     if (startBtn) {
-      startBtn.classList.toggle("has-save", show);
-      // v95: mid-game the second button is RESTART (muted), not Play;
-      // Resume becomes the green primary with the joystick icon.
-      if (!overlay.classList.contains("link-intro")) {
-        if (show) startBtn.innerHTML = "↻ Restart";
-        else if (startBtnPlayHTML) startBtn.innerHTML = startBtnPlayHTML;
+      // v100: Play stays Play even with a save — Restart moved to the
+      // bottom row (Analytics' old slot), so there's exactly one
+      // Restart on the menu. Resume is the green primary with a save.
+      startBtn.classList.remove("has-save");
+      if (!overlay.classList.contains("link-intro") && startBtnPlayHTML) {
+        startBtn.innerHTML = startBtnPlayHTML;
       }
     }
     if (show) {
@@ -7034,7 +7033,6 @@
       showToast(`🎲 You're ${name} now!`);
     });
   }
-  if (settingsBtn) settingsBtn.addEventListener("click", openSettings);
   if (pauseSettingsBtn) pauseSettingsBtn.addEventListener("click", openSettings);
 
   // ---------- v47: jungle path level map + explorer ----------
@@ -8377,7 +8375,6 @@
   });
   refreshResumeUI();
   if (pauseMapBtn) pauseMapBtn.addEventListener("click", () => { if (state === "paused") openMap("pause"); }); // v73
-  if (analyticsBtn) analyticsBtn.addEventListener("click", () => { location.href = "analytics.html?v=98"; });
   if (playerNameInput) {
     playerNameInput.value = playerName(); // generated name shown, editable
     playerNameInput.addEventListener("change", () => setPlayerName(playerNameInput.value));
@@ -8451,16 +8448,21 @@
       setPlayerName(playerNameInput.value);
     }
     if (incomingChallenge || incomingName || (gameMode === "custom" && customPattern)) return;
-    // v95: with a saved game this button reads RESTART — fresh Classic
-    // run through the v64 warning (other modes stay in the hamburger
-    // Play menu). No save: Play opens the Play menu as before.
-    if (startBtn.classList.contains("has-save")) {
-      warnBeforeFreshClassicRun(0, () => startGame());
-    } else openPlayMenu();
+    // v100: Play always opens the game-types (Play) menu; Restart is
+    // the bottom-row button in Analytics' old slot.
+    openPlayMenu();
   });
-  // v69: stone hamburger in the temple top bar opens the same Play menu.
+  // v100: stone hamburger (top-left) opens Settings (Settings tile
+  // removed; Leaderboards spans its slot). Missions/game types unmoved.
   if (menuBtn) menuBtn.addEventListener("click", () => {
-    if (!overlay.classList.contains("link-intro")) openPlayMenu();
+    if (!overlay.classList.contains("link-intro")) openSettings();
+  });
+  // v100: Restart in Analytics' old bottom-row slot — same flow the
+  // old main-menu Restart used: warn first when a run is at risk
+  // (safe option prominent), then a fresh Classic run.
+  if (menuRestartBtn) menuRestartBtn.addEventListener("click", () => {
+    if (overlay.classList.contains("link-intro")) return;
+    warnBeforeFreshClassicRun(0, () => startGame());
   });
 
   if (incomingChallenge || incomingName || location.hash.startsWith("#custom=")) {

@@ -8452,7 +8452,7 @@
     // the bottom-row button in Analytics' old slot.
     openPlayMenu();
   });
-  // v100: stone hamburger (top-left) opens Settings (Settings tile
+  // v101: stone gear button (top-right) opens Settings (Settings tile
   // removed; Leaderboards spans its slot). Missions/game types unmoved.
   if (menuBtn) menuBtn.addEventListener("click", () => {
     if (!overlay.classList.contains("link-intro")) openSettings();

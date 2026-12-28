@@ -2,7 +2,7 @@
    matching the Brick Jungle logo lettering. Latin subset; Hebrew/other
    glyphs fall through to the rounded system stack. */
 @font-face{font-family:"Luckiest Guy";font-style:normal;font-weight:400;
-  font-display:swap;src:url("luckiest-guy.woff2?v=107") format("woff2")}
+  font-display:swap;src:url("luckiest-guy.woff2?v=108") format("woff2")}
 :root{
   color-scheme:dark;
   --text:#f7f8ff; --muted:#aeb8e8; --accent:#ffd23f; --accent2:#ff7b54;
@@ -1019,7 +1019,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
    rich stone/wood textures, detailed SVG icons. */
 #overlay{background:
   linear-gradient(180deg,rgba(4,26,16,.18) 0%,transparent 26%,transparent 52%,rgba(3,20,12,.42) 82%,rgba(2,14,8,.72) 100%),
-  url("menu-bg.webp?v=107") center 42%/cover no-repeat,
+  url("menu-bg.webp?v=108") center 42%/cover no-repeat,
   linear-gradient(180deg,#0d4028,#04170f)}
 #overlay::before{display:none}
 .temple-decor{display:none!important}
@@ -1120,7 +1120,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
 /* Other menus: dimmed artwork behind stone panels */
 #pauseMenu,#panel,#continueMenu{
   background:linear-gradient(rgba(3,20,12,.72),rgba(3,20,12,.82)),
-    url("menu-bg.webp?v=107") center 42%/cover no-repeat,#06281a}
+    url("menu-bg.webp?v=108") center 42%/cover no-repeat,#06281a}
 @media(max-height:760px){
   .game-title-img{max-height:16.5dvh;width:min(88%,360px)}
   .inv-chip{min-height:42px}
@@ -1206,7 +1206,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
    emerald primary plaque, stone rows, wooden small buttons. */
 #pauseMenu,#panel,#continueMenu,#adOverlay,.confirm-overlay{
   background:linear-gradient(rgba(3,20,12,.66),rgba(3,20,12,.80)),
-    url("menu-bg.webp?v=107") center 42%/cover no-repeat,#06281a;
+    url("menu-bg.webp?v=108") center 42%/cover no-repeat,#06281a;
   backdrop-filter:none;-webkit-backdrop-filter:none}
 #pauseMenu .card,#panel .card,#continueMenu .card,#adOverlay .card,.confirm-card{
   background:
@@ -1463,7 +1463,7 @@ button{line-height:1.15}
 /* ---------- v81: Jungle Wheel (reference match, all wheels) ---------- */
 .wheel-overlay{padding:0!important;z-index:65;background:
   linear-gradient(180deg,rgba(3,20,12,.25),transparent 30%,transparent 62%,rgba(2,14,8,.66)),
-  url("menu-bg.webp?v=107") center 38%/cover no-repeat,#06281a;
+  url("menu-bg.webp?v=108") center 38%/cover no-repeat,#06281a;
   backdrop-filter:none;-webkit-backdrop-filter:none}
 .gift-wheel-overlay{z-index:72}
 .wheel-screen{position:relative;width:min(460px,100%);height:100dvh;max-height:100dvh;margin:0 auto;
@@ -1958,4 +1958,33 @@ button,.badge,.card h2,.compact-title{letter-spacing:.03em}
 @media(min-height:761px){
   .start-card:has(#startNameRow.hidden) .tile-icon svg{width:clamp(94px,12.8dvh,119px)}
   .start-card:has(#startNameRow.hidden) #startBtn.mode-btn .tile-icon svg{width:clamp(82px,11dvh,104px)}
+}
+
+/* v108: Settings/panel text is never cut off (Tomer: "Some of the
+   settings options text is cut off" — CONTROL: SW... on iPhone).
+   Row labels wrap instead of ellipsis, chips/icon/padding give the
+   text more room, panel scroll area has real top/bottom padding. */
+#panelBody{padding:16px 13px 20px;scroll-padding-block:16px 20px}
+.menu-row{padding-inline:13px;gap:8px}
+#pauseMenu .row-icon,#panel .row-icon{width:40px;height:40px;flex-basis:40px}
+.menu-row .row-text b,.pause-menu .row-text b,.row-text b{
+  white-space:normal;overflow:visible;text-overflow:clip;
+  overflow-wrap:break-word;line-height:1.18}
+.row-text small{white-space:normal;overflow-wrap:break-word}
+.row-chip{padding:7px 10px;font-size:.8rem;white-space:nowrap}
+.lb-row>*{overflow:visible;text-overflow:clip;white-space:normal;
+  overflow-wrap:break-word}
+.lb-row>*:last-child{white-space:nowrap}
+.mission-head span:first-child{min-width:0;overflow-wrap:break-word}
+.ach-cell b,.ach-cell span{overflow-wrap:break-word}
+.name-row{gap:7px}
+.name-row input{font-size:.84rem;padding-inline:12px;letter-spacing:0}
+.name-row .secondary{padding-inline:13px}
+.pause-menu .small-grid .small-btn{white-space:normal;overflow:visible;
+  text-overflow:clip;font-size:.86rem;padding-inline:6px}
+.tab-btn{white-space:normal}
+@media(max-width:370px){
+  :root{--fs-row:.96rem;--fs-row-sub:.8rem}
+  #pauseMenu .row-icon,#panel .row-icon{width:37px;height:37px;flex-basis:37px}
+  .menu-row{padding-inline:11px}
 }

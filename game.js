@@ -6811,6 +6811,7 @@
     });
     if (panelClose) { panelClose.classList.remove("hidden", "primary"); panelClose.textContent = "Close"; }
     panel.classList.remove("hidden");
+    panelBody.scrollTop = 0; // v108: every panel opens at the top (no retained scroll clipping the first rows)
   }
   let panelReturn = null; // e.g. Name/Editor opened from Play menu
   function closePanel() {

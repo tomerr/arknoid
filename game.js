@@ -1485,6 +1485,20 @@
     if (o.pendingChest) label += " · 🎁 gift waiting";
     return label;
   }
+  // v116: level-start "Get ready" sublabel. Worlds span 25 levels
+  // each, so inside world 1 every level start legitimately said
+  // "Jungle Trail" (Tomer flagged it as always-the-same). Show the
+  // progress within the world too — the line now changes every
+  // level and makes the 25-level worlds visible: level 4 reads
+  // "🌴 Jungle Trail 4/25 · Get ready…", level 26 reads
+  // "🎋 Bamboo Grove 1/25 · Get ready…". One shared helper for the
+  // countdown, Resume and the map dwell banner so they can't drift.
+  function levelStartSubLabel(n, mode) {
+    if (!["normal", "ranked", "challenge"].includes(mode)) return "Get ready…";
+    const world = worldForLevel(n);
+    const within = ((Math.max(1, n) - 1) % 25) + 1;
+    return `${world.icon} ${world.name} ${within}/25 · Get ready…`;
+  }
   // Pattern families: score(r,c) in ~[0,1]; the top-K scoring cells (plus
   // seeded jitter) become bricks, so every family yields an exact brick
   // count at any difficulty. sym families are mirrored left-right.
@@ -2752,7 +2766,7 @@
     transitionDuration = 1.6;
     transitionTimer = 1.6;
     transitionLabel = gameMode === "blitz" ? `▶ Resumed · Blitz ${Math.ceil(blitzTime)}s` : `▶ Resumed · Level ${level}`;
-    transitionSubLabel = "Get ready…";
+    transitionSubLabel = levelStartSubLabel(level, gameMode);
     showMessage(transitionLabel, 1.6);
     saveGame();
   }
@@ -3098,9 +3112,7 @@
     transitionDuration = 3;
     transitionTimer = 3;
     transitionLabel = boss ? `🦍 BOSS LEVEL ${level}` : `Level ${level}`;
-    transitionSubLabel = ["normal", "ranked", "challenge"].includes(gameMode)
-      ? `${worldForLevel(level).icon} ${worldForLevel(level).name} · Get ready…`
-      : "Get ready…";
+    transitionSubLabel = levelStartSubLabel(level, gameMode);
     showMessage(transitionLabel, 3);
     applyPendingPower();
   }
@@ -3267,7 +3279,7 @@
     const challengeSeedForLink = gameMode === "blitz" ? runSeed : levelSeedState;
     const challengeLevelForLink = gameMode === "blitz" ? 1 : Math.min(level, LEVELS.length);
     if (!won && !isChallenge && gameMode !== "blitz") {
-      overlay.innerHTML = `<div class="card">
+      overlay.innerHTML = `<div class="card end-card">
         <div class="badge">${modeTitle}</div>
         <h2>${gameMode === "ranked" ? "🏆 Ranked run over" : "💥 Out of lives"}</h2>
         <p>Final score <strong>${score.toLocaleString("en-US")}</strong> · reached level <strong>${Math.min(level, LEVELS.length)}</strong></p>
@@ -3292,7 +3304,7 @@
     const headline = isChallenge ? (challengeWon ? "You win the challenge! 🎉" : "Challenge lost 😤")
       : gameMode === "blitz" ? "Time! ⚡"
       : fullGame ? "Brick Champion!" : "Champion!";
-    overlay.innerHTML = `<div class="card reward-card">
+    overlay.innerHTML = `<div class="card reward-card end-card">
       <div class="reward-rays" aria-hidden="true"></div>
       <div class="badge">${modeTitle}</div>
       <div class="reward-trophy" aria-hidden="true">${isChallenge && !challengeWon ? "😤" : gameMode === "blitz" ? "⚡" : "🏆"}</div>
@@ -3411,6 +3423,7 @@
   let continueExtraSpins = 0; // v89: +2 CONTINUES grants another spin
   let continuePendingHearts = 0; // v89: hearts banked across chained spins
   let continuePendingSkip = false; // v90: wheel SKIP skips the CURRENT level on continue
+  let continueChainPrizes = 0; // v116: prizes banked in this offer's spin chain
   let endWheelNote = ""; // v89: 5,000-points prize shown on end screen
   let endConfirmOpen = false; // v66/v115: END GAME warning pauses countdown
   // v81 Jungle Wheel — 8 equal segments like Tomer's reference;
@@ -3435,16 +3448,20 @@
   let wheelSpinning = false;
   let forcedWheelPrize = null; // test hook
   function refreshWheelBars() {
-    const livesShown = Math.max(0, lives); // v85 spare hearts (0 = last ball / on offer)
+    // v116: indicators must show what the player has won so far,
+    // including mid-chain banked hearts and extra spins (Tomer:
+    // won +2 CONTINUES +1 LIFE and the pills didn't move).
+    const livesShown = Math.max(0, lives) + continuePendingHearts;
     const shieldsShown = gifts.shield + gifts.superShield;
-    [["continueWheel", livesShown], ["giftWheel", livesShown]].forEach(([prefix]) => {
+    const tokensShown = gifts.tokens + continueExtraSpins;
+    [["continueWheel"], ["giftWheel"]].forEach(([prefix]) => {
       const set = (suffix, val) => {
         const el = document.getElementById(prefix + suffix);
         if (el) el.textContent = val;
       };
       set("Lives", livesShown);
       set("Shields", shieldsShown);
-      set("Tokens", gifts.tokens);
+      set("Tokens", tokensShown);
       set("Score", score.toLocaleString("en-US"));
     });
   }
@@ -3851,6 +3868,7 @@
     continueExtraSpins = 0; // v89: fresh offer, no chained spins pending
     continuePendingHearts = 0;
     continuePendingSkip = false;
+    continueChainPrizes = 0;
     endWheelNote = "";
     continueTimer = CONTINUE_OFFER_SECONDS; // v88: 40s to decide
     continueTickSecond = -1;
@@ -3936,26 +3954,49 @@
     continueTimer = 999; // v88/v89: countdown paused while spinning/deciding chain
     updateContinueTimerUI();
     spinJungleWheel(wheelCanvas, (winner) => {
-      // v89: 5,000 POINTS = points, NO life, game ends finally.
+      // v89: 5,000 POINTS = points, NO life, game ends finally —
+      // but v116: only with nothing banked. In a chain (e.g. +2
+      // CONTINUES +1 LIFE, then points) the banked life/continues
+      // are kept: points granted AND the player continues with
+      // what they banked (Tomer lost a won life this way).
       if (winner.id === "points5k") {
         const applied = applyWheelPrize(winner);
+        const bankedHearts = continuePendingHearts;
+        const bankedSkip = continuePendingSkip;
+        const hadBanked = continueChainPrizes > 0 || bankedHearts > 0 ||
+          bankedSkip || continueExtraSpins > 0;
         continuePendingHearts = 0;
         continueExtraSpins = 0;
         continuePendingSkip = false;
-        endWheelNote = "🎡 Wheel prize: ⭐ +5,000 POINTS — no extra life, game ended.";
+        continueChainPrizes = 0;
         saveGifts();
         refreshInventory();
-        refreshWheelBars();
         continueMenu.classList.add("wheel-used"); // v111: greyed, out of spins
-        continueResult.textContent = `🎉 ${applied} No extra life — game over!`;
         const wheelSub = document.getElementById("continueWheelSub");
+        if (hadBanked) {
+          refreshWheelBars();
+          continueResult.textContent = bankedSkip
+            ? `🎉 ${applied} — banked continue kept, next level at ❤️×${bankedHearts}!`
+            : `🎉 ${applied} — banked continue kept, you continue with ❤️×${bankedHearts}!`;
+          if (wheelSub) wheelSub.textContent = "⭐ +5,000 POINTS — BANKED LIFE KEPT!";
+          setTimeout(() => grantContinue(bankedHearts, 0,
+            bankedSkip ? `🧭 Level skipped! ⭐ +5,000 — ❤️×${bankedHearts}`
+              : `🎡 Continue! ⭐ +5,000 — ❤️×${bankedHearts} hearts`, bankedSkip), 1100);
+          return;
+        }
+        endWheelNote = "🎡 Wheel prize: ⭐ +5,000 POINTS — no extra life, game ended.";
+        refreshWheelBars();
+        continueResult.textContent = `🎉 ${applied} No extra life — game over!`;
         if (wheelSub) wheelSub.textContent = "⭐ +5,000 POINTS — GAME OVER!";
         setTimeout(() => { if (state === "continue") endContinueOffer(); }, 1600);
         return;
       }
-      // v99 hearts: +3 segment = 3 spare hearts; every other
+      continueChainPrizes += 1;
+      // v99/v116 hearts: +3 segment = 3 spare hearts; +2 CONTINUES
+      // banks its labelled +1 LIFE as a spare heart; every other
       // segment = another round at ❤️0, no heart granted.
-      const hearts = winner.id === "lives3" ? 3 : 0;
+      const hearts = winner.id === "lives3" ? 3
+        : winner.id === "continues" ? 1 : 0;
       continuePendingHearts += hearts;
       // Bonus (continues/lives handled here, not via applyWheelPrize
       // so no tokens bank and hearts are not double-counted).
@@ -3979,14 +4020,16 @@
       refreshInventory();
       refreshWheelBars();
       if (winner.id === "continues") {
-        // v99: spin again (chainable, no heart). Timer stays
-        // paused until the extra spin is tapped; ad stays disabled
-        // so banked bonuses can't be lost by switching to the ad.
+        // v99/v116: spin again (chainable); the labelled +1 LIFE is
+        // banked as a spare heart and shown in the indicators.
+        // Timer stays paused until the extra spin is tapped; ad
+        // stays disabled so banked bonuses can't be lost.
         continueExtraSpins += 1;
+        refreshWheelBars(); // v116: pills show banked ❤️ + extra spin
         continueResult.textContent =
-          `🎉 🎟️ SPIN AGAIN! One more round at ❤️×${continuePendingHearts} — no heart`;
+          `🎉 🎟️ SPIN AGAIN! +1 LIFE banked — ❤️×${continuePendingHearts} is safe`;
         const wheelSub = document.getElementById("continueWheelSub");
-        if (wheelSub) wheelSub.textContent = "🎡 SPIN AGAIN — 5,000 POINTS ENDS THE GAME!";
+        if (wheelSub) wheelSub.textContent = "🎡 SPIN AGAIN — BANKED LIFE IS SAFE!";
         continueMenu.classList.remove("wheel-used"); // v111: spin again = full color
         spinBtn.disabled = false;
         spinBtn.textContent = "🎡 SPIN AGAIN!";
@@ -7490,7 +7533,7 @@
       // A gift on the way already waited for Continue (v62).
       transitionDuration = 1.5;
       transitionTimer = transitionDuration;
-      mapBanner.innerHTML = `<b>Level ${arrived}</b><span>Get ready…</span>`;
+      mapBanner.innerHTML = `<b>Level ${arrived}</b><span>${levelStartSubLabel(arrived, gameMode)}</span>`;
       buzz(35);
     }
   }
@@ -8742,7 +8785,7 @@
     rayRectHitTime, clutchImminentTime,
     isStandaloneDisplay, isIOSDevice, fullscreenApiSupported, refreshFullscreenUI,
     classifyEphemeralStorage, // v112 incognito detection (pure)
-    worldForLevel, nextLevelSubLabel, // v113 next-level world label (pure)
+    worldForLevel, nextLevelSubLabel, levelStartSubLabel, // v113/v116 world labels (pure)
     transitionState: () => ({ label: transitionLabel, subLabel: transitionSubLabel, celebrating, state }),
     loadConsent, consentAllows, saveConsent, POLICY_VERSION,
     slowmoState: () => ({ active: slowmoActive, scale: slowmoScale, cooldown: slowmoCooldown }),
@@ -8858,7 +8901,11 @@
     wheelSegments: () => WHEEL.map((w) => ({ id: w.id, weight: w.weight, lines: w.lines, continueLines: w.continueLines })),
     forceWheelPrize: (id) => { forcedWheelPrize = id; },
     continueState: () => ({ wheelUsed: continueWheelUsed, continueUsed, lives, score, tokens: gifts.tokens, state,
-      extraSpins: continueExtraSpins, pendingHearts: continuePendingHearts, pendingSkip: continuePendingSkip, endWheelNote, sadSfx: sadSfxCount }),
+      extraSpins: continueExtraSpins, pendingHearts: continuePendingHearts, pendingSkip: continuePendingSkip, endWheelNote, sadSfx: sadSfxCount,
+      chainPrizes: continueChainPrizes,
+      livesPill: (document.getElementById("continueWheelLives") || {}).textContent,
+      tokensPill: (document.getElementById("continueWheelTokens") || {}).textContent,
+      scorePill: (document.getElementById("continueWheelScore") || {}).textContent }),
     // v114: stage an EXTRA completion with the wheel already spent,
     // so checks can prove completing EXTRA doesn't reset the wheel.
     extraCompleteTest: () => { continueWheelUsed = true; continueUsed = 2;
@@ -8873,6 +8920,7 @@
     setRun: (patch) => { if (patch.lives != null) lives = patch.lives;
       if (patch.score != null) score = patch.score;
       if (patch.level != null) level = patch.level;
+      if (patch.tokens != null) gifts.tokens = patch.tokens;
       if (patch.mode) gameMode = patch.mode; },
     freshWarning: () => ({ open: freshRunConfirmOpen(),
       title: freshRunTitle ? freshRunTitle.textContent : "",

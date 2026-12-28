@@ -2,7 +2,7 @@
    matching the Brick Jungle logo lettering. Latin subset; Hebrew/other
    glyphs fall through to the rounded system stack. */
 @font-face{font-family:"Luckiest Guy";font-style:normal;font-weight:400;
-  font-display:swap;src:url("luckiest-guy.woff2?v=115") format("woff2")}
+  font-display:swap;src:url("luckiest-guy.woff2?v=116") format("woff2")}
 :root{
   color-scheme:dark;
   --text:#f7f8ff; --muted:#aeb8e8; --accent:#ffd23f; --accent2:#ff7b54;
@@ -988,7 +988,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
    rich stone/wood textures, detailed SVG icons. */
 #overlay{background:
   linear-gradient(180deg,rgba(4,26,16,.18) 0%,transparent 26%,transparent 52%,rgba(3,20,12,.42) 82%,rgba(2,14,8,.72) 100%),
-  url("menu-bg.webp?v=115") center 42%/cover no-repeat,
+  url("menu-bg.webp?v=116") center 42%/cover no-repeat,
   linear-gradient(180deg,#0d4028,#04170f)}
 #overlay::before{display:none}
 .temple-decor{display:none!important}
@@ -1089,7 +1089,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
 /* Other menus: dimmed artwork behind stone panels */
 #pauseMenu,#panel,#continueMenu{
   background:linear-gradient(rgba(3,20,12,.72),rgba(3,20,12,.82)),
-    url("menu-bg.webp?v=115") center 42%/cover no-repeat,#06281a}
+    url("menu-bg.webp?v=116") center 42%/cover no-repeat,#06281a}
 @media(max-height:760px){
   .game-title-img{max-height:16.5dvh;width:min(88%,360px)}
   .inv-chip{min-height:42px}
@@ -1173,7 +1173,7 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(143,227,136,.85)
    emerald primary plaque, stone rows, wooden small buttons. */
 #pauseMenu,#panel,#continueMenu,#adOverlay,.confirm-overlay{
   background:linear-gradient(rgba(3,20,12,.66),rgba(3,20,12,.80)),
-    url("menu-bg.webp?v=115") center 42%/cover no-repeat,#06281a;
+    url("menu-bg.webp?v=116") center 42%/cover no-repeat,#06281a;
   backdrop-filter:none;-webkit-backdrop-filter:none}
 #pauseMenu .card,#panel .card,#continueMenu .card,#adOverlay .card,.confirm-card{
   background:
@@ -1429,7 +1429,7 @@ button{line-height:1.15}
 /* ---------- v81: Jungle Wheel (reference match, all wheels) ---------- */
 .wheel-overlay{padding:0!important;z-index:65;background:
   linear-gradient(180deg,rgba(3,20,12,.25),transparent 30%,transparent 62%,rgba(2,14,8,.66)),
-  url("menu-bg.webp?v=115") center 38%/cover no-repeat,#06281a;
+  url("menu-bg.webp?v=116") center 38%/cover no-repeat,#06281a;
   backdrop-filter:none;-webkit-backdrop-filter:none}
 .gift-wheel-overlay{z-index:72}
 .wheel-screen{position:relative;width:min(460px,100%);height:100dvh;max-height:100dvh;margin:0 auto;
@@ -2023,3 +2023,36 @@ button,.badge,.card h2,.compact-title{letter-spacing:.03em}
   box-shadow:inset 0 0 0 1.5px rgba(255,150,120,.35),inset 0 2px 0 rgba(255,220,200,.18)}
 #continueMenu.wheel-used .wheel-actions{grid-template-columns:1fr}
 #continueMenu.wheel-used .end-game-btn{min-height:44px;height:44px;font-size:.85rem}
+
+/* v116: end screens (game over + win/reward) sit on the bright
+   sunlit menu artwork; light mint text was unreadable there
+   (Tomer's screenshot). Dark temple panel behind all content,
+   cream text, darker leaderboard/stat rows. Buttons unchanged. */
+#overlay .end-card{
+  margin:12px;padding:20px 18px 16px;border-radius:26px;
+  background:linear-gradient(180deg,rgba(6,32,20,.88),rgba(3,20,12,.92));
+  box-shadow:inset 0 0 0 2px rgba(245,197,66,.45),
+    inset 0 2px 0 rgba(255,240,200,.18),0 18px 44px rgba(0,0,0,.55);
+  backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+#overlay .end-card .badge{background:rgba(6,40,24,.85);color:#ffe9a3;
+  box-shadow:inset 0 0 0 1.5px rgba(245,197,66,.65),0 4px 14px rgba(0,0,0,.4)}
+#overlay .end-card h2{margin:12px 0 8px;
+  filter:drop-shadow(0 3px 0 rgba(40,20,0,.65)) drop-shadow(0 6px 18px rgba(0,0,0,.6))}
+#overlay .end-card p{color:#eafff2;text-shadow:0 1px 3px rgba(0,0,0,.7)}
+#overlay .end-card p strong{color:#fff}
+#overlay .end-card .reset-note{color:#8ff5c0!important}
+#overlay .end-card .lb-row,#overlay .end-card .score-row{
+  background:rgba(4,26,16,.72);color:#fff;
+  box-shadow:inset 0 0 0 1.5px rgba(245,197,66,.30)}
+#overlay .end-card .lb-row.me{
+  background:linear-gradient(120deg,rgba(120,84,8,.78),rgba(96,52,10,.78));
+  box-shadow:inset 0 0 0 1.5px rgba(255,210,63,.75)}
+#overlay .end-card .reward-stats div{background:rgba(4,26,16,.72);
+  box-shadow:inset 0 0 0 1.5px rgba(245,197,66,.30);color:#fff}
+#overlay .end-card .reward-stats span{color:#cdeeda}
+#overlay .end-card .reward-score small{color:#cdeeda}
+#overlay .end-card .challenge-vs{color:#fff}
+@media(max-height:700px){
+  #overlay .end-card{margin:8px;padding:14px 14px 12px}
+  #overlay .end-card h2{margin:8px 0 6px}
+}

@@ -1469,6 +1469,23 @@
   function worldForLevel(n) {
     return WORLDS[Math.min(WORLDS.length - 1, Math.floor((Math.max(1, n) - 1) / 25))];
   }
+  // v113: celebration sublabel for the NEXT level. The world name must
+  // always be the next level's world — previously the gift-chest and
+  // boss branches replaced this line entirely, so at every world
+  // boundary (25->26, 50->51, ... — all boss levels with a chest
+  // waiting) the new world was never announced and players only ever
+  // saw the plain "Next: Level N · Jungle Trail" line inside world 1.
+  function nextLevelSubLabel(next, opts) {
+    const o = opts || {};
+    const world = worldForLevel(next);
+    const newWorld = next % 25 === 1 && next > 1;
+    let label;
+    if (o.bossNext) label = `🦍 Next: BOSS LEVEL ${next} · ${world.name}`;
+    else if (newWorld && !o.pendingChest) label = `${world.icon} New world: ${world.name} · Level ${next}!`;
+    else label = `Next: Level ${next} · ${world.icon} ${world.name}`;
+    if (o.pendingChest) label += " · 🎁 gift waiting";
+    return label;
+  }
   // Pattern families: score(r,c) in ~[0,1]; the top-K scoring cells (plus
   // seeded jitter) become bricks, so every family yields an exact brick
   // count at any difficulty. sym families are mirrored left-right.
@@ -3078,7 +3095,9 @@
     transitionDuration = 3;
     transitionTimer = 3;
     transitionLabel = boss ? `🦍 BOSS LEVEL ${level}` : `Level ${level}`;
-    transitionSubLabel = "Get ready…";
+    transitionSubLabel = ["normal", "ranked", "challenge"].includes(gameMode)
+      ? `${worldForLevel(level).icon} ${worldForLevel(level).name} · Get ready…`
+      : "Get ready…";
     showMessage(transitionLabel, 3);
     applyPendingPower();
   }
@@ -3189,10 +3208,8 @@
     transitionLabel = skipped
       ? `⏭ Level ${completedLevel} skipped!`
       : `🎉 Level ${completedLevel} complete!`;
-    transitionSubLabel = pendingChest ? `🎁 A gift chest is waiting…`
-      : boss ? `🦍 Next: BOSS LEVEL ${level}`
-      : level % 25 === 1 && level > 1 ? `${worldForLevel(level).icon} New world: ${worldForLevel(level).name}!`
-      : `Next: Level ${level} · ${worldForLevel(level).name}`;
+    transitionSubLabel = nextLevelSubLabel(level,
+      { bossNext: !!boss, pendingChest: !!pendingChest });
     showMessage(transitionLabel, transitionDuration);
     countdownPhase = false;
     celebrationChimeDone = false;
@@ -5257,9 +5274,16 @@
         ctx.strokeText(String(count), W / 2, H * (celebrating ? 0.665 : 0.58));
         ctx.fillText(String(count), W / 2, H * (celebrating ? 0.665 : 0.58));
       }
-      ctx.font = `700 ${Math.round(W * 0.04)}px 'Luckiest Guy',system-ui`;
+      const subText = transitionSubLabel || "Get ready…";
+      let subSize = Math.round(W * 0.04);
+      ctx.font = `700 ${subSize}px 'Luckiest Guy',system-ui`;
+      const subW = ctx.measureText(subText).width;
+      if (subW > W * 0.94) { // v113: shrink long next-world/gift lines to fit
+        subSize = Math.max(10, Math.floor(subSize * (W * 0.94) / subW));
+        ctx.font = `700 ${subSize}px 'Luckiest Guy',system-ui`;
+      }
       ctx.fillStyle = "rgba(255,255,255,.85)";
-      ctx.fillText(transitionSubLabel || "Get ready…", W / 2, H * (celebrating ? 0.725 : 0.64));
+      ctx.fillText(subText, W / 2, H * (celebrating ? 0.725 : 0.64));
       ctx.restore();
     }
     // Floating score popups
@@ -6753,7 +6777,7 @@
     ctx.font = `1000 ${17 * s}px 'Luckiest Guy',system-ui`;
     ctx.fillStyle = "#ffd23f";
     ctx.fillText(extraText, w - 18 * s, timerY + 21 * s);
-    if (messageTimer > 0 && message) {
+    if (messageTimer > 0 && message && state !== "transition") { // v113: no duplicate of the big transition label
       ctx.textAlign = "center";
       ctx.font = `1000 ${34 * s}px 'Luckiest Guy',system-ui`;
       ctx.lineWidth = 7;
@@ -8653,6 +8677,8 @@
     rayRectHitTime, clutchImminentTime,
     isStandaloneDisplay, isIOSDevice, fullscreenApiSupported, refreshFullscreenUI,
     classifyEphemeralStorage, // v112 incognito detection (pure)
+    worldForLevel, nextLevelSubLabel, // v113 next-level world label (pure)
+    transitionState: () => ({ label: transitionLabel, subLabel: transitionSubLabel, celebrating, state }),
     loadConsent, consentAllows, saveConsent, POLICY_VERSION,
     slowmoState: () => ({ active: slowmoActive, scale: slowmoScale, cooldown: slowmoCooldown }),
     rngSequence(seed, n) {

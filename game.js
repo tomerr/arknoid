@@ -2464,7 +2464,7 @@
     c.fillText("🌿 Brick Jungle", 540, 940);
     c.fillStyle = "#8f99c9";
     c.font = "700 38px 'Luckiest Guy',system-ui";
-    c.fillText("tomerr.github.io/arknoid", 540, 1000);
+    c.fillText("ark.tomerr.com", 540, 1000);
     return card;
   }
   async function shareResultCard(title, bigScore, subText, fallbackText, url) {

@@ -2066,7 +2066,9 @@
   // First launch (and whenever the policy version changes) the player
   // chooses: analytics, leaderboard sharing, personalised ads.
   // Accept all and Essential only are equally prominent; toggles are
-  // never pre-ticked for a new player. Choices persist on-device and
+  // pre-ticked ON for a new player (v119, Tomer's call) — nothing is
+  // recorded or sent until the player taps a save/accept button, and
+  // any toggle can be switched off first. Choices persist on-device and
   // can be changed/withdrawn in Settings -> Privacy Choices.
   // Analytics events and leaderboard submissions are gated on these.
   const POLICY_VERSION = 1;
@@ -2095,9 +2097,11 @@
     consentReturnToSettings = !!fromSettings;
     const current = loadConsent();
     const set = (id, on) => { const el = consentEl(id); if (el) el.checked = !!on; };
-    set("consentAnalytics", current && current.analytics);
-    set("consentLeaderboard", current && current.leaderboard);
-    set("consentAds", current && current.ads);
+    // v119: fresh player (no stored consent) -> all toggles ON by
+    // default; returning player -> stored choices exactly as saved.
+    set("consentAnalytics", current ? current.analytics : true);
+    set("consentLeaderboard", current ? current.leaderboard : true);
+    set("consentAds", current ? current.ads : true);
     const overlay = consentEl("consentOverlay");
     if (overlay) overlay.classList.remove("hidden");
   }
@@ -8810,7 +8814,7 @@
     classifyEphemeralStorage, // v112 incognito detection (pure)
     worldForLevel, nextLevelSubLabel, levelStartSubLabel, // v113/v116 world labels (pure)
     transitionState: () => ({ label: transitionLabel, subLabel: transitionSubLabel, celebrating, state }),
-    loadConsent, consentAllows, saveConsent, POLICY_VERSION,
+    loadConsent, consentAllows, saveConsent, showConsentSheet, POLICY_VERSION, // v119 defaults
     slowmoState: () => ({ active: slowmoActive, scale: slowmoScale, cooldown: slowmoCooldown }),
     rngSequence(seed, n) {
       let state = seed >>> 0;

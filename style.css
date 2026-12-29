@@ -2056,3 +2056,13 @@ button,.badge,.card h2,.compact-title{letter-spacing:.03em}
   #overlay .end-card{margin:8px;padding:14px 14px 12px}
   #overlay .end-card h2{margin:8px 0 6px}
 }
+
+/* v119: consent sheet fits short phone screens without scrolling */
+@media (max-height:700px){
+  .consent-text{font-size:.85rem;line-height:1.35;margin:4px 0 8px}
+  .consent-rows{gap:7px}
+  .consent-menu{margin-top:10px}
+  .consent-menu .primary,.consent-menu .secondary{min-height:44px}
+  .consent-row{padding:8px 12px}
+  .consent-card .compact-title{font-size:1.7rem!important;margin:4px 0 6px!important}
+}

@@ -2066,3 +2066,19 @@ button,.badge,.card h2,.compact-title{letter-spacing:.03em}
   .consent-row{padding:8px 12px}
   .consent-card .compact-title{font-size:1.7rem!important;margin:4px 0 6px!important}
 }
+
+/* v120: Android menu chips (Tomer screenshot) — with 3+ inventory
+   chips (Shield + Super Shield + Continue) the labels overflowed
+   their plaques: SUPER SHIELD ran to the edge and CONTINUE lost
+   its ×count. Shrink type/icons/gaps when 3+ chips share the row
+   so every label + count sits centred inside its plaque. */
+.inventory-row:has(> .inv-chip:nth-child(3)){gap:6px}
+.inventory-row:has(> .inv-chip:nth-child(3)) .inv-chip{
+  font-size:clamp(10.5px,3vw,13px);letter-spacing:.01em;gap:4px;
+  padding-left:16px;padding-right:16px;text-align:center;line-height:1.1}
+.inventory-row:has(> .inv-chip:nth-child(3)) .inv-icon svg{width:22px}
+.inventory-row:has(> .inv-chip:nth-child(3)) .inv-icon.inv-ticket svg{width:30px}
+.inventory-row:has(> .inv-chip:nth-child(4)) .inv-chip{
+  font-size:clamp(10px,2.8vw,12px);padding-left:13px;padding-right:13px}
+.inventory-row:has(> .inv-chip:nth-child(4)) .inv-icon svg{width:18px}
+.inventory-row:has(> .inv-chip:nth-child(4)) .inv-icon.inv-ticket svg{width:25px}

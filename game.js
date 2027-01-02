@@ -468,7 +468,7 @@
     [fullscreenBtn, pauseFullscreenBtn].forEach((btn) => {
       if (!btn) return;
       btn.classList.toggle("hidden", standalone);
-      btn.textContent = inFullscreen ? "⛶ Exit full screen" : "⛶ Full Screen";
+      btn.innerHTML = `<span class="wood-icon" aria-hidden="true">⤢</span><span>${inFullscreen ? "Exit Full Screen" : "Full Screen"}</span>`;
     });
   }
   function openFullscreenSheet() {
@@ -8687,6 +8687,105 @@
   if (pauseMissionsBtn) pauseMissionsBtn.addEventListener("click", openMissions);
   const pauseScoresBtn = document.getElementById("pauseScoresBtn");
   if (pauseScoresBtn) pauseScoresBtn.addEventListener("click", () => openScores("classic"));
+
+  // v122: swipeable bottom menu — swipe left/right on the nav bar
+  // or while a nav panel/map is open to move between tabs in order
+  // (Missions, Level Map, Home, Leaders, Settings). No wrap at the
+  // ends. Swipe-Home closes the panel/map back to the menu you came
+  // from (tapping Home in pause still quits to the main menu).
+  const NAV_ORDER = ["missions", "map", "home", "leaders", "settings"];
+  let navIndex = 2, navContext = "main", navSwipeAt = 0;
+  const navBtns = {
+    main: { missions: missionsBtn, map: mapBtn, home: homeBtn, leaders: scoresBtn, settings: navSettingsBtn },
+    pause: { missions: pauseMissionsBtn, map: pauseMapBtn, home: mainMenuBtn, leaders: pauseScoresBtn, settings: pauseSettingsBtn }
+  };
+  const navDots = document.createElement("div");
+  navDots.className = "nav-dots hidden";
+  if (navDots.setAttribute) navDots.setAttribute("aria-hidden", "true");
+  navDots.innerHTML = NAV_ORDER.map(() => "<i></i>").join("");
+  const qs = (sel, root) => { try { return (root || document).querySelector(sel); } catch (e) { return null; } };
+  const qsa = (sel, root) => { try { return [...(root || document).querySelectorAll(sel)]; } catch (e) { return []; } };
+  if (panel && qs(".card", panel)) qs(".card", panel).appendChild(navDots);
+  function navUpdateDots() {
+    const show = panel && !panel.classList.contains("hidden") && NAV_ORDER[navIndex] !== "home";
+    navDots.classList.toggle("hidden", !show);
+    [...navDots.children].forEach((d, i) => d.classList.toggle("on", i === navIndex));
+    qsa(".menu-nav .nav-tab").forEach((t) => t.classList.remove("nav-selected"));
+    const cur = navBtns[navContext] && navBtns[navContext][NAV_ORDER[navIndex]];
+    if (cur) cur.classList.add("nav-selected");
+  }
+  function navSlide(dir) {
+    const el = (panel && !panel.classList.contains("hidden") && qs(".card", panel))
+      || qs(".start-card")
+      || (pauseMenu && qs(".card", pauseMenu));
+    if (!el) return;
+    el.classList.remove("nav-slide-left", "nav-slide-right");
+    void el.offsetWidth;
+    el.classList.add(dir > 0 ? "nav-slide-right" : "nav-slide-left");
+  }
+  function navGo(index, dir) {
+    if (index < 0 || index >= NAV_ORDER.length) return false; // no wrap
+    navIndex = index;
+    const tab = NAV_ORDER[index];
+    if (tab === "home") {
+      forceClosePanel();
+      if (mapOpen) closeMap();
+    } else if (tab === "map") {
+      forceClosePanel();
+      openMap(navContext === "pause" ? "pause" : "start");
+    } else {
+      if (mapOpen) closeMap();
+      const btn = navBtns[navContext][tab];
+      if (btn) btn.click();
+    }
+    navSlide(dir || 1);
+    navUpdateDots();
+    return true;
+  }
+  function navSwipe(dir) { // dir +1 = swipe left = next tab
+    if (state === "playing") return;
+    navGo(navIndex + dir, dir);
+  }
+  // Track taps so swipes start from the tab you're actually on.
+  qsa(".menu-nav").forEach((nav) => {
+    const ctx = nav.classList.contains("pause-nav") ? "pause" : "main";
+    qsa(".nav-tab", nav).forEach((tabBtn, i) => {
+      tabBtn.addEventListener("click", () => {
+        if (Date.now() - navSwipeAt < 400) return; // click trailing a swipe
+        navContext = ctx; navIndex = i;
+        setTimeout(navUpdateDots, 0);
+      }, true);
+    });
+  });
+  if (panelClose) panelClose.addEventListener("click", () => { navIndex = 2; setTimeout(navUpdateDots, 0); });
+  const mapCloseBtnEl = document.getElementById("mapCloseBtn");
+  if (mapCloseBtnEl) mapCloseBtnEl.addEventListener("click", () => { navIndex = 2; });
+  function addNavSwipe(el, ctx) {
+    if (!el) return;
+    let sx = 0, sy = 0, tracking = false;
+    el.addEventListener("touchstart", (e) => {
+      if (e.touches.length !== 1) { tracking = false; return; }
+      const t = e.target;
+      if (t && /INPUT|SELECT|TEXTAREA/.test(t.tagName || "")) { tracking = false; return; }
+      sx = e.touches[0].clientX; sy = e.touches[0].clientY; tracking = true;
+    }, { passive: true });
+    el.addEventListener("touchend", (e) => {
+      if (!tracking || !e.changedTouches.length) return;
+      tracking = false;
+      const dx = e.changedTouches[0].clientX - sx;
+      const dy = e.changedTouches[0].clientY - sy;
+      if (el === panel && navIndex === 2) return; // not a nav panel
+      if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.5) return; // tap or vertical scroll
+      if (ctx) navContext = ctx;
+      else if (state === "paused") navContext = "pause";
+      navSwipeAt = Date.now();
+      navSwipe(dx < 0 ? 1 : -1);
+    }, { passive: true });
+  }
+  addNavSwipe(qs(".main-nav"), "main");
+  addNavSwipe(qs(".pause-nav"), "pause");
+  addNavSwipe(panel, null);
+  addNavSwipe(document.getElementById("mapOverlay"), null);
   if (nameDiceBtn) nameDiceBtn.addEventListener("click", () => {
     const name = rerollPlayerName();
     showToast(`🎲 You're ${name} now!`);

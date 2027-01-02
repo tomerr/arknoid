@@ -2231,3 +2231,64 @@ button,.badge,.card h2,.compact-title{letter-spacing:.03em}
   font-size:clamp(10px,2.7vw,12px);padding-left:16px;padding-right:16px;gap:3px}
 #pauseMenu .inventory-row:has(> .inv-chip:nth-child(3)) .inv-icon svg{width:18px}
 #pauseMenu .inventory-row:has(> .inv-chip:nth-child(3)) .inv-icon.inv-ticket svg{width:24px}
+
+/* v122: aligned box text (Tomer screenshot) — every secondary box
+   and nav tab is icon-over-label on fixed rows: icon row and a
+   reserved 2-line label block, so 1-line and 2-line labels share
+   the same first-line baseline and icons line up across the row. */
+.main-secondary .small-btn,.pause-menu .pause-secondary .small-btn{
+  display:grid;grid-template-rows:24px 27px;align-items:center;justify-items:center;
+  align-content:center;gap:2px;min-height:62px;padding:6px 2px;
+  font-size:clamp(10.5px,2.9vw,12.5px);line-height:1.08;text-align:center}
+.main-secondary .small-btn>span:last-child,
+.pause-menu .pause-secondary .small-btn>span:last-child{
+  align-self:start;white-space:normal;text-align:center;line-height:1.08;max-width:100%}
+.main-secondary .wood-icon,.pause-menu .pause-secondary .wood-icon{
+  width:20px;height:20px;font-size:.85rem;margin:0}
+.main-secondary .wood-icon-wide{width:28px;height:24px;display:grid;place-items:center}
+.main-secondary .wood-icon-wide svg{width:28px}
+/* Nav tabs: fixed icon/label/sub rows; tabs without a sub-label
+   reserve its height so all labels share one baseline. */
+.nav-tab{justify-content:flex-end}
+.nav-icon{height:34px;align-items:flex-end}
+.nav-label{height:15px;display:flex;align-items:flex-end;line-height:1}
+.nav-sub{height:10px;line-height:10px}
+.nav-tab:not(:has(.nav-sub)){padding-bottom:19px}
+.nav-home .nav-label{height:15px}
+@media(max-height:700px){
+  .nav-icon{height:29px}
+  .nav-tab:not(:has(.nav-sub)){padding-bottom:17px}
+  .main-secondary .small-btn,.pause-menu .pause-secondary .small-btn{
+    grid-template-rows:20px 25px;min-height:54px}
+}
+/* v122: Play / Resume substantially larger (fills the empty middle) */
+#resumeSavedBtn,#playClassicBtn{min-height:clamp(86px,13.5dvh,112px);
+  font-size:clamp(26px,7vw,34px);padding:12px 18px}
+#resumeSavedBtn small,#playClassicBtn small{font-size:clamp(13px,3.6vw,16px)}
+.resume-main .play-icon svg,#playClassicBtn .play-icon svg{width:clamp(54px,14vw,68px)}
+#resumeBtn{min-height:78px;font-size:clamp(24px,6.4vw,30px)}
+@media(max-height:700px){
+  #resumeSavedBtn,#playClassicBtn{min-height:74px;font-size:clamp(23px,6.2vw,27px);padding:9px 14px}
+  .resume-main .play-icon svg,#playClassicBtn .play-icon svg{width:46px}
+  #resumeBtn{min-height:66px}
+}
+@media(max-height:640px){
+  #resumeSavedBtn,#playClassicBtn{min-height:66px;font-size:22px}
+  #resumeBtn{min-height:60px}
+}
+/* v122: swipeable bottom menu — slide transition + position dots */
+@keyframes navSlideFromRight{from{transform:translateX(46px);opacity:.25}to{transform:none;opacity:1}}
+@keyframes navSlideFromLeft{from{transform:translateX(-46px);opacity:.25}to{transform:none;opacity:1}}
+.nav-slide-right{animation:navSlideFromRight .26s ease}
+.nav-slide-left{animation:navSlideFromLeft .26s ease}
+.nav-dots{display:flex;gap:6px;justify-content:center;margin-top:10px}
+.nav-dots.hidden{display:none}
+.nav-dots i{width:7px;height:7px;border-radius:50%;background:rgba(247,234,208,.35)}
+.nav-dots i.on{background:#f5c542;transform:scale(1.25)}
+.menu-nav{touch-action:pan-y}
+/* v122 alignment fix: single full-width grid column so labels
+   centre in the box; force grid on every secondary button. */
+.main-secondary .small-btn,.pause-menu .pause-secondary .small-btn{
+  display:grid!important;grid-template-columns:minmax(0,1fr)}
+.main-secondary .small-btn>span:last-child,
+.pause-menu .pause-secondary .small-btn>span:last-child{width:100%}

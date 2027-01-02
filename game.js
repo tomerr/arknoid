@@ -8706,11 +8706,46 @@
   const qs = (sel, root) => { try { return (root || document).querySelector(sel); } catch (e) { return null; } };
   const qsa = (sel, root) => { try { return [...(root || document).querySelectorAll(sel)]; } catch (e) { return []; } };
   if (panel && qs(".card", panel)) qs(".card", panel).appendChild(navDots);
+  // v124: the down menu stays visible on every screen opened from
+  // it (Missions / Level Map / Leaders / Settings panels + map).
+  // A fixed clone of the main nav sits above panel/map; the menus
+  // themselves keep their in-card nav (Home selected there).
+  const persistentNav = document.getElementById("persistentNav");
+  if (persistentNav) {
+    qsa(".main-nav .nav-tab").forEach((tabBtn, i) => {
+      const clone = tabBtn.cloneNode(true);
+      clone.removeAttribute("id");
+      clone.classList.remove("nav-selected");
+      qsa("[id]", clone).forEach((n) => n.removeAttribute("id"));
+      clone.addEventListener("click", () => {
+        if (i === navIndex && NAV_ORDER[i] !== "home") return; // already here
+        navGo(i, i > navIndex ? 1 : -1);
+      });
+      persistentNav.appendChild(clone);
+    });
+  }
+  function navPersistentVisible() {
+    const consent = document.getElementById("consentOverlay");
+    if (consent && !consent.classList.contains("hidden")) return false;
+    if (mapOpen && mapMode === "menu") return true;
+    return !!(panel && !panel.classList.contains("hidden") && NAV_ORDER[navIndex] !== "home");
+  }
+  function navSyncPersistent() {
+    const show = navPersistentVisible();
+    if (persistentNav) {
+      persistentNav.classList.toggle("hidden", !show);
+      qsa(".nav-tab", persistentNav).forEach((t, i) =>
+        t.classList.toggle("nav-selected", i === navIndex));
+    }
+    document.body.classList.toggle("nav-persistent-on", show);
+    return show;
+  }
   function navUpdateDots() {
-    const show = panel && !panel.classList.contains("hidden") && NAV_ORDER[navIndex] !== "home";
+    const persistent = navSyncPersistent();
+    const show = !persistent && panel && !panel.classList.contains("hidden") && NAV_ORDER[navIndex] !== "home";
     navDots.classList.toggle("hidden", !show);
     [...navDots.children].forEach((d, i) => d.classList.toggle("on", i === navIndex));
-    qsa(".menu-nav .nav-tab").forEach((t) => t.classList.remove("nav-selected"));
+    qsa(".menu-nav:not(.persistent-nav) .nav-tab").forEach((t) => t.classList.remove("nav-selected"));
     const cur = navBtns[navContext] && navBtns[navContext][NAV_ORDER[navIndex]];
     if (cur) cur.classList.add("nav-selected");
   }
@@ -8747,7 +8782,7 @@
     navGo(navIndex + dir, dir);
   }
   // Track taps so swipes start from the tab you're actually on.
-  qsa(".menu-nav").forEach((nav) => {
+  qsa(".menu-nav:not(.persistent-nav)").forEach((nav) => {
     const ctx = nav.classList.contains("pause-nav") ? "pause" : "main";
     qsa(".nav-tab", nav).forEach((tabBtn, i) => {
       tabBtn.addEventListener("click", () => {
@@ -8758,6 +8793,23 @@
     });
   });
   if (panelClose) panelClose.addEventListener("click", () => { navIndex = 2; setTimeout(navUpdateDots, 0); });
+  // v124: Settings via the top-right gear is a down-menu screen too;
+  // How to Play / Game Type are not, so the bar hides there.
+  if (menuBtn) menuBtn.addEventListener("click", () => {
+    navContext = "main"; navIndex = 4; setTimeout(navUpdateDots, 0);
+  });
+  [infoBtn, pauseInfoBtn, startBtn].forEach((btn) => {
+    if (btn) btn.addEventListener("click", () => { navIndex = 2; setTimeout(navUpdateDots, 0); });
+  });
+  // Panel/map/consent visibility changes (open, close, sub-panels)
+  // re-sync the persistent bar.
+  if (typeof MutationObserver !== "undefined") {
+    const navObserver = new MutationObserver(() => navUpdateDots());
+    [panel, document.getElementById("mapOverlay"),
+     document.getElementById("consentOverlay")].forEach((el) => {
+      if (el) navObserver.observe(el, { attributes: true, attributeFilter: ["class"] });
+    });
+  }
   const mapCloseBtnEl = document.getElementById("mapCloseBtn");
   if (mapCloseBtnEl) mapCloseBtnEl.addEventListener("click", () => { navIndex = 2; });
   // v123: swipe anywhere on the menu (not just the nav bar) moves
@@ -8774,12 +8826,15 @@
   }, true);
   function navSwipeContext(el) {
     if (state === "playing" || state === "transition" || state === "continue") return null;
+    if (el === persistentNav) return navContext;
     if (el === panel) return navIndex !== 2 ? navContext : null; // nav panel only
     if (el === overlay) return qs(".start-card", overlay) ? "main" : null;
     if (el === pauseMenu) return "pause";
     return navContext; // map overlay
   }
   function navFollowEl(el) {
+    if (el === persistentNav) return (panel && !panel.classList.contains("hidden"))
+      ? qs(".card", panel) : document.getElementById("mapOverlay");
     if (el === panel) return qs(".card", panel);
     if (el === overlay) return qs(".start-card", overlay);
     if (el === pauseMenu) return qs(".card", pauseMenu);
@@ -8839,6 +8894,7 @@
   addNavSwipe(pauseMenu);
   addNavSwipe(panel);
   addNavSwipe(document.getElementById("mapOverlay"));
+  addNavSwipe(persistentNav);
   if (nameDiceBtn) nameDiceBtn.addEventListener("click", () => {
     const name = rerollPlayerName();
     showToast(`🎲 You're ${name} now!`);

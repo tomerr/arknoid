@@ -8671,6 +8671,22 @@
   }
 
   if (missionsBtn) missionsBtn.addEventListener("click", openMissions);
+  // v121: bottom nav tabs (main + pause share the structure)
+  const homeBtn = document.getElementById("homeBtn");
+  if (homeBtn) homeBtn.addEventListener("click", () => {
+    // Already home: gentle pulse, nothing else (never starts/resets).
+    homeBtn.classList.remove("home-pulse");
+    void homeBtn.offsetWidth;
+    homeBtn.classList.add("home-pulse");
+  });
+  const navSettingsBtn = document.getElementById("navSettingsBtn");
+  if (navSettingsBtn) navSettingsBtn.addEventListener("click", () => {
+    if (!overlay.classList.contains("link-intro")) openSettings();
+  });
+  const pauseMissionsBtn = document.getElementById("pauseMissionsBtn");
+  if (pauseMissionsBtn) pauseMissionsBtn.addEventListener("click", openMissions);
+  const pauseScoresBtn = document.getElementById("pauseScoresBtn");
+  if (pauseScoresBtn) pauseScoresBtn.addEventListener("click", () => openScores("classic"));
   if (nameDiceBtn) nameDiceBtn.addEventListener("click", () => {
     const name = rerollPlayerName();
     showToast(`🎲 You're ${name} now!`);

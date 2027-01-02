@@ -2082,3 +2082,152 @@ button,.badge,.card h2,.compact-title{letter-spacing:.03em}
   font-size:clamp(10px,2.8vw,12px);padding-left:13px;padding-right:13px}
 .inventory-row:has(> .inv-chip:nth-child(4)) .inv-icon svg{width:18px}
 .inventory-row:has(> .inv-chip:nth-child(4)) .inv-icon.inv-ticket svg{width:25px}
+
+/* v121: bottom navigation bar (Tomer reference structure, our art).
+   Big green Resume/Play stays primary above; full-width stone nav
+   bar pinned to the bottom, 5 tabs, centre Home raised + selected.
+   Game Type / How to Play / Full Screen / Restart move to a compact
+   wooden secondary row above the bar; Privacy/Terms above that. */
+.menu-spacer{flex:1 1 auto;min-height:6px}
+.game-title-img{max-height:25dvh}
+@media(max-height:760px){.game-title-img{max-height:19dvh}}
+@media(max-height:640px){.game-title-img{max-height:15dvh}}
+.start-card .main-secondary{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;
+  margin-top:clamp(8px,1.4dvh,12px)}
+.start-card .main-secondary .small-btn{min-height:46px;padding:5px 2px;gap:3px;
+  font-size:clamp(10px,2.85vw,12.5px);letter-spacing:0;white-space:nowrap;overflow:hidden}
+.main-secondary .wood-icon{width:17px;height:17px;flex:0 0 auto;font-size:.85rem}
+.main-secondary .wood-icon-wide{width:24px;height:auto;background:none;box-shadow:none}
+.main-secondary .wood-icon-wide svg{width:24px;height:auto;display:block}
+.start-card .legal-links{flex:0 0 auto;margin:8px 0 0;text-align:center}
+.menu-nav{position:relative;z-index:2;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+  align-items:stretch;margin-top:12px;padding:0 4px calc(4px + var(--sab,0px));
+  background:
+    repeating-linear-gradient(125deg,transparent 0 46px,rgba(0,0,0,.14) 46px 48px),
+    linear-gradient(180deg,#14532d,#0a3520 55%,#06281a);
+  box-shadow:inset 0 2px 0 rgba(245,197,66,.75),inset 0 5px 0 rgba(255,244,200,.14),
+    0 -10px 26px rgba(0,0,0,.45)}
+.start-card .main-nav{flex:0 0 auto;margin-left:-16px;margin-right:-16px;
+  margin-bottom:calc(-10px - var(--sab,0px))}
+.nav-tab{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+  gap:2px;min-height:68px;padding:8px 1px 7px;border:0;border-radius:0;background:none;
+  color:#f7ead0;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.nav-tab+.nav-tab{box-shadow:inset 1px 0 0 rgba(245,197,66,.22)}
+.nav-tab:active{background:rgba(245,197,66,.14)}
+.nav-icon{display:flex;align-items:flex-end;justify-content:center;height:34px;pointer-events:none}
+.nav-icon svg{width:44px;height:auto;max-height:34px;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5))}
+.nav-label{font-size:clamp(10px,2.9vw,12px);font-weight:1000;letter-spacing:.02em;
+  text-transform:uppercase;line-height:1.05;white-space:nowrap;color:#fff7e0;
+  text-shadow:0 1px 0 rgba(0,0,0,.75);pointer-events:none}
+.nav-sub{font-size:8.5px;font-weight:800;line-height:1;white-space:nowrap;color:#cdeeda;
+  text-shadow:0 1px 0 rgba(0,0,0,.75);pointer-events:none}
+.nav-sub.missions-done{color:#7dff8a}
+.nav-tab.nav-home{margin:-16px 3px 0;min-height:84px;padding-top:10px;border-radius:18px 18px 0 0;
+  background:
+    repeating-linear-gradient(125deg,transparent 0 40px,rgba(60,48,30,.16) 40px 42px),
+    linear-gradient(180deg,#2fbf71,#149a57 55%,#0d7a45);
+  box-shadow:inset 0 0 0 2px rgba(245,197,66,.85),inset 0 2px 0 rgba(255,255,255,.4),
+    0 -8px 20px rgba(0,0,0,.45)}
+.nav-home .nav-icon{height:42px}
+.nav-home .nav-icon svg{width:52px;max-height:42px}
+.nav-home .nav-label{font-size:clamp(12px,3.4vw,14px);color:#ffe9a3}
+.nav-home.home-pulse{animation:homePulse .45s ease}
+@keyframes homePulse{0%{transform:scale(1)}40%{transform:scale(1.06)}100%{transform:scale(1)}}
+/* Pause: same structure inside the card */
+.pause-menu .pause-secondary{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:2px}
+.pause-menu .pause-secondary .small-btn{min-height:44px;padding:5px 2px;gap:3px;border-radius:12px;
+  font-size:clamp(10px,2.85vw,12.5px);letter-spacing:0;white-space:nowrap;overflow:hidden;
+  color:#fff3d6;text-shadow:0 1px 0 rgba(60,32,8,.8);
+  background:repeating-linear-gradient(0deg,transparent 0 9px,rgba(90,50,16,.28) 9px 11px),
+    linear-gradient(180deg,#c98d4e,#a96f35 55%,#87551f);
+  box-shadow:inset 0 2px 0 rgba(255,230,180,.55),inset 0 0 0 2px rgba(70,42,12,.75),
+    inset 0 -5px 8px rgba(0,0,0,.3),0 8px 18px rgba(0,0,0,.42)}
+.pause-menu .pause-nav{margin:14px -18px -18px;border-radius:0 0 24px 24px;padding-bottom:6px}
+@media(max-height:700px){
+  .nav-tab{min-height:60px;padding-top:6px}
+  .nav-icon{height:29px}.nav-icon svg{width:38px;max-height:29px}
+  .nav-tab.nav-home{min-height:74px;margin-top:-13px}
+  .nav-home .nav-icon{height:36px}.nav-home .nav-icon svg{width:46px;max-height:36px}
+  .start-card .main-secondary .small-btn{min-height:42px}
+  .pause-menu .pause-secondary .small-btn{min-height:40px}
+}
+
+/* v121 fixes: #startBtn is now a wooden secondary button, not the
+   old green primary tile — strip the legacy primary styling. */
+.main-secondary #startBtn{width:auto;align-self:stretch;min-height:46px;margin:0;
+  clip-path:none;border-radius:12px;font-size:clamp(10px,2.85vw,12.5px);
+  letter-spacing:0;color:#fff3d6;text-shadow:0 1px 0 rgba(60,32,8,.8);
+  background:repeating-linear-gradient(0deg,transparent 0 9px,rgba(90,50,16,.28) 9px 11px),
+    linear-gradient(180deg,#c98d4e,#a96f35 55%,#87551f);
+  box-shadow:inset 0 2px 0 rgba(255,230,180,.55),inset 0 0 0 2px rgba(70,42,12,.75),
+    inset 0 -5px 8px rgba(0,0,0,.3),0 8px 18px rgba(0,0,0,.42)}
+.main-secondary #startBtn::before{display:none}
+.main-secondary .small-btn{display:flex;align-items:center;justify-content:center}
+.pause-menu .pause-secondary .small-btn{display:flex;align-items:center;justify-content:center;
+  background:repeating-linear-gradient(0deg,transparent 0 9px,rgba(90,50,16,.28) 9px 11px),
+    linear-gradient(180deg,#c98d4e,#a96f35 55%,#87551f)!important}
+/* Pause chips: 3 across must keep counts inside the plaque (v120) */
+.pause-menu .inventory-row:has(> .inv-chip:nth-child(3)) .inv-chip{
+  font-size:clamp(10.5px,3vw,13px);padding-left:15px;padding-right:15px;gap:4px}
+.pause-menu .inventory-row:has(> .inv-chip:nth-child(3)) .inv-icon svg{width:20px}
+.pause-menu .inventory-row:has(> .inv-chip:nth-child(3)) .inv-icon.inv-ticket svg{width:28px}
+/* Nav bar sits flush with the viewport bottom */
+.start-card .main-nav{margin-bottom:calc(-14px - var(--sab,0px))}
+/* Link-intro (challenge/name/custom link): accept button goes big
+   green again, spanning the secondary row; others drop below it. */
+#overlay.link-intro .main-secondary{grid-template-columns:repeat(3,minmax(0,1fr))}
+#overlay.link-intro .main-secondary #startBtn{grid-column:1/-1;order:-1;width:100%;
+  min-height:58px;font-size:clamp(1.05rem,3dvh,1.35rem);white-space:normal;color:#ffe9a3;
+  background:linear-gradient(180deg,#2fbf71,#149a57 50%,#0d7a45);
+  box-shadow:inset 0 0 0 2px rgba(245,197,66,.75),inset 0 2px 0 rgba(255,255,255,.4),
+    0 14px 32px rgba(0,0,0,.45)}
+
+/* v121: secondary buttons stack icon over label so nothing clips */
+.main-secondary .small-btn,.pause-menu .pause-secondary .small-btn{
+  flex-direction:column;gap:1px;padding:5px 1px;min-height:52px}
+.main-secondary .wood-icon,.pause-menu .pause-secondary .wood-icon{width:18px;height:18px;font-size:.8rem}
+.main-secondary .wood-icon-wide{width:26px;height:auto}
+.main-secondary .wood-icon-wide svg{width:26px}
+/* 3-chip row: keep counts clear of the pointed plaque ends */
+.inventory-row:has(> .inv-chip:nth-child(3)) .inv-chip{
+  font-size:clamp(10px,2.75vw,12.5px);padding-left:17px;padding-right:17px}
+.inventory-row:has(> .inv-chip:nth-child(3)) .inv-icon svg{width:19px}
+.inventory-row:has(> .inv-chip:nth-child(3)) .inv-icon.inv-ticket svg{width:26px}
+.menu-spacer{min-height:0}
+@media(max-height:700px){
+  .game-title-img{max-height:16dvh}
+  .nav-tab{min-height:56px}
+  .nav-tab.nav-home{min-height:70px}
+  .main-secondary .small-btn,.pause-menu .pause-secondary .small-btn{min-height:46px}
+  .start-card .legal-links{margin-top:5px}
+  .menu-nav{margin-top:8px}
+}
+.start-card .main-secondary .small-btn,.pause-menu .pause-secondary .small-btn{flex-direction:column}
+.menu-spacer{flex:1 1 0;min-height:0}
+.start-card .game-title-img{flex:0 1 auto;min-height:0}
+.main-secondary #startBtn{flex-direction:column;gap:1px}
+.start-card{overflow:hidden}
+.main-secondary .small-btn>span:last-child{white-space:normal;text-align:center;line-height:1.05;max-width:100%}
+@media(max-height:700px){.game-title-img{max-height:14.5dvh}}
+@media(max-height:700px){
+  .game-subtitle{font-size:15px!important;margin-top:0!important}
+  .nav-tab{min-height:52px;padding-bottom:5px}
+  .nav-tab.nav-home{min-height:66px}
+  .start-card .legal-links{font-size:.82rem;margin-top:4px}
+}
+@media(max-height:700px){
+  .start-card .inventory-row .inv-chip{min-height:36px}
+  .start-card .name-row input,.start-card .name-row .secondary{min-height:38px}
+  #resumeSavedBtn,#playClassicBtn{min-height:52px}
+  .main-secondary .small-btn{min-height:44px}
+  .stone-bar{min-height:42px}
+}
+.menu-spacer{flex:1 1 60px;min-height:0}
+.start-card .main-nav{margin-bottom:calc(-10px - var(--sab,0px))}
+.start-card .main-nav{padding-bottom:var(--sab,0px)}
+@media(max-height:700px){.game-title-img{max-height:13dvh}}
+@media(max-height:700px){.start-card .main-nav{margin-bottom:calc(-6px - var(--sab,0px))}}
+#pauseMenu .inventory-row:has(> .inv-chip:nth-child(3)) .inv-chip{
+  font-size:clamp(10px,2.7vw,12px);padding-left:16px;padding-right:16px;gap:3px}
+#pauseMenu .inventory-row:has(> .inv-chip:nth-child(3)) .inv-icon svg{width:18px}
+#pauseMenu .inventory-row:has(> .inv-chip:nth-child(3)) .inv-icon.inv-ticket svg{width:24px}

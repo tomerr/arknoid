@@ -8694,7 +8694,7 @@
   // ends. Swipe-Home closes the panel/map back to the menu you came
   // from (tapping Home in pause still quits to the main menu).
   const NAV_ORDER = ["missions", "map", "home", "leaders", "settings"];
-  let navIndex = 2, navContext = "main", navSwipeAt = 0;
+  let navIndex = 2, navContext = "main", navSwipeAt = 0, navInternalClick = false;
   const navBtns = {
     main: { missions: missionsBtn, map: mapBtn, home: homeBtn, leaders: scoresBtn, settings: navSettingsBtn },
     pause: { missions: pauseMissionsBtn, map: pauseMapBtn, home: mainMenuBtn, leaders: pauseScoresBtn, settings: pauseSettingsBtn }
@@ -8736,7 +8736,7 @@
     } else {
       if (mapOpen) closeMap();
       const btn = navBtns[navContext][tab];
-      if (btn) btn.click();
+      if (btn) { navInternalClick = true; btn.click(); navInternalClick = false; }
     }
     navSlide(dir || 1);
     navUpdateDots();
@@ -8751,7 +8751,7 @@
     const ctx = nav.classList.contains("pause-nav") ? "pause" : "main";
     qsa(".nav-tab", nav).forEach((tabBtn, i) => {
       tabBtn.addEventListener("click", () => {
-        if (Date.now() - navSwipeAt < 400) return; // click trailing a swipe
+        if (navInternalClick) return;
         navContext = ctx; navIndex = i;
         setTimeout(navUpdateDots, 0);
       }, true);
@@ -8760,32 +8760,85 @@
   if (panelClose) panelClose.addEventListener("click", () => { navIndex = 2; setTimeout(navUpdateDots, 0); });
   const mapCloseBtnEl = document.getElementById("mapCloseBtn");
   if (mapCloseBtnEl) mapCloseBtnEl.addEventListener("click", () => { navIndex = 2; });
-  function addNavSwipe(el, ctx) {
-    if (!el) return;
-    let sx = 0, sy = 0, tracking = false;
+  // v123: swipe anywhere on the menu (not just the nav bar) moves
+  // between tabs. v122 failed on iPhone: buttons had
+  // touch-action:manipulation (Safari claimed the horizontal pan)
+  // and the click trailing a swipe re-fired the tab/button under
+  // the finger, undoing the swipe. Now: pan-y on menu surfaces so
+  // horizontal moves reach JS while vertical panel scroll stays
+  // native, finger-follow feedback, 40px threshold, and the
+  // trailing click is swallowed in capture phase.
+  document.addEventListener("click", (e) => {
+    if (navInternalClick) return;
+    if (Date.now() - navSwipeAt < 500) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+  function navSwipeContext(el) {
+    if (state === "playing" || state === "transition" || state === "continue") return null;
+    if (el === panel) return navIndex !== 2 ? navContext : null; // nav panel only
+    if (el === overlay) return qs(".start-card", overlay) ? "main" : null;
+    if (el === pauseMenu) return "pause";
+    return navContext; // map overlay
+  }
+  function navFollowEl(el) {
+    if (el === panel) return qs(".card", panel);
+    if (el === overlay) return qs(".start-card", overlay);
+    if (el === pauseMenu) return qs(".card", pauseMenu);
+    return el;
+  }
+  function addNavSwipe(el) {
+    if (!el || !el.addEventListener) return;
+    let sx = 0, sy = 0, dx = 0, dy = 0, tracking = false, swiping = false, ctx = null, follow = null;
+    const resetFollow = (animate) => {
+      if (!follow) return;
+      follow.style.transition = animate ? "transform .18s ease, opacity .18s ease" : "";
+      follow.style.transform = ""; follow.style.opacity = "";
+      const f = follow; follow = null;
+      if (animate) setTimeout(() => { f.style.transition = ""; }, 200);
+    };
     el.addEventListener("touchstart", (e) => {
       if (e.touches.length !== 1) { tracking = false; return; }
       const t = e.target;
       if (t && /INPUT|SELECT|TEXTAREA/.test(t.tagName || "")) { tracking = false; return; }
-      sx = e.touches[0].clientX; sy = e.touches[0].clientY; tracking = true;
+      ctx = navSwipeContext(el);
+      if (!ctx) { tracking = false; return; }
+      sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+      dx = 0; dy = 0; tracking = true; swiping = false;
     }, { passive: true });
-    el.addEventListener("touchend", (e) => {
-      if (!tracking || !e.changedTouches.length) return;
+    el.addEventListener("touchmove", (e) => {
+      if (!tracking || e.touches.length !== 1) return;
+      dx = e.touches[0].clientX - sx;
+      dy = e.touches[0].clientY - sy;
+      if (!swiping) {
+        if (Math.abs(dy) > 24 && Math.abs(dy) >= Math.abs(dx)) { tracking = false; return; } // vertical scroll
+        if (Math.abs(dx) < 14 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+        swiping = true;
+        follow = navFollowEl(el);
+        if (follow) follow.style.transition = "none";
+      }
+      if (e.cancelable) e.preventDefault(); // stop Safari scroll/back-gesture hijack
+      if (follow) {
+        const shift = Math.max(-90, Math.min(90, dx * 0.45));
+        follow.style.transform = `translateX(${shift}px)`;
+        follow.style.opacity = String(1 - Math.min(0.35, Math.abs(dx) / 500));
+      }
+    }, { passive: false });
+    const finish = (e) => {
+      if (!tracking) return;
       tracking = false;
-      const dx = e.changedTouches[0].clientX - sx;
-      const dy = e.changedTouches[0].clientY - sy;
-      if (el === panel && navIndex === 2) return; // not a nav panel
-      if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.5) return; // tap or vertical scroll
-      if (ctx) navContext = ctx;
-      else if (state === "paused") navContext = "pause";
-      navSwipeAt = Date.now();
+      const wasSwiping = swiping; swiping = false;
+      resetFollow(true);
+      if (!wasSwiping || Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.2) return; // tap / too short
+      navContext = ctx;
+      navSwipeAt = Date.now(); // swallow the trailing click
       navSwipe(dx < 0 ? 1 : -1);
-    }, { passive: true });
+    };
+    el.addEventListener("touchend", finish, { passive: true });
+    el.addEventListener("touchcancel", () => { tracking = false; swiping = false; resetFollow(true); }, { passive: true });
   }
-  addNavSwipe(qs(".main-nav"), "main");
-  addNavSwipe(qs(".pause-nav"), "pause");
-  addNavSwipe(panel, null);
-  addNavSwipe(document.getElementById("mapOverlay"), null);
+  addNavSwipe(overlay);
+  addNavSwipe(pauseMenu);
+  addNavSwipe(panel);
+  addNavSwipe(document.getElementById("mapOverlay"));
   if (nameDiceBtn) nameDiceBtn.addEventListener("click", () => {
     const name = rerollPlayerName();
     showToast(`🎲 You're ${name} now!`);

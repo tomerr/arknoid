@@ -2292,3 +2292,43 @@ button,.badge,.card h2,.compact-title{letter-spacing:.03em}
   display:grid!important;grid-template-columns:minmax(0,1fr)}
 .main-secondary .small-btn>span:last-child,
 .pause-menu .pause-secondary .small-btn>span:last-child{width:100%}
+
+/* v123: How to Play box removed from main menu (the (i) top-left
+   is the entry; pause keeps its box — pause has no (i)). Secondary
+   row is 3 boxes, every label single-line on one baseline. */
+.start-card .main-secondary{grid-template-columns:repeat(3,minmax(0,1fr))}
+#overlay.link-intro .main-secondary{grid-template-columns:repeat(2,minmax(0,1fr))}
+.main-secondary .small-btn,.pause-menu .pause-secondary .small-btn{
+  grid-template-rows:24px 16px;min-height:54px;
+  font-size:clamp(11px,3.1vw,13.5px);letter-spacing:0}
+.main-secondary .small-btn>span:last-child,
+.pause-menu .pause-secondary .small-btn>span:last-child{
+  white-space:nowrap;overflow:hidden;line-height:16px;align-self:center}
+@media(max-height:700px){
+  .main-secondary .small-btn,.pause-menu .pause-secondary .small-btn{
+    grid-template-rows:20px 15px;min-height:48px}
+}
+/* v123: Privacy/Terms fully clear of the raised Home tab, on a
+   dark pill so they read over the artwork. */
+.start-card .legal-links{position:relative;z-index:3;width:fit-content;
+  margin:10px auto 20px;padding:5px 16px;border-radius:999px;
+  background:rgba(3,20,12,.78);box-shadow:inset 0 0 0 1px rgba(245,197,66,.45);
+  font-size:.8rem;line-height:1.3}
+@media(max-height:700px){
+  .start-card .legal-links{margin:7px auto 17px;padding:4px 13px;font-size:.74rem}
+}
+/* v123: menu swipe — pan-y lets vertical panel scroll stay native
+   while horizontal moves reach JS (buttons were manipulation,
+   which let Safari claim the pan and killed the swipe). */
+#overlay,#pauseMenu,#panel,.menu-nav,.start-card,
+#overlay button,#overlay a,#pauseMenu button,#panel button,#panel a{
+  touch-action:pan-y}
+/* v123 fix: justify-content:center shrank the label grid track to
+   icon width, clipping GAME TYPE; stretch the single column. */
+.main-secondary .small-btn,.pause-menu .pause-secondary .small-btn{
+  justify-content:stretch}
+.start-card .main-secondary .small-btn,
+.pause-menu .pause-secondary .small-btn{justify-content:stretch}
+.main-secondary #startBtn{padding:6px 2px}
+.start-card .main-secondary .small-btn,
+.pause-menu .pause-secondary .small-btn{padding:6px 2px}

@@ -2381,3 +2381,20 @@ body.nav-persistent-on .map-jump{bottom:calc(104px + var(--sab,0px))}
 .nav-tab.nav-selected .nav-icon svg{
   filter:drop-shadow(0 3px 4px rgba(0,0,0,.5)) drop-shadow(0 0 7px rgba(255,210,63,.55))}
 .nav-tab:not(.nav-selected) .nav-label{color:#e9dfc8}
+
+/* v126: pause down menu flush with the bottom of the screen
+   (Tomer: it floated inside the pause card mid-screen). The nav
+   is now a direct child of #pauseMenu, pinned full-width at the
+   viewport bottom like the main-menu and persistent panel bars;
+   the pause card centres in the space above it. */
+#pauseMenu{display:flex;flex-direction:column;align-items:center;
+  padding:calc(10px + var(--sat,0px)) 0 0}
+#pauseMenu.hidden{display:none}
+#pauseMenu .card{margin:auto 14px;width:calc(100% - 28px);
+  max-height:calc(100dvh - 122px - var(--sat,0px) - var(--sab,0px));
+  overflow-y:auto;overflow-x:hidden}
+#pauseMenu .pause-nav{flex:0 0 auto;width:100%;margin:10px 0 0;
+  border-radius:0;padding:0 4px var(--sab,0px)}
+@media(max-height:700px){
+  #pauseMenu .card{max-height:calc(100dvh - 108px - var(--sat,0px) - var(--sab,0px))}
+}

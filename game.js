@@ -8737,17 +8737,19 @@
       qsa(".nav-tab", persistentNav).forEach((t, i) =>
         t.classList.toggle("nav-selected", i === navIndex));
     }
-    document.body.classList.toggle("nav-persistent-on", show);
+    if (document.body) document.body.classList.toggle("nav-persistent-on", show);
     return show;
   }
   function navUpdateDots() {
     const persistent = navSyncPersistent();
     const show = !persistent && panel && !panel.classList.contains("hidden") && NAV_ORDER[navIndex] !== "home";
     navDots.classList.toggle("hidden", !show);
-    [...navDots.children].forEach((d, i) => d.classList.toggle("on", i === navIndex));
-    qsa(".menu-nav:not(.persistent-nav) .nav-tab").forEach((t) => t.classList.remove("nav-selected"));
-    const cur = navBtns[navContext] && navBtns[navContext][NAV_ORDER[navIndex]];
-    if (cur) cur.classList.add("nav-selected");
+    [...(navDots.children||[])].forEach((d, i) => d.classList.toggle("on", i === navIndex));
+    // v125: highlight follows the current screen in EVERY nav
+    // instance (main, pause, persistent) — Home only bright on Home.
+    qsa(".menu-nav").forEach((nav) =>
+      qsa(".nav-tab", nav).forEach((t, i) =>
+        t.classList.toggle("nav-selected", i === navIndex)));
   }
   function navSlide(dir) {
     const el = (panel && !panel.classList.contains("hidden") && qs(".card", panel))
@@ -8810,6 +8812,7 @@
       if (el) navObserver.observe(el, { attributes: true, attributeFilter: ["class"] });
     });
   }
+  navUpdateDots(); // v125: correct highlight from first paint
   const mapCloseBtnEl = document.getElementById("mapCloseBtn");
   if (mapCloseBtnEl) mapCloseBtnEl.addEventListener("click", () => { navIndex = 2; });
   // v123: swipe anywhere on the menu (not just the nav bar) moves

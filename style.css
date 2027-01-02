@@ -2358,3 +2358,26 @@ body.nav-persistent-on .map-jump{bottom:calc(104px + var(--sab,0px))}
 @media(max-height:700px){
   body.nav-persistent-on .map-jump{bottom:calc(92px + var(--sab,0px))}
 }
+
+/* v125: selected highlight moves with the screen (Tomer: Home
+   always looked highlighted). Home plaque is bright green ONLY
+   when Home is the current screen; on Missions/Map/Leaders/
+   Settings that tab gets the bright plaque and Home goes muted
+   dark like the other unselected tabs (raised shape kept). */
+.nav-tab.nav-home:not(.nav-selected){
+  background:linear-gradient(180deg,#123f27,#0a3520 55%,#06281a);
+  box-shadow:inset 0 0 0 2px rgba(245,197,66,.35),
+    inset 0 2px 0 rgba(255,244,200,.10),0 -6px 16px rgba(0,0,0,.4)}
+.nav-tab.nav-home:not(.nav-selected) .nav-label{color:#f7ead0}
+.nav-tab.nav-home:not(.nav-selected) .nav-icon svg{
+  filter:saturate(.55) brightness(.82) drop-shadow(0 3px 4px rgba(0,0,0,.5))}
+.nav-tab.nav-selected:not(.nav-home){
+  background:
+    repeating-linear-gradient(125deg,transparent 0 40px,rgba(60,48,30,.16) 40px 42px),
+    linear-gradient(180deg,#2fbf71,#149a57 55%,#0d7a45);
+  box-shadow:inset 0 0 0 2px rgba(245,197,66,.9),
+    inset 0 2px 0 rgba(255,255,255,.4),inset 1px 0 0 rgba(245,197,66,.22)}
+.nav-tab.nav-selected:not(.nav-home) .nav-label{color:#ffe9a3}
+.nav-tab.nav-selected .nav-icon svg{
+  filter:drop-shadow(0 3px 4px rgba(0,0,0,.5)) drop-shadow(0 0 7px rgba(255,210,63,.55))}
+.nav-tab:not(.nav-selected) .nav-label{color:#e9dfc8}

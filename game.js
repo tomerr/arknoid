@@ -8740,6 +8740,29 @@
     if (document.body) document.body.classList.toggle("nav-persistent-on", show);
     return show;
   }
+  // v127: sliding plaque — one .nav-highlight per nav instance,
+  // positioned by --nav-i (rest) / --nav-pos (finger drag).
+  let navPrevIndex = 2, navPrevPersistent = false, navPosAnimUntil = 0;
+  const navReducedMotion = () => {
+    try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; }
+    catch (e) { return false; }
+  };
+  function navSetPos(pos) {
+    qsa(".menu-nav").forEach((nav) => {
+      if (nav.style && nav.style.setProperty) nav.style.setProperty("--nav-pos", String(pos));
+    });
+  }
+  function navAnimatePosTo(index) {
+    if (document.body) document.body.classList.remove("nav-dragging");
+    navPosAnimUntil = Date.now() + 400;
+    navSetPos(index);
+    setTimeout(() => {
+      if (Date.now() >= navPosAnimUntil)
+        qsa(".menu-nav").forEach((nav) => {
+          if (nav.style && nav.style.removeProperty) nav.style.removeProperty("--nav-pos");
+        });
+    }, 420);
+  }
   function navUpdateDots() {
     const persistent = navSyncPersistent();
     const show = !persistent && panel && !panel.classList.contains("hidden") && NAV_ORDER[navIndex] !== "home";
@@ -8750,6 +8773,33 @@
     qsa(".menu-nav").forEach((nav) =>
       qsa(".nav-tab", nav).forEach((t, i) =>
         t.classList.toggle("nav-selected", i === navIndex)));
+    // v127: slide the plaque. When the visible bar swaps (menu nav
+    // <-> persistent bar) start the newly shown bar at the previous
+    // tab with no transition, then let it slide to the new tab, so
+    // the highlight reads as one continuous motion.
+    const dragging = document.body && document.body.classList.contains("nav-dragging");
+    if (!dragging && Date.now() >= navPosAnimUntil)
+      qsa(".menu-nav").forEach((nav) => {
+        if (nav.style && nav.style.removeProperty) nav.style.removeProperty("--nav-pos");
+      });
+    const swapped = persistent !== navPrevPersistent && navPrevIndex !== navIndex
+      && !navReducedMotion();
+    qsa(".menu-nav").forEach((nav) => {
+      if (!nav.style || !nav.style.setProperty) return;
+      const isPersistent = nav === persistentNav;
+      if (swapped && isPersistent === persistent) {
+        nav.style.setProperty("--nav-i", String(navPrevIndex));
+        const hl = qs(".nav-highlight", nav);
+        if (hl) {
+          hl.classList.add("nav-no-anim");
+          void hl.offsetWidth;
+          hl.classList.remove("nav-no-anim");
+        }
+      }
+      nav.style.setProperty("--nav-i", String(navIndex));
+    });
+    navPrevIndex = navIndex;
+    navPrevPersistent = persistent;
   }
   function navSlide(dir) {
     const el = (panel && !panel.classList.contains("hidden") && qs(".card", panel))
@@ -8812,6 +8862,13 @@
       if (el) navObserver.observe(el, { attributes: true, attributeFilter: ["class"] });
     });
   }
+  qsa(".menu-nav").forEach((nav) => { // v127: sliding plaque element
+    if (!nav.insertBefore || qs(".nav-highlight", nav)) return;
+    const hl = document.createElement("div");
+    hl.className = "nav-highlight";
+    if (hl.setAttribute) hl.setAttribute("aria-hidden", "true");
+    nav.insertBefore(hl, nav.firstChild || null);
+  });
   navUpdateDots(); // v125: correct highlight from first paint
   const mapCloseBtnEl = document.getElementById("mapCloseBtn");
   if (mapCloseBtnEl) mapCloseBtnEl.addEventListener("click", () => { navIndex = 2; });
@@ -8845,7 +8902,7 @@
   }
   function addNavSwipe(el) {
     if (!el || !el.addEventListener) return;
-    let sx = 0, sy = 0, dx = 0, dy = 0, tracking = false, swiping = false, ctx = null, follow = null;
+    let sx = 0, sy = 0, dx = 0, dy = 0, tracking = false, swiping = false, ctx = null, follow = null, startIndex = 2;
     const resetFollow = (animate) => {
       if (!follow) return;
       follow.style.transition = animate ? "transform .18s ease, opacity .18s ease" : "";
@@ -8860,7 +8917,7 @@
       ctx = navSwipeContext(el);
       if (!ctx) { tracking = false; return; }
       sx = e.touches[0].clientX; sy = e.touches[0].clientY;
-      dx = 0; dy = 0; tracking = true; swiping = false;
+      dx = 0; dy = 0; tracking = true; swiping = false; startIndex = navIndex;
     }, { passive: true });
     el.addEventListener("touchmove", (e) => {
       if (!tracking || e.touches.length !== 1) return;
@@ -8879,19 +8936,34 @@
         follow.style.transform = `translateX(${shift}px)`;
         follow.style.opacity = String(1 - Math.min(0.35, Math.abs(dx) / 500));
       }
+      // v127: plaque interpolates toward the adjacent tab with
+      // drag progress (swipe left = next tab), clamped at the ends.
+      if (!navReducedMotion()) {
+        if (document.body) document.body.classList.add("nav-dragging");
+        const tabW = Math.max(60, (window.innerWidth || 390) / 5);
+        const pos = Math.max(0, Math.min(NAV_ORDER.length - 1, startIndex - dx / tabW));
+        navSetPos(pos);
+      }
     }, { passive: false });
     const finish = (e) => {
       if (!tracking) return;
       tracking = false;
       const wasSwiping = swiping; swiping = false;
       resetFollow(true);
-      if (!wasSwiping || Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.2) return; // tap / too short
+      if (!wasSwiping || Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.2) {
+        if (wasSwiping) navAnimatePosTo(navIndex); // plaque snaps back
+        return; // tap / too short
+      }
       navContext = ctx;
       navSwipeAt = Date.now(); // swallow the trailing click
       navSwipe(dx < 0 ? 1 : -1);
+      navAnimatePosTo(navIndex); // plaque settles on the new tab
     };
     el.addEventListener("touchend", finish, { passive: true });
-    el.addEventListener("touchcancel", () => { tracking = false; swiping = false; resetFollow(true); }, { passive: true });
+    el.addEventListener("touchcancel", () => {
+      tracking = false; const was = swiping; swiping = false; resetFollow(true);
+      if (was) navAnimatePosTo(navIndex);
+    }, { passive: true });
   }
   addNavSwipe(overlay);
   addNavSwipe(pauseMenu);
